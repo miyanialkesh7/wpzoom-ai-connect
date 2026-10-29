@@ -47,7 +47,7 @@ class WPZOOM_AI_Theme_Settings {
 		ob_start();
 		try {
 			$manager->register_controls();
-			do_action( 'customize_register', $manager );
+			do_action( 'customize_register', $manager ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's hook, fired so the theme registers its Customizer controls.
 		} catch ( Throwable $e ) {
 			// A theme control that cannot be built outside the Customizer screen: continue with what registered.
 		}
@@ -410,6 +410,7 @@ class WPZOOM_AI_Theme_Settings {
 			}
 			return new WP_Error(
 				'wpzoom_unknown_setting',
+				/* translators: %s: the unknown setting ids, each with suggestions, separated by semicolons. */
 				sprintf( __( 'Unknown theme setting(s): %s. Nothing was changed. Use wpzoom/list-theme-settings to see the available ids.', 'wpzoom-ai-connect' ), implode( '; ', $lines ) ),
 				array( 'unknown' => $unknown )
 			);

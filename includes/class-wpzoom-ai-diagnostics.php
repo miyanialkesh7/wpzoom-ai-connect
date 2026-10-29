@@ -118,7 +118,7 @@ class WPZOOM_AI_Diagnostics {
 			if ( $enabled && 0 === $slides ) {
 				$add( 'slider', 'warn', 'Homepage slideshow is on but has no slides', 'Theme setting featured_posts_show is on; 0 published slides.', 'Add slides under Slider → Add New (with a featured image), or turn the slideshow off with wpzoom/update-theme-settings {"featured_posts_show": false}.' );
 			} elseif ( $enabled ) {
-				$without = get_posts( array( 'post_type' => 'slider', 'post_status' => 'publish', 'posts_per_page' => 50, 'fields' => 'ids', 'meta_query' => array( array( 'key' => '_thumbnail_id', 'compare' => 'NOT EXISTS' ) ) ) );
+				$without = get_posts( array( 'post_type' => 'slider', 'post_status' => 'publish', 'posts_per_page' => 50, 'fields' => 'ids', 'meta_query' => array( array( 'key' => '_thumbnail_id', 'compare' => 'NOT EXISTS' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- support diagnostic, at most 50 slider posts.
 				$add( 'slider', $without ? 'warn' : 'ok', sprintf( 'Homepage slideshow: %d slides', $slides ), $without ? count( $without ) . ' slide(s) have no featured image and render empty.' : '', $without ? 'Set a featured image on slides ' . implode( ', ', $without ) . '.' : '' );
 			} else {
 				$add( 'slider', 'info', 'Homepage slideshow is off', sprintf( '%d slides exist.', $slides ) );
@@ -193,6 +193,7 @@ class WPZOOM_AI_Diagnostics {
 				'ok'       => $counts['ok'] ?? 0,
 				'warnings' => $counts['warn'] ?? 0,
 				'info'     => $counts['info'] ?? 0,
+				/* translators: %d: number of checks that need attention. */
 				'verdict'  => empty( $counts['warn'] ) ? __( 'Nothing needs attention.', 'wpzoom-ai-connect' ) : sprintf( _n( '%d item needs attention.', '%d items need attention.', $counts['warn'], 'wpzoom-ai-connect' ), $counts['warn'] ),
 			),
 			'checks'  => $checks,

@@ -30,6 +30,7 @@ class WPZOOM_AI_Starter_Sites {
 	}
 
 	private static function unavailable( string $what ) {
+		/* translators: %s: the feature that needs the Inspiro Starter Sites plugin, e.g. "Demo import". */
 		return new WP_Error( 'wpzoom_no_starter_sites', sprintf( __( '%s needs the Inspiro Starter Sites plugin (free on wordpress.org). Install and activate it, then try again.', 'wpzoom-ai-connect' ), $what ) );
 	}
 
@@ -37,7 +38,7 @@ class WPZOOM_AI_Starter_Sites {
 
 	/** The free demo list, validated the way the importer does. */
 	private static function free_demos(): array {
-		$files = apply_filters( 'inspiro_starter_sites/import_files', array() );
+		$files = apply_filters( 'inspiro_starter_sites/import_files', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
 		if ( class_exists( '\Inspiro\Starter_Sites\Helpers' ) ) {
 			$files = \Inspiro\Starter_Sites\Helpers::validate_import_file_info( $files );
 		}
@@ -233,10 +234,10 @@ class WPZOOM_AI_Starter_Sites {
 		}
 
 		$progress( 'content', 'Importing pages, posts and media (this is the long part)', 25 );
-		do_action( 'inspiro_starter_sites/before_content_import_execution', $files, $all, $index );
+		do_action( 'inspiro_starter_sites/before_content_import_execution', $files, $all, $index ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
 		$iss->importer->import_content( $files['content'] );
 		$progress( 'widgets', 'Importing widgets', 75 );
-		do_action( 'inspiro_starter_sites/after_content_import_execution', $files, $all, $index );
+		do_action( 'inspiro_starter_sites/after_content_import_execution', $files, $all, $index ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
 
 		if ( ! empty( $files['customizer'] ) ) {
 			$progress( 'customizer', 'Importing theme settings', 85 );
@@ -244,7 +245,7 @@ class WPZOOM_AI_Starter_Sites {
 		}
 
 		$progress( 'finalize', 'Assigning menus and the homepage', 92 );
-		do_action( 'inspiro_starter_sites/after_all_import_execution', $files, $all, $index );
+		do_action( 'inspiro_starter_sites/after_all_import_execution', $files, $all, $index ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
 		update_option( 'inspiro_starter_sites_imported_demo_id', $demo['import_id'] );
 		foreach ( array( 'inspiro_starter_sites_importer_data', 'inspiro_starter_sites_importer_data_failed_attachment_imports' ) as $transient ) {
 			delete_transient( $transient );
@@ -519,7 +520,8 @@ class WPZOOM_AI_Starter_Sites {
 			return self::ai_error( $quota );
 		}
 		if ( is_array( $quota ) && isset( $quota['allowed'] ) && ! $quota['allowed'] ) {
-			return new WP_Error( 'quota_exhausted', sprintf( __( 'The free AI quota is used up (%s of %s). Inspiro Premium raises it, and AI Credits top it up at wpzoom.com.', 'wpzoom-ai-connect' ), $quota['used'] ?? '?', $quota['limit'] ?? '?' ) );
+			/* translators: 1: generations used, 2: the free quota limit. */
+			return new WP_Error( 'quota_exhausted', sprintf( __( 'The free AI quota is used up (%1$s of %2$s). Inspiro Premium raises it, and AI Credits top it up at wpzoom.com.', 'wpzoom-ai-connect' ), $quota['used'] ?? '?', $quota['limit'] ?? '?' ) );
 		}
 
 		$progress( 'writing', 'The AI is writing the sections', 20 );

@@ -24,8 +24,8 @@ function wpzoom_ai_connect_populate_auth_fallback() {
 	if ( isset( $_SERVER['HTTP_AUTHORIZATION'] ) || isset( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) ) {
 		return; // Core already had a chance; do not second-guess it.
 	}
-	$header = $_SERVER['HTTP_X_WPZOOM_AUTHORIZATION'] ?? '';
-	if ( ! is_string( $header ) || 0 !== stripos( $header, 'Basic ' ) ) {
+	$header = isset( $_SERVER['HTTP_X_WPZOOM_AUTHORIZATION'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WPZOOM_AUTHORIZATION'] ) ) : '';
+	if ( '' === $header || 0 !== stripos( $header, 'Basic ' ) ) {
 		return;
 	}
 	$decoded = base64_decode( trim( substr( $header, 6 ) ), true );

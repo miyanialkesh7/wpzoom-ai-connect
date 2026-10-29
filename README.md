@@ -76,6 +76,19 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-admin.php`: Settings page. `includes/auth-fallback.php`: header fallback.
 - `readme.txt`: wordpress.org readme.
 
+## Building the release zip
+
+The wordpress.org zip is a `git archive` of a tag, so development files never ship. `.gitattributes` marks
+`.gitattributes`, `.gitignore`, `.DS_Store`, this README, `assets/admin/build-icon.py` and `assets/admin/style-guide.html`
+as `export-ignore`; the plugin's own `readme.txt` is kept. Plugin Check rejects hidden files, so never zip the
+working directory directly.
+
+```bash
+git archive --format=zip --prefix=wpzoom-ai-connect/ -o wpzoom-ai-connect.zip v0.3.1
+```
+
+Then run `wp plugin check wpzoom-ai-connect` (the Plugin Check plugin) on the installed copy before uploading.
+
 ## Not yet
 
 AI demo generation (the Starter Sites generator is admin-ajax only), Eclipse-style Theme Options (not Customizer),
