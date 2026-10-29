@@ -2,7 +2,7 @@
 
 Lets AI assistants understand and change a WPZOOM site through the WordPress **Abilities API** (WordPress 6.9+).
 Every MCP client that discovers abilities sees them as tools: the WPZOOM connector
-(`https://wpzoom-mcp-connector.wpzoom.workers.dev/mcp`, repo `wpzoom/wpzoom-mcp-connector`), WPVibe, Easy MCP AI,
+(`https://mcp.wpzoom.com/mcp`, repo `wpzoom/wpzoom-mcp-connector`), WPVibe, Easy MCP AI,
 the official MCP Adapter and the core AI client. The plugin ships no transport, no OAuth and no tokens: it registers
 abilities, and the connectors do the rest. Everything runs as the WordPress user the assistant connects as.
 

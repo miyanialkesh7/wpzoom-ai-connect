@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPZOOM_AI_Admin {
 
-	const CONNECTOR_URL = 'https://wpzoom-mcp-connector.wpzoom.workers.dev/mcp';
+	const CONNECTOR_URL = 'https://mcp.wpzoom.com/mcp';
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'add_page' ) );
