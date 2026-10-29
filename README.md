@@ -74,6 +74,10 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-diagnostics.php`: license status and diagnose.
 - `includes/class-wpzoom-ai-jobs.php`: background jobs.
 - `includes/class-wpzoom-ai-admin.php`: Settings page. `includes/auth-fallback.php`: header fallback.
+- `includes/class-wpzoom-ai-css.php`: Additional CSS (custom_css post or block-theme global styles), labelled AI blocks.
+- `includes/class-wpzoom-ai-theme-options.php`: the WPZOOM → Theme Options panel through the framework's `option` class.
+- `includes/class-wpzoom-ai-recipes.php`: find, read and edit Recipe Card Blocks recipes in post content.
+- `includes/abilities-site.php`: registers the CSS, Theme Options and recipe abilities.
 - `readme.txt`: wordpress.org readme.
 
 ## Building the release zip
@@ -84,7 +88,7 @@ as `export-ignore`; the plugin's own `readme.txt` is kept. Plugin Check rejects 
 working directory directly.
 
 ```bash
-git archive --format=zip --prefix=wpzoom-ai-connect/ -o wpzoom-ai-connect.zip v0.3.5
+git archive --format=zip --prefix=wpzoom-ai-connect/ -o wpzoom-ai-connect.zip v0.4.0
 ```
 
 Then run `wp plugin check wpzoom-ai-connect` (the Plugin Check plugin) on the installed copy before uploading.

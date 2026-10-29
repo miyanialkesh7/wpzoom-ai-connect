@@ -1,0 +1,201 @@
+<?php
+/**
+ * Registers the third wave of wpzoom/* abilities, picked from what WPZOOM support answers most:
+ * Additional CSS, the older Theme Options panel, and editing existing Recipe Card recipes.
+ *
+ * @package WPZOOM_AI_Connect
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function wpzoom_ai_connect_register_site_abilities() {
+	$object = array( 'type' => 'object', 'additionalProperties' => true );
+	$meta   = static function ( bool $readonly, bool $idempotent, bool $destructive = false ): array {
+		return array(
+			'public'       => true,
+			'show_in_rest' => true,
+			'annotations'  => array( 'readonly' => $readonly, 'destructive' => $destructive, 'idempotent' => $idempotent ),
+			'mcp'          => array( 'public' => true ),
+		);
+	};
+	$can = static function ( string $cap ) {
+		return static function () use ( $cap ) {
+			return current_user_can( $cap );
+		};
+	};
+	$input = static function ( array $properties, array $required = array() ): array {
+		$schema = array( 'type' => 'object', 'properties' => $properties, 'additionalProperties' => false );
+		if ( $required ) {
+			$schema['required'] = $required;
+		}
+		return $schema;
+	};
+	$str  = static function ( string $description, array $extra = array() ): array {
+		return array_merge( array( 'type' => 'string', 'description' => $description ), $extra );
+	};
+	$int  = static function ( string $description, array $extra = array() ): array {
+		return array_merge( array( 'type' => 'integer', 'description' => $description ), $extra );
+	};
+	$strs = static function ( string $description ): array {
+		return array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => $description );
+	};
+
+	/* ----- Additional CSS ----- */
+
+	wp_register_ability( 'wpzoom/get-custom-css', array(
+		'label'               => 'Read the Additional CSS',
+		'description'         => 'The site\'s Additional CSS (Customizer, or Site Editor styles on block themes): the full text, where it is edited, and the labels of changes the AI added earlier.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input( array() ),
+		'output_schema'       => $object,
+		'execute_callback'    => static function () {
+			return WPZOOM_AI_CSS::get();
+		},
+		'permission_callback' => $can( 'edit_css' ),
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( 'wpzoom/add-custom-css', array(
+		'label'               => 'Add Additional CSS',
+		'description'         => 'Adds CSS to the site\'s Additional CSS under a short label, for small visual changes no setting covers (hover colors, spacing, hiding an element). Saving again with the same label replaces that change; empty "css" with a label removes it. CSS a person wrote is not touched, and WordPress keeps a revision. Live immediately: check selectors on the real page first (inspect_page), prefer the theme setting when one exists, and confirm with the user.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'label' => $str( 'Short name for this change, e.g. "Menu hover color"', array( 'maxLength' => 80 ) ),
+				'css'   => $str( 'The CSS rules to add (empty to remove the change with this label)' ),
+			),
+			array( 'label', 'css' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_CSS::add( (array) $in );
+		},
+		'permission_callback' => $can( 'edit_css' ),
+		'meta'                => $meta( false, true ),
+	) );
+
+	/* ----- WPZOOM → Theme Options ----- */
+
+	if ( WPZOOM_AI_Theme_Options::available() ) {
+		wp_register_ability( 'wpzoom/list-theme-options', array(
+			'label'               => 'List Theme Options',
+			'description'         => 'The options in the theme\'s WPZOOM → Theme Options panel (separate from the Customizer): homepage sections, featured categories and slider, banners, feeds and more on WPZOOM themes such as Tribune, Indigo, Foodica, Academica and Inspiro Premium. Each with id, label, tab, section, type, choices and current value. Filter with search or tab.',
+			'category'            => 'wpzoom',
+			'input_schema'        => $input(
+				array(
+					'search' => $str( 'Words to look for in the option name, id or description' ),
+					'tab'    => $str( 'Only this tab, e.g. "Homepage"' ),
+				)
+			),
+			'output_schema'       => $object,
+			'execute_callback'    => static function ( $in ) {
+				return WPZOOM_AI_Theme_Options::all( (array) $in );
+			},
+			'permission_callback' => $can( 'manage_options' ),
+			'meta'                => $meta( true, true ),
+		) );
+
+		wp_register_ability( 'wpzoom/update-theme-options', array(
+			'label'               => 'Change Theme Options',
+			'description'         => 'Changes options in the WPZOOM → Theme Options panel. Pass { "option_id": value }: true/false for checkboxes, one of the listed choices, a page or category id, a list of category ids, a URL for images, a hex color. Live immediately, so confirm with the user first.',
+			'category'            => 'wpzoom',
+			'input_schema'        => $input(
+				array( 'options' => array( 'type' => 'object', 'additionalProperties' => true, 'description' => 'Option id => new value, ids from wpzoom/list-theme-options' ) ),
+				array( 'options' )
+			),
+			'output_schema'       => $object,
+			'execute_callback'    => static function ( $in ) {
+				return WPZOOM_AI_Theme_Options::update( (array) $in );
+			},
+			'permission_callback' => $can( 'manage_options' ),
+			'meta'                => $meta( false, true, true ),
+		) );
+	}
+
+	/* ----- existing recipes ----- */
+
+	wp_register_ability( 'wpzoom/list-recipes', array(
+		'label'               => 'List recipes',
+		'description'         => 'Finds the posts that contain Recipe Card Blocks recipes (posts, pages and the Recipes post type), newest change first, with each recipe\'s index, title, servings, total time and number of ingredients and steps.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'search'   => $str( 'Words in the post title or recipe' ),
+				'per_page' => $int( 'Posts per page, 1 to 50', array( 'minimum' => 1, 'maximum' => 50, 'default' => 20 ) ),
+				'page'     => $int( 'Page number', array( 'minimum' => 1, 'default' => 1 ) ),
+			)
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Recipes::all( (array) $in );
+		},
+		'permission_callback' => $can( 'edit_posts' ),
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( 'wpzoom/get-recipe', array(
+		'label'               => 'Read a recipe',
+		'description'         => 'One recipe card in full: title, summary, image, course, cuisine, difficulty, keywords, details (servings, times, calories with units), ingredients and steps (with group headings) and notes.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'post_id' => $int( 'The post that holds the recipe, from wpzoom/list-recipes' ),
+				'index'   => $int( 'Which recipe card in that post, 0 for the first', array( 'minimum' => 0, 'default' => 0 ) ),
+			),
+			array( 'post_id' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Recipes::get( (array) $in );
+		},
+		'permission_callback' => $can( 'edit_posts' ),
+		'meta'                => $meta( true, true ),
+	) );
+
+	$item_list = array(
+		'type'        => 'array',
+		'description' => 'The full new list, in order: strings, or { "group": "For the sauce" } headings',
+		'items'       => array( 'type' => array( 'string', 'object' ) ),
+	);
+	wp_register_ability( 'wpzoom/update-recipe', array(
+		'label'               => 'Edit a recipe',
+		'description'         => 'Changes an existing recipe card. Pass only what changes: title, summary, course/cuisine/difficulty/keywords, details by label (e.g. { "Servings": "6", "Prep time": { "value": "15", "unit": "minutes" } }), the full ingredients, steps or notes lists, or "replacements" (exact text to find and replace across ingredients and steps, e.g. a unit). Overwrites the recipe (the post keeps a revision), so confirm with the user first.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'post_id'      => $int( 'The post that holds the recipe' ),
+				'index'        => $int( 'Which recipe card in that post, 0 for the first', array( 'minimum' => 0, 'default' => 0 ) ),
+				'title'        => $str( 'Recipe title' ),
+				'summary'      => $str( 'Short description' ),
+				'course'       => $strs( 'Course, e.g. ["Dinner"]' ),
+				'cuisine'      => $strs( 'Cuisine, e.g. ["Italian"]' ),
+				'difficulty'   => $strs( 'Difficulty, e.g. ["Easy"]' ),
+				'keywords'     => $strs( 'Keywords for search engines' ),
+				'details'      => array( 'type' => 'object', 'additionalProperties' => true, 'description' => 'Detail label => new value, or { value, unit }' ),
+				'ingredients'  => $item_list,
+				'steps'        => $item_list,
+				'notes'        => $strs( 'The full new list of notes' ),
+				'replacements' => array(
+					'type'        => 'array',
+					'description' => 'Find/replace pairs applied to every ingredient and step',
+					'items'       => array(
+						'type'                 => 'object',
+						'properties'           => array( 'find' => array( 'type' => 'string' ), 'replace' => array( 'type' => 'string' ) ),
+						'required'             => array( 'find', 'replace' ),
+						'additionalProperties' => false,
+					),
+				),
+			),
+			array( 'post_id' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Recipes::update( (array) $in );
+		},
+		'permission_callback' => $can( 'edit_posts' ),
+		'meta'                => $meta( false, true, true ),
+	) );
+}
+add_action( 'wp_abilities_api_init', 'wpzoom_ai_connect_register_site_abilities' );

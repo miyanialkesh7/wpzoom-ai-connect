@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, inspiro
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.5
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,9 +20,11 @@ Instead of guessing option names, the assistant sees your theme the way the Cust
 
 * Describe the site: theme, palette, header layout, content, WPZOOM plugins.
 * List and change theme settings: colors, global palette, header and footer layout, fonts, slider, and the rest of the Customizer.
+* List and change the options in WPZOOM → Theme Options on older WPZOOM themes (Tribune, Indigo, Foodica, Academica and more): homepage sections, featured categories, banners.
+* Read the Additional CSS and add small, labelled CSS changes for tweaks no setting covers; each one can be replaced or removed later, and WordPress keeps revisions.
 * List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
 * Browse and import starter sites, or generate a demo with AI (Inspiro Starter Sites).
-* Create portfolio items, forms and recipe cards with the WPZOOM plugins you use.
+* Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Check the license and run theme-aware diagnostics.
 
 **Connect your AI**
@@ -58,6 +60,11 @@ The abilities run on your site. AI features that generate content (demo generati
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.4.0 =
+* New: read and add Additional CSS in labelled changes that can be replaced or removed (classic and block themes).
+* New: list and change WPZOOM → Theme Options on older WPZOOM themes.
+* New: list, read and edit existing Recipe Card Blocks recipes.
 
 = 0.3.5 =
 * On Inspiro Premium, the AI's list-demos and import-demo tools no longer offer the Inspiro Starter Sites demos; they point the user to the theme's Demo Importer.
