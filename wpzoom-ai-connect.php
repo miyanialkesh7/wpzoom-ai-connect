@@ -1,0 +1,41 @@
+<?php
+/**
+ * Plugin Name: WPZOOM AI Connect
+ * Plugin URI: https://www.wpzoom.com/
+ * Description: Lets AI assistants (Claude, ChatGPT, Cursor and any MCP client) understand and change your WPZOOM theme: theme settings, color palettes, design patterns and pages, through the WordPress Abilities API.
+ * Version: 0.1.0
+ * Requires at least: 6.9
+ * Requires PHP: 7.4
+ * Author: WPZOOM
+ * Author URI: https://www.wpzoom.com/
+ * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: wpzoom-ai-connect
+ *
+ * @package WPZOOM_AI_Connect
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'WPZOOM_AI_CONNECT_VERSION', '0.1.0' );
+define( 'WPZOOM_AI_CONNECT_DIR', plugin_dir_path( __FILE__ ) );
+
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-theme-settings.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-patterns.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-site.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities.php';
+
+/**
+ * Admin notice when the Abilities API is missing (WordPress older than 6.9).
+ */
+function wpzoom_ai_connect_requirements_notice() {
+	if ( function_exists( 'wp_register_ability' ) || ! current_user_can( 'activate_plugins' ) ) {
+		return;
+	}
+	echo '<div class="notice notice-error"><p>';
+	esc_html_e( 'WPZOOM AI Connect needs WordPress 6.9 or newer (the Abilities API). Please update WordPress.', 'wpzoom-ai-connect' );
+	echo '</p></div>';
+}
+add_action( 'admin_notices', 'wpzoom_ai_connect_requirements_notice' );
