@@ -20,11 +20,11 @@ git archive --format=zip --prefix=wpzoom-ai-connect/ -o "$SELF" "$TAG"
 cp "$SELF" "$WPORG"
 zip -q -d "$WPORG" 'wpzoom-ai-connect/updater/*' >/dev/null
 
-unzip -l "$SELF" | grep -q 'wpzoom-ai-connect/updater/updater.php' || { echo "self-hosted zip has no updater"; exit 1; }
-if unzip -l "$WPORG" | grep -q '/updater/'; then echo "WordPress.org zip still has the updater"; exit 1; fi
-if unzip -p "$WPORG" 'wpzoom-ai-connect/*.php' 'wpzoom-ai-connect/includes/*.php' | grep -q 'PucFactory\|update-info.json'; then
-  echo "WordPress.org zip references the updater"; exit 1
-fi
+# Listings go into variables first: `grep -q` closing a pipe early would fail the pipeline under pipefail.
+SELF_LIST=$(unzip -l "$SELF"); WPORG_LIST=$(unzip -l "$WPORG"); WPORG_PHP=$(unzip -p "$WPORG" 'wpzoom-ai-connect/*.php')  # unzip's * also matches across folders
+[[ "$SELF_LIST" == *wpzoom-ai-connect/updater/updater.php* ]] || { echo "self-hosted zip has no updater"; exit 1; }
+[[ "$WPORG_LIST" != */updater/* ]] || { echo "WordPress.org zip still has the updater"; exit 1; }
+[[ "$WPORG_PHP" != *PucFactory* && "$WPORG_PHP" != *update-info.json* ]] || { echo "WordPress.org zip references the updater"; exit 1; }
 
 TMP=$(mktemp -d)
 git archive "$TAG" readme.txt wpzoom-ai-connect.php | tar -x -C "$TMP"
