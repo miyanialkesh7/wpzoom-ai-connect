@@ -61,7 +61,7 @@ Through **Easy MCP AI**: enable the abilities under its Tools screen; they appea
 Through **WPVibe**: its Worker reads `GET /wp-json/wpvibe/v1/abilities` and runs them; nothing to configure.
 Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom_*` tools.
 
-Settings → WPZOOM AI Connect shows the status, the connector URL and the ability list.
+**AI Connect** (top-level admin menu, also where activation lands) is the welcome screen for site owners: pick your AI (Claude, ChatGPT, Cursor and others, each with a short guide), connect this site in one click (opens `https://mcp.wpzoom.com/connect?site_url=…&return=…`, which signs the user in, runs the WordPress approval and sends them back), prompts to try that match what the site has, what your AI can do here, checkups worth fixing, and a collapsed "For developers" section with endpoints and the ability list. Connections are the application passwords named "WPZOOM AI Connect" and can be removed from the page. The admin design system is `assets/admin/wpzoom-ai.css` (blue #3496FF and dark #242628 on light grey, from the WPZOOM dashboard Figma); `assets/admin/style-guide.html` shows every element.
 
 ## Files
 

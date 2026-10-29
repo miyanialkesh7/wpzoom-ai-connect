@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WPZOOM AI Connect – admin style guide</title>
+<link rel="stylesheet" href="wpzoom-ai.css">
+<style>
+  body { margin: 0; background: #f0f0f1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 24px 20px; }
+  .sg-title { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #81909c; margin: 32px 0 12px; font-weight: 600; }
+  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+  .swatch { border-radius: 8px; border: 1px solid #e1e5e9; overflow: hidden; background: #fff; font-size: 11.5px; }
+  .swatch i { display: block; height: 48px; }
+  .swatch span { display: block; padding: 6px 8px; color: #5e6164; }
+</style>
+</head>
+<body>
+<div class="page wzai" style="margin:0 auto">
+
+  <div class="sg-title">1 · Tokens</div>
+  <div class="swatches">
+    <div class="swatch"><i style="background:#242628"></i><span>dark #242628<br>primary actions, headings</span></div>
+    <div class="swatch"><i style="background:#3496ff"></i><span>blue #3496FF<br>links, active, focus</span></div>
+    <div class="swatch"><i style="background:#22bb66"></i><span>green #22BB66<br>success, connected</span></div>
+    <div class="swatch"><i style="background:#f57c00"></i><span>amber #F57C00<br>needs attention</span></div>
+    <div class="swatch"><i style="background:#5e6164"></i><span>text-2 #5E6164<br>body copy</span></div>
+    <div class="swatch"><i style="background:#81909c"></i><span>grey #81909C<br>hints, eyebrows</span></div>
+    <div class="swatch"><i style="background:#f2f4f6"></i><span>light grey #F2F4F6<br>surfaces</span></div>
+    <div class="swatch"><i style="background:#e1e5e9"></i><span>border #E1E5E9<br>1px hairlines</span></div>
+  </div>
+  <p class="wzai-small wzai-mt-8">Type: system UI, 14px base, 13.5px card copy, 12.5px hints; headings 24 / 18 / 15 at 600. Radii: 4px controls, 8px cards, 12px panels. One shadow (0 1px 2px 6%).</p>
+
+  <div class="sg-title">2 · Brand header and status</div>
+  <div class="wzai-panel wzai-panel--hero">
+    <div class="wzai-row wzai-row--between">
+      <div class="wzai-brand">
+        <div class="wzai-brand__mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg></div>
+        <div><div class="wzai-brand__title">AI Connect</div><div class="wzai-brand__sub">Your AI just learned Inspiro</div></div>
+      </div>
+      <span class="wzai-pill wzai-pill--ok"><span class="wzai-dot"></span> Connected as Pavel</span>
+    </div>
+    <div class="wzai-row wzai-mt-16">
+      <span class="wzai-pill wzai-pill--ok"><span class="wzai-dot"></span> Ready to connect</span>
+      <span class="wzai-pill wzai-pill--warn"><span class="wzai-dot"></span> Needs HTTPS</span>
+      <span class="wzai-pill wzai-pill--off"><span class="wzai-dot"></span> Not connected</span>
+      <span class="wzai-pill wzai-pill--blue">New</span>
+      <span class="wzai-pill wzai-pill--pro">PRO</span>
+    </div>
+  </div>
+
+  <div class="sg-title">3 · Buttons</div>
+  <div class="wzai-panel wzai-panel--tight">
+    <div class="wzai-row">
+      <a class="wzai-btn wzai-btn--primary" href="#">Connect this site</a>
+      <a class="wzai-btn wzai-btn--blue" href="#">Open Claude <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+      <a class="wzai-btn wzai-btn--secondary" href="#">Theme documentation</a>
+      <a class="wzai-btn wzai-btn--ghost" href="#">Disconnect</a>
+      <a class="wzai-btn wzai-btn--primary wzai-btn--sm" href="#">Small</a>
+      <a class="wzai-btn wzai-btn--primary wzai-btn--lg" href="#">Large call to action</a>
+    </div>
+  </div>
+
+  <div class="sg-title">4 · Steps, choices, guide</div>
+  <div class="wzai-grid wzai-grid--3">
+    <div class="wzai-step wzai-step--done">
+      <div class="wzai-row"><span class="wzai-step__num">1</span><span class="wzai-step__title">Pick your AI</span></div>
+      <div class="wzai-stack">
+        <button class="wzai-choice" aria-pressed="true"><span class="wzai-choice__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg></span><span><span class="wzai-choice__label">Claude</span><br><span class="wzai-choice__hint">claude.ai, desktop, Claude Code</span></span></button>
+        <button class="wzai-choice"><span class="wzai-choice__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/></svg></span><span><span class="wzai-choice__label">ChatGPT</span><br><span class="wzai-choice__hint">chatgpt.com connectors</span></span></button>
+        <button class="wzai-choice"><span class="wzai-choice__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-5-6-5M12 19h8"/></svg></span><span><span class="wzai-choice__label">Cursor and others</span><br><span class="wzai-choice__hint">any MCP client</span></span></button>
+      </div>
+    </div>
+    <div class="wzai-step wzai-step--active">
+      <div class="wzai-row"><span class="wzai-step__num">2</span><span class="wzai-step__title">Connect this site</span></div>
+      <div class="wzai-step__body">Sign in with your email, approve the connection on this site, and you're back here.</div>
+      <a class="wzai-btn wzai-btn--primary wzai-btn--block" href="#">Connect localhost/wp</a>
+      <div class="wzai-step__foot">Takes about a minute. You can disconnect any time.</div>
+    </div>
+    <div class="wzai-step">
+      <div class="wzai-row"><span class="wzai-step__num">3</span><span class="wzai-step__title">Say this to your AI</span></div>
+      <div class="wzai-stack">
+        <div class="wzai-prompt"><span>Show me my site overview</span><button type="button" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></svg></button></div>
+        <div class="wzai-prompt"><span>Make the header full width</span><button type="button" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></svg></button></div>
+        <div class="wzai-prompt"><span>Add a pricing section to Services</span><button type="button" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="wzai-guide wzai-mt-16">
+    <strong>Claude</strong>
+    <ol>
+      <li>Open <a href="#">claude.ai settings → Connectors</a> and choose "Add custom connector".</li>
+      <li>Paste this address: <span class="wzai-copy" style="display:inline-flex;max-width:420px;vertical-align:middle"><span class="wzai-copy__text">https://mcp.wpzoom.com/mcp</span><button class="wzai-btn wzai-btn--ghost wzai-btn--sm wzai-copy__btn" type="button">Copy</button></span></li>
+      <li>Sign in with your email when Claude asks, then come back and press "Connect this site".</li>
+    </ol>
+  </div>
+
+  <div class="sg-title">5 · Capability tiles</div>
+  <div class="wzai-grid wzai-grid--5">
+    <div class="wzai-tile"><div class="wzai-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/></svg></div><div class="wzai-tile__title">Theme and design</div><div class="wzai-tile__meta">302 settings</div></div>
+    <div class="wzai-tile"><div class="wzai-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></div><div class="wzai-tile__title">Pages and sections</div><div class="wzai-tile__meta">125 designs</div></div>
+    <div class="wzai-tile"><div class="wzai-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19l4-4M14 4l6 6-9 9H5v-6z"/></svg></div><div class="wzai-tile__title">Starter sites</div><div class="wzai-tile__meta">25 ready to import</div></div>
+    <div class="wzai-tile"><div class="wzai-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg></div><div class="wzai-tile__title">Forms, portfolio, recipes</div><div class="wzai-tile__meta">Create by asking</div></div>
+    <div class="wzai-tile"><div class="wzai-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="wzai-tile__title">Checkups</div><div class="wzai-tile__meta">2 items need attention</div></div>
+  </div>
+
+  <div class="sg-title">6 · Checkups and notices</div>
+  <div class="wzai-panel wzai-panel--tight">
+    <div class="wzai-check wzai-check--ok"><span class="wzai-check__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span><div><div class="wzai-check__title">Theme license active</div><div class="wzai-check__detail">Updates and premium features work.</div></div></div>
+    <div class="wzai-check wzai-check--warn"><span class="wzai-check__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v9M12 18h.01"/></svg></span><div><div class="wzai-check__title">Front page shows latest posts</div><div class="wzai-check__detail">WPZOOM demos use a static homepage.</div><div class="wzai-check__fix">Fix: Settings → Reading → choose a static page, or import a starter site.</div></div></div>
+    <div class="wzai-check wzai-check--info"><span class="wzai-check__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 8h.01M12 11v6"/></svg></span><div><div class="wzai-check__title">No demo imported</div><div class="wzai-check__detail">Starter sites give a complete homepage in one step.</div></div></div>
+  </div>
+  <div class="wzai-stack wzai-mt-16">
+    <div class="wzai-notice wzai-notice--ok">Connected. Say "show me my site overview" to your AI to start.</div>
+    <div class="wzai-notice wzai-notice--warn">Your site isn't served over HTTPS yet, so AI assistants can't connect. Ask your host to enable SSL, then come back.</div>
+    <div class="wzai-notice wzai-notice--info">Already use WPVibe or Easy MCP AI? Your WPZOOM tools show up there too, nothing to set up.</div>
+  </div>
+
+  <div class="sg-title">7 · For developers</div>
+  <div class="wzai-panel wzai-panel--tight">
+    <details class="wzai-details" open>
+      <summary>For developers: technical names, endpoints and logs</summary>
+      <table class="wzai-table"><thead><tr><th>Ability</th><th>Does</th><th>Writes</th></tr></thead><tbody>
+        <tr><td><code>wpzoom/update-theme-settings</code></td><td>Change Customizer settings with validation</td><td>Yes</td></tr>
+        <tr><td><code>wpzoom/list-sections</code></td><td>The on-design section catalog</td><td>No</td></tr>
+      </tbody></table>
+    </details>
+  </div>
+
+</div>
+</body>
+</html>

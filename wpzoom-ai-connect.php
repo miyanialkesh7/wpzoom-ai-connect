@@ -3,7 +3,7 @@
  * Plugin Name: WPZOOM AI Connect
  * Plugin URI: https://www.wpzoom.com/
  * Description: Lets AI assistants (Claude, ChatGPT, Cursor and any MCP client) understand and change your WPZOOM theme: theme settings, color palettes, design patterns and pages, through the WordPress Abilities API.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires at least: 6.9
  * Requires PHP: 7.4
  * Author: WPZOOM
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPZOOM_AI_CONNECT_VERSION', '0.2.0' );
+define( 'WPZOOM_AI_CONNECT_VERSION', '0.3.0' );
 define( 'WPZOOM_AI_CONNECT_FILE', __FILE__ );
 define( 'WPZOOM_AI_CONNECT_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -41,6 +41,12 @@ if ( is_admin() ) {
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-admin.php';
 	WPZOOM_AI_Admin::init();
 }
+
+/** Send the person who activated the plugin to the welcome screen once. */
+function wpzoom_ai_connect_activate() {
+	set_transient( 'wpzoom_ai_connect_activated', 1, 60 );
+}
+register_activation_hook( __FILE__, 'wpzoom_ai_connect_activate' );
 
 /**
  * Admin notice when the Abilities API is missing (WordPress older than 6.9).

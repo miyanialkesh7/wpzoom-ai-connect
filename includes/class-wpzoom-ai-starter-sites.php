@@ -58,6 +58,11 @@ class WPZOOM_AI_Starter_Sites {
 		return $map;
 	}
 
+	/** How many free demos can be imported (0 when the Starter Sites plugin is missing). */
+	public static function demo_count(): int {
+		return self::available() ? count( self::free_demos() ) : 0;
+	}
+
 	public static function list_demos() {
 		if ( ! self::available() ) {
 			return self::unavailable( 'Listing starter sites' );
