@@ -330,38 +330,10 @@ class WPZOOM_AI_Admin {
 		}
 
 		$starter_url = $s['starter'] ? menu_page_url( 'inspiro-demo', false ) : '';
-		$theme_dash  = menu_page_url( 'wpzoom_license', false );
 		$kinds       = array_keys( array_filter( $s['content'] ) );
 		$kind_label  = array( 'forms' => __( 'forms', 'wpzoom-ai-connect' ), 'portfolio' => __( 'portfolio items', 'wpzoom-ai-connect' ), 'recipes' => __( 'recipe cards', 'wpzoom-ai-connect' ) );
 		?>
 		<div class="wrap wzai" id="wzai">
-			<h1 class="screen-reader-text"><?php esc_html_e( 'AI Connect', 'wpzoom-ai-connect' ); ?></h1>
-			<div class="wzai-shell">
-
-				<aside class="wzai-side">
-					<div class="wzai-side__brand">
-						<span class="wzai-side__mark"><?php echo self::icon( 'spark' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<span class="wzai-side__title"><?php esc_html_e( 'AI Connect', 'wpzoom-ai-connect' ); ?><span class="wzai-side__version"><?php echo esc_html( WPZOOM_AI_CONNECT_VERSION ); ?></span></span>
-					</div>
-					<div class="wzai-side__label"><?php esc_html_e( 'AI CONNECT', 'wpzoom-ai-connect' ); ?></div>
-					<ul class="wzai-nav">
-						<li><a class="is-active" href="#wzai-start"><?php echo self::icon( 'home' ); // phpcs:ignore ?><?php esc_html_e( 'Get started', 'wpzoom-ai-connect' ); ?></a></li>
-						<li><a href="#wzai-can"><?php echo self::icon( 'grid' ); // phpcs:ignore ?><?php esc_html_e( 'What your AI can do', 'wpzoom-ai-connect' ); ?></a></li>
-						<?php if ( $warnings ) : ?>
-							<li><a href="#wzai-checkups"><?php echo self::icon( 'shield' ); // phpcs:ignore ?><?php esc_html_e( 'Checkups', 'wpzoom-ai-connect' ); ?></a></li>
-						<?php endif; ?>
-						<li><a href="#wzai-dev"><?php echo self::icon( 'code' ); // phpcs:ignore ?><?php esc_html_e( 'For developers', 'wpzoom-ai-connect' ); ?></a></li>
-					</ul>
-					<div class="wzai-side__label"><?php esc_html_e( 'LINKS', 'wpzoom-ai-connect' ); ?></div>
-					<ul class="wzai-nav">
-						<li><a href="<?php echo esc_url( self::CONNECTOR_ORIGIN . '/sites' ); ?>" target="_blank" rel="noopener"><?php echo self::icon( 'user' ); // phpcs:ignore ?><?php esc_html_e( 'Your WPZOOM AI account', 'wpzoom-ai-connect' ); ?></a></li>
-						<li><a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>"><?php echo self::icon( 'brush' ); // phpcs:ignore ?><?php esc_html_e( 'Customizer', 'wpzoom-ai-connect' ); ?></a></li>
-						<?php if ( $theme_dash ) : ?>
-							<li><a href="<?php echo esc_url( $theme_dash ); ?>"><?php echo self::icon( 'layout' ); // phpcs:ignore ?><?php echo esc_html( sprintf( /* translators: %s: theme name */ __( '%s Dashboard', 'wpzoom-ai-connect' ), $theme_name ) ); ?></a></li>
-						<?php endif; ?>
-					</ul>
-				</aside>
-
 				<div class="wzai-main">
 
 					<?php
@@ -381,11 +353,17 @@ class WPZOOM_AI_Admin {
 
 					<div class="wzai-hero">
 						<div class="wzai-hero__top">
-							<h1><?php
-								echo esc_html( $s['theme_ok']
-									? sprintf( /* translators: %s: theme name */ __( 'Your AI just learned %s', 'wpzoom-ai-connect' ), $theme_name )
-									: __( 'Let your AI work on this site', 'wpzoom-ai-connect' ) );
-							?></h1>
+							<div class="wzai-brand">
+								<span class="wzai-brand__mark"><?php echo self::icon( 'spark' ); // phpcs:ignore ?></span>
+								<div>
+									<h1><?php esc_html_e( 'AI Connect', 'wpzoom-ai-connect' ); ?> <span class="wzai-brand__version"><?php echo esc_html( WPZOOM_AI_CONNECT_VERSION ); ?></span></h1>
+									<div class="wzai-brand__sub"><?php
+										echo esc_html( $s['theme_ok']
+											? sprintf( /* translators: %s: theme name */ __( 'Your AI just learned %s.', 'wpzoom-ai-connect' ), $theme_name )
+											: __( 'Let Claude, ChatGPT or any AI assistant work on this site.', 'wpzoom-ai-connect' ) );
+									?></div>
+								</div>
+							</div>
 							<span class="wzai-badge wzai-badge--<?php echo esc_attr( $badge[0] ); ?>"><span class="wzai-dot"></span> <?php echo esc_html( $badge[1] ); ?></span>
 						</div>
 						<p><?php esc_html_e( 'Talk to your site the way you would to a designer: change colors and layouts, add pages and sections, import a starter site, create forms. Claude, ChatGPT and other AI assistants work with it.', 'wpzoom-ai-connect' ); ?></p>
@@ -597,7 +575,6 @@ class WPZOOM_AI_Admin {
 					</section>
 
 				</div>
-			</div>
 		</div>
 		<?php
 	}

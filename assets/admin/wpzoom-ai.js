@@ -74,18 +74,4 @@
 			} );
 		} );
 	} );
-	// Sidebar: highlight the section in view, like the theme dashboard's tabs.
-	var links = Array.prototype.slice.call( root.querySelectorAll( '.wzai-nav a[href^="#"]' ) );
-	var sections = links.map( function ( a ) { return document.getElementById( a.getAttribute( 'href' ).slice( 1 ) ); } );
-	function mark() {
-		var current = 0;
-		sections.forEach( function ( sec, i ) {
-			if ( sec && sec.getBoundingClientRect().top < 140 ) { current = i; }
-		} );
-		links.forEach( function ( a, i ) { a.classList.toggle( 'is-active', i === current ); } );
-	}
-	if ( links.length ) {
-		window.addEventListener( 'scroll', mark, { passive: true } );
-		mark();
-	}
 }() );

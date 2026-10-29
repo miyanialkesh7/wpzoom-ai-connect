@@ -47,30 +47,21 @@
 .wzai a:hover { color: var(--wzai-blue-hover); text-decoration: underline; }
 .wzai code { font-family: var(--wzai-mono); font-size: 12.5px; background: var(--wzai-surface-soft); border-radius: var(--wzai-radius); padding: 2px 6px; color: var(--wzai-text); }
 
-/* ---------- two-column shell: sidebar card + content ---------- */
-.wzai-shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1240px; }
-.wzai-side { background: var(--wzai-surface); border-radius: var(--wzai-radius); box-shadow: var(--wzai-shadow-panel); padding: 25px; position: sticky; top: 52px; }
-.wzai-side__brand { display: flex; align-items: center; gap: 12px; margin: 10px 0 40px; }
-.wzai-side__mark { width: 36px; height: 36px; border-radius: 8px; background: var(--wzai-dark); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.wzai-side__mark svg { width: 20px; height: 20px; }
-.wzai-side__title { font-size: 22px; font-weight: 500; color: var(--wzai-heading); line-height: 1.1; }
-.wzai-side__version { font-size: 14px; font-weight: 400; color: var(--wzai-text-3); margin-left: 6px; }
-.wzai-side__label { display: flex; align-items: center; gap: 14px; margin: 24px 0 12px; font-size: 14px; color: var(--wzai-text-2); }
-.wzai-side__label::after { content: ""; flex: 1; height: 1px; background: var(--wzai-border-soft); }
-.wzai-side__label:first-of-type { margin-top: 0; }
-.wzai-nav { list-style: none; margin: 0; padding: 0; }
-.wzai-nav li { margin: 0 0 6px; }
-.wzai-nav a { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--wzai-radius); font-size: 16px; font-weight: 500; color: var(--wzai-heading); text-decoration: none; }
-.wzai-nav a:hover { background: var(--wzai-surface-hover); color: var(--wzai-heading); text-decoration: none; }
-.wzai-nav a.is-active { background: var(--wzai-surface-soft); }
-.wzai-nav svg { width: 24px; height: 24px; flex: none; color: var(--wzai-heading); }
-.wzai-nav a[target="_blank"] svg { color: var(--wzai-text-2); }
-.wzai-main { min-width: 0; }
+/* ---------- page column ---------- */
+.wzai-main { max-width: 1180px; min-width: 0; }
 .wzai-main > * + * { margin-top: 25px; }
+
+/* ---------- brand (inside the hero) ---------- */
+.wzai-brand { display: flex; align-items: center; gap: 14px; }
+.wzai-brand__mark { width: 48px; height: 48px; border-radius: 8px; background: var(--wzai-dark); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+.wzai-brand__mark svg { width: 24px; height: 24px; }
+.wzai-brand h1 { margin: 0; }
+.wzai-brand__version { font-size: 14px; font-weight: 400; color: var(--wzai-text-3); margin-left: 2px; }
+.wzai-brand__sub { font-size: 14px; color: var(--wzai-text-2); margin-top: 2px; }
 
 /* ---------- hero (gradient) ---------- */
 .wzai-hero { background: var(--wzai-hero); border-radius: var(--wzai-radius); box-shadow: var(--wzai-shadow-panel); padding: 35px 30px; }
-.wzai-hero__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.wzai-hero__top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .wzai-hero h1 { margin: 0; }
 .wzai-hero p { max-width: 720px; font-size: 14px; }
 .wzai-hero__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
@@ -191,16 +182,8 @@
 
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) { .wzai-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 960px) {
-	.wzai-shell { grid-template-columns: 1fr; }
-	.wzai-side { position: static; }
-	.wzai-side__brand { margin: 0; }
-	.wzai-side .wzai-nav, .wzai-side__label { display: none; }
-	.wzai-side { padding: 16px 20px; }
-}
 @media (max-width: 782px) {
 	.wzai { margin-right: 10px; }
 	.wzai-hero, .wzai-section { padding: 20px; }
-	.wzai-side { padding: 20px; }
 	.wzai-grid--2, .wzai-grid--3 { grid-template-columns: 1fr; }
 }
