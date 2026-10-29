@@ -118,6 +118,8 @@
 .wzai-choice__icon { width: 32px; height: 32px; border-radius: var(--wzai-radius); background: var(--wzai-surface-soft); color: var(--wzai-text); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .wzai-choice[aria-pressed="true"] .wzai-choice__icon { background: var(--wzai-dark); color: #fff; }
 .wzai-choice__icon svg { width: 18px; height: 18px; }
+.wzai-choice__icon--logo, .wzai-choice[aria-pressed="true"] .wzai-choice__icon--logo { background: #fff; border: 1px solid var(--wzai-border-soft); box-shadow: var(--wzai-shadow); }
+.wzai-choice__icon--logo svg { width: 20px; height: 20px; }
 .wzai-choice__label { font-weight: 600; font-size: 14px; display: block; }
 .wzai-choice__hint { font-size: 12.5px; color: var(--wzai-text-3); display: block; }
 
