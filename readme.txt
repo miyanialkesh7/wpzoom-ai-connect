@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, inspiro
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.4
+Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,6 +58,9 @@ The abilities run on your site. AI features that generate content (demo generati
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.3.5 =
+* On Inspiro Premium, the AI's list-demos and import-demo tools no longer offer the Inspiro Starter Sites demos; they point the user to the theme's Demo Importer.
 
 = 0.3.4 =
 * With Inspiro Premium active, the welcome screen points at the theme's own Demo Importer instead of the Inspiro Starter Sites demos, which that plugin hides on Premium.

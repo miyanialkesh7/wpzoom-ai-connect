@@ -33,6 +33,19 @@ class WPZOOM_AI_Starter_Sites {
 		return class_exists( 'WPZOOM' ) && 'inspiro' === get_template();
 	}
 
+	/** The demo tools' answer on Inspiro Premium: use the theme's own importer. */
+	private static function premium_demos_error() {
+		return new WP_Error(
+			'wpzoom_use_premium_importer',
+			sprintf(
+				/* translators: %s: URL of the theme's Demo Importer page. */
+				__( 'This site runs Inspiro Premium, which installs its demos from the theme\'s own Demo Importer, not from Inspiro Starter Sites. Ask the user to open WPZOOM → Demo Importer (%s), pick a demo and import it there. After that you can adapt the imported pages, menus and theme settings to their business with the other tools.', 'wpzoom-ai-connect' ),
+				admin_url( 'admin.php?page=wpzoom_demo_importer' )
+			),
+			array( 'importer_url' => admin_url( 'admin.php?page=wpzoom_demo_importer' ) )
+		);
+	}
+
 	public static function ai_available(): bool {
 		return class_exists( '\Inspiro\Starter_Sites\Ai\AiPageBuilder' ) && class_exists( '\Inspiro\Starter_Sites\Ai\AiProxyClient' );
 	}
@@ -73,6 +86,9 @@ class WPZOOM_AI_Starter_Sites {
 	}
 
 	public static function list_demos() {
+		if ( self::premium_importer() ) {
+			return self::premium_demos_error();
+		}
 		if ( ! self::available() ) {
 			return self::unavailable( 'Listing starter sites' );
 		}
@@ -121,6 +137,9 @@ class WPZOOM_AI_Starter_Sites {
 	}
 
 	public static function import_demo( array $in ) {
+		if ( self::premium_importer() ) {
+			return self::premium_demos_error();
+		}
 		if ( ! self::available() ) {
 			return self::unavailable( 'Importing a starter site' );
 		}
@@ -197,6 +216,9 @@ class WPZOOM_AI_Starter_Sites {
 
 	/** Background job: the whole demo import, mirroring the plugin's own WP-CLI and AJAX paths. */
 	public static function run_import( array $args, callable $progress ) {
+		if ( self::premium_importer() ) {
+			return self::premium_demos_error();
+		}
 		if ( ! self::available() ) {
 			return self::unavailable( 'Importing a starter site' );
 		}

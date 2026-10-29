@@ -62,7 +62,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/list-demos', array(
 		'label'               => 'List starter sites',
-		'description'         => 'The ready-made starter sites (demos) that can be imported into this site in one step: name, id, page builder (blocks or Elementor), categories, preview URL and the plugins each needs. Also shows which demo is already imported. Needs the Inspiro Starter Sites plugin.',
+		'description'         => 'The ready-made starter sites (demos) that can be imported into this site in one step: name, id, page builder (blocks or Elementor), categories, preview URL and the plugins each needs. Also shows which demo is already imported. Needs the Inspiro Starter Sites plugin. On Inspiro Premium it returns where the theme\'s own Demo Importer is instead, because Premium demos are imported there by the user.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array() ),
 		'output_schema'       => $object,
@@ -75,7 +75,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/import-demo', array(
 		'label'               => 'Import a starter site',
-		'description'         => 'Imports a starter site (pages, posts, images, menus, widgets, theme settings, homepage) in the background and installs the plugins it needs. Adds content, never deletes existing content. ALWAYS get the user\'s explicit confirmation first, then call with confirm: true. Returns a job id to poll with wpzoom/job-status.',
+		'description'         => 'Imports a starter site (pages, posts, images, menus, widgets, theme settings, homepage) in the background and installs the plugins it needs. Adds content, never deletes existing content. ALWAYS get the user\'s explicit confirmation first, then call with confirm: true. Returns a job id to poll with wpzoom/job-status. Not available on Inspiro Premium: there the user imports demos from the theme\'s Demo Importer.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array(
 			'demo'            => $str( 'Demo id (or index, or exact name) from wpzoom/list-demos.' ),
