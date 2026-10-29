@@ -8,3 +8,4 @@
 README.md export-ignore
 assets/admin/build-icon.py export-ignore
 assets/admin/style-guide.html export-ignore
+bin export-ignore

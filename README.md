@@ -80,18 +80,29 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/abilities-site.php`: registers the CSS, Theme Options and recipe abilities.
 - `readme.txt`: wordpress.org readme.
 
-## Building the release zip
+## Releases
 
-The wordpress.org zip is a `git archive` of a tag, so development files never ship. `.gitattributes` marks
-`.gitattributes`, `.gitignore`, `.DS_Store`, this README, `assets/admin/build-icon.py` and `assets/admin/style-guide.html`
-as `export-ignore`; the plugin's own `readme.txt` is kept. Plugin Check rejects hidden files, so never zip the
-working directory directly.
+Two zips come from every tag, built by `bin/build-release.sh <version>` into `dist/`:
+
+- `wpzoom-ai-connect.zip`, served from wpzoom.com, includes `updater/`: [Plugin Update Checker](https://github.com/YahnisElsts/plugin-update-checker)
+  5.7 reading `update-info.json` next to the zip, so these copies get updates in Dashboard → Updates.
+- `wpzoom-ai-connect-<version>-wporg.zip`, for WordPress.org, has no `updater/` folder: WordPress.org plugins may not
+  update from other servers (guideline 8). The main file loads the updater only when the folder exists.
+
+Both are `git archive`s of the tag, so development files (`.gitattributes` export-ignore: this README, `bin/`, the icon
+script, the style guide) never ship. Plugin Check rejects hidden files, so never zip the working directory.
 
 ```bash
-git archive --format=zip --prefix=wpzoom-ai-connect/ -o wpzoom-ai-connect.zip v0.4.0
+git tag -a v0.4.1 -m 0.4.1 && git push origin main --tags
+bin/build-release.sh 0.4.1
 ```
 
-Then run `wp plugin check wpzoom-ai-connect` (the Plugin Check plugin) on the installed copy before uploading.
+Then upload `dist/wpzoom-ai-connect.zip` and `dist/update-info.json` to `wp-content/uploads/wpzoom-ai-connect/` on
+wpzoom.com (app `<app-id>` on `<ssh-user>@<server>`). SFTP sees a different root on that server, so stream
+the files through ssh: `ssh … "cat > <path>" < file`. Check the live zip's Version line afterwards.
+
+When the WordPress.org listing serves the `wpzoom-ai-connect` slug, stop updating `update-info.json`: core then updates
+the self-hosted copies from WordPress.org.
 
 ## Not yet
 
