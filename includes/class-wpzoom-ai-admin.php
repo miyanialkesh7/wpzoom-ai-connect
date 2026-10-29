@@ -412,7 +412,7 @@ class WPZOOM_AI_Admin {
 								<h3 class="wzai-card__title"><span class="wzai-step__num"><?php echo self::icon( 'check' ); // phpcs:ignore ?></span><?php esc_html_e( 'Pick your AI', 'wpzoom-ai-connect' ); ?></h3>
 								<div class="wzai-card__about" role="group" aria-label="<?php esc_attr_e( 'AI assistant', 'wpzoom-ai-connect' ); ?>">
 									<button type="button" class="wzai-choice" data-client="claude" aria-pressed="true"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo self::logo( 'claude' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label">Claude</span><span class="wzai-choice__hint"><?php esc_html_e( 'claude.ai, desktop app, Claude Code', 'wpzoom-ai-connect' ); ?></span></span></button>
-									<button type="button" class="wzai-choice" data-client="chatgpt" aria-pressed="false"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo self::logo( 'chatgpt' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label">ChatGPT</span><span class="wzai-choice__hint"><?php esc_html_e( 'Business and Enterprise plans', 'wpzoom-ai-connect' ); ?></span></span></button>
+									<button type="button" class="wzai-choice" data-client="chatgpt" aria-pressed="false"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo self::logo( 'chatgpt' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label">ChatGPT</span><span class="wzai-choice__hint"><?php esc_html_e( 'Plus, Pro, Business and Enterprise', 'wpzoom-ai-connect' ); ?></span></span></button>
 									<button type="button" class="wzai-choice" data-client="other" aria-pressed="false"><span class="wzai-choice__icon"><?php echo self::icon( 'terminal' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label"><?php esc_html_e( 'Cursor and others', 'wpzoom-ai-connect' ); ?></span><span class="wzai-choice__hint"><?php esc_html_e( 'any app that speaks MCP', 'wpzoom-ai-connect' ); ?></span></span></button>
 								</div>
 								<div class="wzai-card__foot"><?php esc_html_e( 'The same connection works in all of them.', 'wpzoom-ai-connect' ); ?></div>
@@ -477,9 +477,9 @@ class WPZOOM_AI_Admin {
 							</div>
 							<div data-guide="chatgpt" hidden>
 								<h3 class="wzai-card__title"><?php echo self::logo( 'chatgpt' ); // phpcs:ignore ?><?php esc_html_e( 'Add WPZOOM to ChatGPT', 'wpzoom-ai-connect' ); ?></h3>
-								<p class="wzai-small wzai-mt-8"><?php esc_html_e( 'ChatGPT lets you add your own connection on Business and Enterprise plans. On Pro it can read your site but not change it; Free and Plus cannot add one yet. If you do not see "Add custom MCP server", use Claude instead.', 'wpzoom-ai-connect' ); ?></p>
+								<p class="wzai-small wzai-mt-8"><?php esc_html_e( 'Works on every paid ChatGPT plan. In a Business or Enterprise workspace an admin may have to allow custom MCP servers first. Free accounts cannot add one yet; use Claude, where it works on the free plan.', 'wpzoom-ai-connect' ); ?></p>
 								<ol>
-									<li><?php printf( /* translators: %s: link */ esc_html__( 'Open %s, press the + button and choose "Add custom MCP server".', 'wpzoom-ai-connect' ), '<a href="https://chatgpt.com/settings/plugins-settings" target="_blank" rel="noopener">ChatGPT → Settings → Plugins</a>' ); ?></li>
+									<li><?php printf( /* translators: %s: link */ esc_html__( 'Open %s (or Plugins in the ChatGPT sidebar), press the + button and choose "Add custom MCP server".', 'wpzoom-ai-connect' ), '<a href="https://chatgpt.com/settings/plugins-settings" target="_blank" rel="noopener">ChatGPT → Settings → Plugins</a>' ); ?></li>
 									<li><?php esc_html_e( 'Name it WPZOOM. Under Connection, paste this address:', 'wpzoom-ai-connect' ); ?> <?php echo self::copy_field( self::CONNECTOR_URL ); // phpcs:ignore ?></li>
 									<li><?php esc_html_e( 'Choose OAuth for authentication, tick "I understand and want to continue", then press "Create as a plugin" and sign in with your email (we send a code).', 'wpzoom-ai-connect' ); ?></li>
 									<li><?php esc_html_e( 'Come back here and press "Connect this site". In a chat, type @WPZOOM to use it.', 'wpzoom-ai-connect' ); ?></li>
