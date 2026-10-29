@@ -1,0 +1,68 @@
+=== WPZOOM AI Connect ===
+Contributors: wpzoom
+Tags: ai, mcp, claude, chatgpt, inspiro
+Requires at least: 6.9
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 0.2.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Control your WPZOOM site from Claude, ChatGPT or any AI assistant: theme settings, design sections, starter sites, portfolio, forms and recipes.
+
+== Description ==
+
+WPZOOM AI Connect gives AI assistants a safe, precise way to work with a WPZOOM site. It registers **WordPress abilities** (the Abilities API in WordPress 6.9+) that any MCP client can discover: the WPZOOM connector, WPVibe, Easy MCP AI, the official MCP Adapter and the WordPress AI client.
+
+Instead of guessing option names, the assistant sees your theme the way the Customizer does: every setting with its label, choices and current value. Instead of writing HTML, it inserts the design sections your theme ships. Everything runs under the permissions of the WordPress user it connects as.
+
+**What the assistant can do**
+
+* Describe the site: theme, palette, header layout, content, WPZOOM plugins.
+* List and change theme settings: colors, global palette, header and footer layout, fonts, slider, and the rest of the Customizer.
+* List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
+* Browse and import starter sites, or generate a demo with AI (Inspiro Starter Sites).
+* Create portfolio items, forms and recipe cards with the WPZOOM plugins you use.
+* Check the license and run theme-aware diagnostics.
+
+**Connect your AI**
+
+1. Install and activate the plugin.
+2. In Claude or ChatGPT, add the WPZOOM connector and sign in.
+3. Ask it to pair your site. WordPress asks you to approve the connection; it is stored as an application password you can revoke any time.
+
+Already using WPVibe or Easy MCP AI? The abilities show up there too, no extra setup.
+
+**Themes and plugins**
+
+Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns. Starter sites need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks.
+
+== Installation ==
+
+1. Upload the plugin folder to `/wp-content/plugins/` or install it from the Plugins screen.
+2. Activate it. There are no settings; Settings → WPZOOM AI Connect shows the status and the connector URL.
+3. Application passwords must be available (your site needs HTTPS).
+
+== Frequently Asked Questions ==
+
+= Does the AI get full access to my site? =
+
+No. It acts as the WordPress user who approved the connection, and only through the abilities listed on the status page. Writes default to drafts where possible, and nothing is deleted.
+
+= Does this send my content to WPZOOM? =
+
+The abilities run on your site. AI features that generate content (demo generation, page building) call ai.wpzoom.com, the same service the WPZOOM themes already use.
+
+= Which AI assistants work? =
+
+Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
+
+== Changelog ==
+
+= 0.2.0 =
+* Starter sites, design-section catalog, portfolio, forms, recipes, license status and diagnostics.
+* Settings → WPZOOM AI Connect status page.
+* Fallback for hosts that strip the Authorization header.
+
+= 0.1.0 =
+* First release: site overview, theme settings, patterns.

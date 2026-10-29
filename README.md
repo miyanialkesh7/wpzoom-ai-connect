@@ -1,55 +1,82 @@
 # WPZOOM AI Connect
 
-Lets AI assistants understand and change a WPZOOM theme through the WordPress **Abilities API** (WordPress 6.9+).
-Every MCP client that discovers abilities sees them as tools: WPVibe, Easy MCP AI, the official MCP Adapter, the
-core AI client, and WPZOOM's own connector at mcp.wpzoom.com. The plugin itself ships no transport, no OAuth and no
-tokens: it registers abilities, and the connectors do the rest.
+Lets AI assistants understand and change a WPZOOM site through the WordPress **Abilities API** (WordPress 6.9+).
+Every MCP client that discovers abilities sees them as tools: the WPZOOM connector
+(`https://wpzoom-mcp-connector.wpzoom.workers.dev/mcp`, repo `wpzoom/wpzoom-mcp-connector`), WPVibe, Easy MCP AI,
+the official MCP Adapter and the core AI client. The plugin ships no transport, no OAuth and no tokens: it registers
+abilities, and the connectors do the rest. Everything runs as the WordPress user the assistant connects as.
 
-Spike A (2026-10-28): the first five abilities, verified on WordPress 7.1.3 with Inspiro Premium 9.8.7.
+Version 0.2.0 (2026-10-29): 20 abilities. Verified on WordPress 7.1 with Inspiro Premium, Inspiro Lite and Eclipse.
 
 ## Abilities
 
-| Ability | Does | Permission |
-|---|---|---|
-| `wpzoom/site-overview` | Theme, version, site title, active palette and header layout, WPZOOM plugins, content counts, what to call next | `edit_theme_options` or `edit_pages` |
-| `wpzoom/list-theme-settings` | Every Customizer setting from `wpzoom_customizer_data`, grouped by section: id, label, type, choices, default, current value. Filters: `section`, `search` | `edit_theme_options` |
-| `wpzoom/update-theme-settings` | Change several settings at once; validates every id and value first, runs the theme's sanitizer, returns before/after and a preview URL | `edit_theme_options` |
-| `wpzoom/list-patterns` | The theme's block patterns (`wpzoom/*`, category `inspiro`) with slug, title, description, keywords | `edit_pages` |
-| `wpzoom/insert-pattern` | Append or prepend a pattern's blocks to a page, or create a draft page from one | `edit_post` on the page, else `edit_pages` |
+| Ability | Does | Needs | Permission |
+|---|---|---|---|
+| `wpzoom/site-overview` | Theme, palette and header state, WPZOOM plugins, content counts, what to call next | | `edit_theme_options` or `edit_pages` |
+| `wpzoom/list-theme-settings` | Every Customizer setting the user may change, grouped by section: id, label, type, choices, default, value. Filters `section`, `search` | any theme | `edit_theme_options` |
+| `wpzoom/update-theme-settings` | Change several settings at once; validates ids and values first, runs the setting's own sanitizer, returns before/after | any theme | `edit_theme_options` |
+| `wpzoom/list-patterns` | The theme's block patterns (`wpzoom/*`, category `inspiro`) | WPZOOM theme | `edit_pages` |
+| `wpzoom/insert-pattern` | Append/prepend a pattern to a page, or create a draft page from it | WPZOOM theme | `edit_post` / `edit_pages` |
+| `wpzoom/list-demos` | Starter sites with id, builder, categories, preview, required plugins; which is imported | Inspiro Starter Sites | `import` |
+| `wpzoom/import-demo` | Background import of a starter site (plugins, content, media, widgets, settings, homepage). Requires `confirm: true` | Inspiro Starter Sites | `import` |
+| `wpzoom/job-status` | Progress and result of a background job | | `edit_pages` |
+| `wpzoom/ai-status` | Whether the site can use WPZOOM AI, remaining generations, how to connect | Inspiro Starter Sites | `edit_pages` |
+| `wpzoom/connect-ai`, `wpzoom/verify-ai-code` | Email registration for free AI generations (code by email) | Inspiro Starter Sites | `manage_options` |
+| `wpzoom/list-sections` | The on-design section catalog (100+ sections, 14 roles) from ai.wpzoom.com | Inspiro Starter Sites, AI connected | `edit_pages` |
+| `wpzoom/insert-sections` | Add catalog sections with example copy and stock photos to a page, instantly | Inspiro Starter Sites | `edit_post` / `edit_pages` |
+| `wpzoom/plan-page` | AI plans a page from a description: sections, headlines, briefs. Free | Inspiro Starter Sites, AI connected | `edit_pages` |
+| `wpzoom/build-page` | AI writes every section, Pexels photos, draft page created. Background job, one generation | Inspiro Starter Sites, AI connected | `edit_pages` |
+| `wpzoom/create-portfolio-item` | Portfolio project with categories, featured image from URL, video | WPZOOM Portfolio | `edit_posts` |
+| `wpzoom/create-form` | WPZOOM Forms form from a field list, recipient, embed block, optional append to a page | WPZOOM Forms | `publish_posts` |
+| `wpzoom/create-recipe` | Post with a complete Recipe Card block and valid Recipe structured data | Recipe Card Blocks | `edit_posts` |
+| `wpzoom/license-status` | Theme license status, meaning, expiry, where to renew | WPZOOM premium theme | `manage_options` |
+| `wpzoom/diagnose` | Support checks: license, HTTPS, permalinks, front page, slideshow, menus, plugins, demo, cron, app passwords | | `edit_theme_options` |
 
-Settings come straight from the theme's Customizer definition, so Inspiro exposes 302 of them across its panels,
-and any WPZOOM theme built on the same framework works without plugin changes. Checkbox values are sent as
-booleans and stored the way the theme expects (`block`/`none`, `on`/`off`, or booleans). Choice values accept the
-value or its label. Unknown ids come back with suggestions and nothing is written.
+**Theme settings** come from the Customizer itself: a `WP_Customize_Manager` is bootstrapped and every registered
+control with a setting the user may edit is listed (Inspiro Lite: 81 settings in 11 sections). WPZOOM framework
+themes register their controls only on the Customizer screen, so their `wpzoom_customizer_data` definition is merged
+in as a second source (Inspiro Premium: 302 settings). Checkboxes take booleans and are stored the way each theme
+expects; choices accept the value or its label; unknown ids come back with suggestions and nothing is written.
+
+**Background jobs** (`includes/class-wpzoom-ai-jobs.php`): demo imports and AI page builds are queued in an option
+and run by WP-Cron, spawned at once; `wpzoom/job-status` reports phase, percent, messages and the result. A job
+with no progress for 30 minutes is reported as stalled; a job queued for two minutes hints that WP-Cron is off.
+
+**Authorization fallback**: hosts that strip `Authorization` before PHP break application passwords. The connector
+also sends `X-WPZOOM-Authorization`; `includes/auth-fallback.php` populates PHP's auth variables from it when core
+found none.
 
 ## Trying it
 
-Core REST, with an application password:
+Core REST with an application password (read-only abilities are GET with `?input[...]`, the others POST):
 
 ```bash
-curl -u admin:APP_PASSWORD "https://example.com/wp-json/wp-abilities/v1/abilities/wpzoom/site-overview/run"
+curl -u admin:APP_PASSWORD "https://example.com/wp-json/wp-abilities/v1/abilities/wpzoom/diagnose/run"
 curl -u admin:APP_PASSWORD -X POST -H 'Content-Type: application/json' \
-  "https://example.com/wp-json/wp-abilities/v1/abilities/wpzoom/update-theme-settings/run" \
-  -d '{"input":{"settings":{"header-layout-type":"wpz_layout_full","color-palettes":"blue"}}}'
+  "https://example.com/wp-json/wp-abilities/v1/abilities/wpzoom/build-page/run" \
+  -d '{"input":{"description":"Homepage for a branding studio in Lisbon","page_type":"home"}}'
 ```
 
-Read-only abilities are GET (`?input[search]=header`), the others POST with `{"input": {...}}`.
+Through **Easy MCP AI**: enable the abilities under its Tools screen; they appear as `wp_ability_wpzoom_*` tools.
+Through **WPVibe**: its Worker reads `GET /wp-json/wpvibe/v1/abilities` and runs them; nothing to configure.
+Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom_*` tools.
 
-Through **Easy MCP AI**: enable the five abilities under its Tools screen (option `easy_mcp_ai_enabled_abilities`),
-then they appear in `tools/list` as `wp_ability_wpzoom_site_overview`, `wp_ability_wpzoom_update_theme_settings`, and
-so on. Through **WPVibe**: its Worker reads `GET /wp-json/wpvibe/v1/abilities` and runs
-`POST /wp-json/wpvibe/v1/abilities/wpzoom/<name>/run`; both work with only the application password.
+Settings → WPZOOM AI Connect shows the status, the connector URL and the ability list.
 
 ## Files
 
 - `wpzoom-ai-connect.php`: plugin header, includes, WordPress 6.9 notice.
-- `includes/abilities.php`: category and ability registration, schemas, missing-input tolerance.
-- `includes/class-wpzoom-ai-theme-settings.php`: reads the Customizer definition, describes and updates settings.
-- `includes/class-wpzoom-ai-patterns.php`: lists WPZOOM patterns and inserts them into pages.
-- `includes/class-wpzoom-ai-site.php`: the overview.
+- `includes/abilities.php`, `includes/abilities-more.php`: ability registration and schemas.
+- `includes/class-wpzoom-ai-theme-settings.php`: Customizer-backed settings catalog, reads and writes.
+- `includes/class-wpzoom-ai-patterns.php`: theme patterns.
+- `includes/class-wpzoom-ai-starter-sites.php`: demos, AI account, section catalog, plan and build, job handlers.
+- `includes/class-wpzoom-ai-content.php`: portfolio items, forms, recipes.
+- `includes/class-wpzoom-ai-diagnostics.php`: license status and diagnose.
+- `includes/class-wpzoom-ai-jobs.php`: background jobs.
+- `includes/class-wpzoom-ai-admin.php`: Settings page. `includes/auth-fallback.php`: header fallback.
+- `readme.txt`: wordpress.org readme.
 
-## Next
+## Not yet
 
-Starter sites (list, import, generate with AI), the section catalog on ai.wpzoom.com (`sections/list`,
-`sections/insert`, `page/build`), Portfolio, Forms and Recipe Card abilities, license status, theme-aware
-diagnostics. See the plan: WPZOOM AI Connect plan (Claude doc) and `docs/PLAN-wpzoom-ai-connect.md` in wpzoom-mcp.
+AI demo generation (the Starter Sites generator is admin-ajax only), Eclipse-style Theme Options (not Customizer),
+Foodica-specific settings beyond the Customizer, per-ability metering, an audit log of what assistants changed.
