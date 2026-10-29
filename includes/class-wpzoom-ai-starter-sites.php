@@ -105,7 +105,6 @@ class WPZOOM_AI_Starter_Sites {
 			'demos'          => $demos,
 			'premium_demos'  => array(
 				'note'         => __( 'Premium starter sites come with Inspiro Premium and are imported from the theme, not from here.', 'wpzoom-ai-connect' ),
-				'purchase_url' => 'https://www.wpzoom.com/themes/inspiro/',
 				'items'        => $premium,
 			),
 			'how_to_import'  => __( 'Call wpzoom/import-demo with the demo id after the user confirms. The import adds pages, posts, media, menus, widgets and settings (it does not delete existing content) and takes a few minutes; poll wpzoom/job-status.', 'wpzoom-ai-connect' ),

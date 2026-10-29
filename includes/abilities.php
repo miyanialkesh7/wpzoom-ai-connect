@@ -25,13 +25,13 @@ add_action( 'wp_abilities_api_categories_init', 'wpzoom_ai_connect_register_cate
 function wpzoom_ai_connect_register_abilities() {
 	$any = array( 'string', 'number', 'integer', 'boolean', 'object', 'array', 'null' );
 
-	$meta = static function ( bool $readonly, bool $idempotent ): array {
+	$meta = static function ( bool $readonly, bool $idempotent, bool $destructive = false ): array {
 		return array(
 			'public'       => true,
 			'show_in_rest' => true,
 			'annotations'  => array(
 				'readonly'    => $readonly,
-				'destructive' => false,
+				'destructive' => $destructive,
 				'idempotent'  => $idempotent,
 			),
 			'mcp'          => array( 'public' => true ),
@@ -198,7 +198,7 @@ function wpzoom_ai_connect_register_abilities() {
 				return WPZOOM_AI_Theme_Settings::update( $settings );
 			},
 			'permission_callback' => $can_edit_theme,
-			'meta'                => $meta( false, true ),
+			'meta'                => $meta( false, true, true ),
 		)
 	);
 

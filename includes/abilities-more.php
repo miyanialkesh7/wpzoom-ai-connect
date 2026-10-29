@@ -13,11 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 function wpzoom_ai_connect_register_more_abilities() {
 	$any    = array( 'string', 'number', 'integer', 'boolean', 'object', 'array', 'null' );
 	$object = array( 'type' => 'object', 'additionalProperties' => true );
-	$meta   = static function ( bool $readonly, bool $idempotent ): array {
+	$meta   = static function ( bool $readonly, bool $idempotent, bool $destructive = false ): array {
 		return array(
 			'public'       => true,
 			'show_in_rest' => true,
-			'annotations'  => array( 'readonly' => $readonly, 'destructive' => false, 'idempotent' => $idempotent ),
+			'annotations'  => array( 'readonly' => $readonly, 'destructive' => $destructive, 'idempotent' => $idempotent ),
 			'mcp'          => array( 'public' => true ),
 		);
 	};
@@ -87,7 +87,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 			return WPZOOM_AI_Starter_Sites::import_demo( (array) $in );
 		},
 		'permission_callback' => $can( 'import' ),
-		'meta'                => $meta( false, false ),
+		'meta'                => $meta( false, false, true ),
 	) );
 
 	/* ----- WPZOOM AI account ----- */
