@@ -181,6 +181,7 @@ class WPZOOM_AI_Admin {
 		}
 		$patterns = class_exists( 'WPZOOM_AI_Patterns' ) ? count( WPZOOM_AI_Patterns::all() ) : 0;
 		$starter  = class_exists( 'WPZOOM_AI_Starter_Sites' ) && WPZOOM_AI_Starter_Sites::available();
+		$premium  = class_exists( 'WPZOOM_AI_Starter_Sites' ) && WPZOOM_AI_Starter_Sites::premium_importer();
 		$demos    = $starter ? WPZOOM_AI_Starter_Sites::demo_count() : 0;
 		$imported = (string) get_option( 'inspiro_starter_sites_imported_demo_id', '' );
 		$content  = array(
@@ -213,6 +214,7 @@ class WPZOOM_AI_Admin {
 			'settings_total' => $settings_total,
 			'patterns'       => $patterns,
 			'starter'        => $starter,
+			'premium_demos'  => $premium,
 			'demos'          => $demos,
 			'imported'       => $imported,
 			'content'        => $content,
@@ -231,7 +233,7 @@ class WPZOOM_AI_Admin {
 		$prompts[] = $s['diagnosis']['summary']['warnings'] > 0
 			? __( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' )
 			: __( 'Run a checkup of my site', 'wpzoom-ai-connect' );
-		if ( $s['starter'] && ! $s['imported'] ) {
+		if ( $s['starter'] && ! $s['premium_demos'] && ! $s['imported'] ) {
 			$prompts[] = __( 'Show me the starter sites and import the one that fits a photography studio', 'wpzoom-ai-connect' );
 		}
 		if ( $s['theme_ok'] ) {
@@ -516,7 +518,11 @@ class WPZOOM_AI_Admin {
 									? sprintf( /* translators: %d: count */ _n( '%d ready-made section it can drop into any page: hero, services, pricing, team, FAQ, contact.', '%d ready-made sections it can drop into any page: hero, services, pricing, team, FAQ, contact.', $s['patterns'], 'wpzoom-ai-connect' ), $s['patterns'] )
 									: __( 'It can create and edit pages. Ready-made design sections come with WPZOOM themes.', 'wpzoom-ai-connect' ),
 								array( array( __( 'View pages', 'wpzoom-ai-connect' ), admin_url( 'edit.php?post_type=page' ) ) ) );
-							if ( $s['starter'] ) {
+							if ( $s['premium_demos'] ) {
+								self::card( 'wand', __( 'Demo importer', 'wpzoom-ai-connect' ),
+									__( 'Inspiro Premium installs its demos from the theme\'s own importer. Pick one there, then ask your AI to adapt the pages to your business.', 'wpzoom-ai-connect' ),
+									array( array( __( 'Open demo importer', 'wpzoom-ai-connect' ), admin_url( 'admin.php?page=wpzoom_demo_importer' ) ) ) );
+							} elseif ( $s['starter'] ) {
 								self::card( 'wand', __( 'Starter sites', 'wpzoom-ai-connect' ),
 									$s['imported']
 										? sprintf( /* translators: %s: demo id */ __( 'You imported "%s". Ask your AI to adapt its pages to your business.', 'wpzoom-ai-connect' ), $s['imported'] )

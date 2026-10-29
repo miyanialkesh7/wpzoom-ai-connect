@@ -25,6 +25,14 @@ class WPZOOM_AI_Starter_Sites {
 		return class_exists( 'Inspiro_Starter_Sites_Importer_Setup' ) && class_exists( '\Inspiro\Starter_Sites\InspiroStarterSitesImporter' );
 	}
 
+	/**
+	 * True on Inspiro Premium (WPZOOM framework loaded, template 'inspiro'). Inspiro Starter Sites hides its
+	 * Import Demo page there on purpose, because the theme has its own importer (WPZOOM → Demo Importer).
+	 */
+	public static function premium_importer(): bool {
+		return class_exists( 'WPZOOM' ) && 'inspiro' === get_template();
+	}
+
 	public static function ai_available(): bool {
 		return class_exists( '\Inspiro\Starter_Sites\Ai\AiPageBuilder' ) && class_exists( '\Inspiro\Starter_Sites\Ai\AiProxyClient' );
 	}
