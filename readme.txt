@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, inspiro
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.2
+Stable tag: 0.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,6 +58,9 @@ The abilities run on your site. AI features that generate content (demo generati
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.3.3 =
+* The welcome screen's "Browse starter sites" button opened a broken address; it now opens the Import Demo page.
 
 = 0.3.2 =
 * The welcome screen's ChatGPT guide now says what is true: adding WPZOOM as a custom MCP server works on every paid ChatGPT plan, Plus included, not only Business and Enterprise.

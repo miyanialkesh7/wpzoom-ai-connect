@@ -84,7 +84,7 @@ as `export-ignore`; the plugin's own `readme.txt` is kept. Plugin Check rejects 
 working directory directly.
 
 ```bash
-git archive --format=zip --prefix=wpzoom-ai-connect/ -o wpzoom-ai-connect.zip v0.3.2
+git archive --format=zip --prefix=wpzoom-ai-connect/ -o wpzoom-ai-connect.zip v0.3.3
 ```
 
 Then run `wp plugin check wpzoom-ai-connect` (the Plugin Check plugin) on the installed copy before uploading.

@@ -343,7 +343,8 @@ class WPZOOM_AI_Admin {
 			$badge = array( 'off', __( 'Not connected yet', 'wpzoom-ai-connect' ) );
 		}
 
-		$starter_url = $s['starter'] ? menu_page_url( 'inspiro-demo', false ) : '';
+		// Not menu_page_url(): the page hangs off the theme's custom 'inspiro' parent slug, which that helper turns into wp-admin/inspiro?page=…
+		$starter_url = $s['starter'] ? admin_url( 'admin.php?page=inspiro-demo' ) : '';
 		$kinds       = array_keys( array_filter( $s['content'] ) );
 		$kind_label  = array( 'forms' => __( 'forms', 'wpzoom-ai-connect' ), 'portfolio' => __( 'portfolio items', 'wpzoom-ai-connect' ), 'recipes' => __( 'recipe cards', 'wpzoom-ai-connect' ) );
 		?>
