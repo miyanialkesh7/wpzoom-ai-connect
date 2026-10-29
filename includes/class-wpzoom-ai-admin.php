@@ -20,6 +20,11 @@ class WPZOOM_AI_Admin {
 	const PAGE     = 'wpzoom-ai-connect';
 	const TRANSIENT_ACTIVATED = 'wpzoom_ai_connect_activated';
 
+	/** WPZOOM AI mark, box-free, one fill: WordPress recolours it for the admin menu. */
+	const MENU_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="black" d="M53.8 590.8 L192 1024 L240.4 1024 L376.3 713 L511.5 1024 L559.9 1024 L695.8 590.8 L749.6 590.8 L749.6 513.3 L534.5 513.3 L534.5 590.8 L603.6 590.8 L526.8 856.6 L401.7 562.4 L355.6 562.4 L230.4 856.6 L148.2 590.8 L215 590.8 L215 513.3 L0 513.3 L0 590.8 Z M830 0 Q860.4 159.6 1020 190 Q860.4 220.4 830 380 Q799.6 220.4 640 190 Q799.6 159.6 830 0 Z M560 10 Q575.2 89.8 655 105 Q575.2 120.2 560 200 Q544.8 120.2 465 105 Q544.8 89.8 560 10 Z"/></svg>';
+	/** WPZOOM AI mark: dark tile, the WPZOOM W, blue sparkles. Same file as assets/admin/wpzoom-ai-icon.svg. */
+	const MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="WPZOOM AI"><path fill="#242628" d="M128 0H896C966.7 0 1024 57.3 1024 128V896C1024 966.7 966.7 1024 896 1024H128C57.3 1024 0 966.7 0 896V128C0 57.3 57.3 0 128 0Z"/><path fill="#ffffff" d="M155 532.1 L265.6 878.6 L304.3 878.6 L413.1 629.7 L521.2 878.6 L559.9 878.6 L668.6 532.1 L711.7 532.1 L711.7 470 L539.6 470 L539.6 532.1 L594.9 532.1 L533.5 744.6 L433.3 509.3 L396.5 509.3 L296.3 744.6 L230.6 532.1 L284 532.1 L284 470 L112 470 L112 532.1 Z"/><path fill="#3496ff" d="M790 110 Q814 236 940 260 Q814 284 790 410 Q766 284 640 260 Q766 236 790 110 Z M590 109 Q600.6 164.4 656 175 Q600.6 185.6 590 241 Q579.4 185.6 524 175 Q579.4 164.4 590 109 Z"/></svg>';
+
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'add_page' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_redirect' ) );
@@ -39,7 +44,7 @@ class WPZOOM_AI_Admin {
 			'manage_options',
 			self::PAGE,
 			array( __CLASS__, 'render' ),
-			'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="black" d="M9 1.5l1.9 4.9 4.9 1.9-4.9 1.9L9 15.1 7.1 10.2 2.2 8.3l4.9-1.9z"/><path fill="black" d="M15.3 12.2l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>' ),
+			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON ),
 			59
 		);
 	}
@@ -251,7 +256,6 @@ class WPZOOM_AI_Admin {
 
 	private static function icon( string $name ): string {
 		$paths = array(
-			'spark'    => '<path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/>',
 			'copy'     => '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>',
 			'check'    => '<path d="M5 12l5 5L20 7"/>',
 			'warn'     => '<path d="M12 5v9M12 18h.01"/>',
@@ -364,7 +368,7 @@ class WPZOOM_AI_Admin {
 					<div class="wzai-hero">
 						<div class="wzai-hero__top">
 							<div class="wzai-brand">
-								<span class="wzai-brand__mark"><?php echo self::icon( 'spark' ); // phpcs:ignore ?></span>
+								<span class="wzai-brand__mark"><?php echo self::MARK; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span>
 								<div>
 									<h1><?php esc_html_e( 'AI Connect', 'wpzoom-ai-connect' ); ?> <span class="wzai-brand__version"><?php echo esc_html( WPZOOM_AI_CONNECT_VERSION ); ?></span></h1>
 									<div class="wzai-brand__sub"><?php
