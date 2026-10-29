@@ -14,6 +14,14 @@
 		root.querySelectorAll( '[data-guide]' ).forEach( function ( g ) {
 			g.hidden = g.getAttribute( 'data-guide' ) !== client;
 		} );
+		var open = root.querySelector( '[data-open-ai]' );
+		if ( open ) {
+			var targets = { claude: [ 'https://claude.ai/new', 'Open Claude' ], chatgpt: [ 'https://chatgpt.com/', 'Open ChatGPT' ], other: [ '#wzai-guide', 'Open your AI app' ] };
+			var t = targets[ client ] || targets.claude;
+			open.setAttribute( 'href', t[0] );
+			open.textContent = ( window.wzaiL10n && window.wzaiL10n[ 'open_' + client ] ) || t[1];
+			if ( 'other' === client ) { open.removeAttribute( 'target' ); } else { open.setAttribute( 'target', '_blank' ); }
+		}
 		if ( remember ) {
 			try { window.localStorage.setItem( KEY, client ); } catch ( e ) { /* private mode */ }
 		}
@@ -66,4 +74,18 @@
 			} );
 		} );
 	} );
+	// Sidebar: highlight the section in view, like the theme dashboard's tabs.
+	var links = Array.prototype.slice.call( root.querySelectorAll( '.wzai-nav a[href^="#"]' ) );
+	var sections = links.map( function ( a ) { return document.getElementById( a.getAttribute( 'href' ).slice( 1 ) ); } );
+	function mark() {
+		var current = 0;
+		sections.forEach( function ( sec, i ) {
+			if ( sec && sec.getBoundingClientRect().top < 140 ) { current = i; }
+		} );
+		links.forEach( function ( a, i ) { a.classList.toggle( 'is-active', i === current ); } );
+	}
+	if ( links.length ) {
+		window.addEventListener( 'scroll', mark, { passive: true } );
+		mark();
+	}
 }() );
