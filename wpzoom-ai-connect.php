@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: WPZOOM AI Connect
+ * Plugin Name: WPZOOM AI Connect – Manage WordPress with Claude & ChatGPT
  * Plugin URI: https://www.wpzoom.com/ai-connect/
  * Description: Lets AI assistants (Claude, ChatGPT, Cursor and any MCP client) understand and change your WPZOOM theme: theme settings, color palettes, design patterns and pages, through the WordPress Abilities API.
  * Version: 0.5.1
