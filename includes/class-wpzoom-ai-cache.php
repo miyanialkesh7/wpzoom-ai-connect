@@ -25,7 +25,7 @@ class WPZOOM_AI_Cache {
 	}
 
 	/** Whether the current request is authenticated with the WPZOOM AI Connect application password. */
-	private static function from_ai_connect(): bool {
+	public static function from_ai_connect(): bool {
 		if ( ! function_exists( 'rest_get_authenticated_app_password' ) || ! class_exists( 'WP_Application_Passwords' ) ) {
 			return false;
 		}

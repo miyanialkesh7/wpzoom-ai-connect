@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,11 +58,18 @@ No. It acts as the WordPress user who approved the connection, and only through 
 
 The abilities run on your site. AI features that generate content (demo generation, page building) call ai.wpzoom.com, the same service the WPZOOM themes already use.
 
+= What does the WPZOOM connector keep? =
+
+Your sign-in email, the address of each site you connect, its application password (encrypted), and the changes the AI made (30 days, for undo). To find and fix problems it also logs each request, without its content: the time, the site, the AI app, the tool used, whether it worked and the error if not, plus the plugin, WordPress and PHP versions and the active theme. These logs are kept for 90 days.
+
 = Which AI assistants work? =
 
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.6.1 =
+* Responses to the WPZOOM connector name the plugin, WordPress and PHP versions, so errors can be traced to a version.
 
 = 0.6.0 =
 * New: edit pages built with Elementor. List Elementor pages and templates, read a page as a list of widgets with their content fields, and change texts, links, images, galleries and lists (team members, pricing features, slides). Saved through Elementor with a revision; the previous values are returned so the change can be undone.
