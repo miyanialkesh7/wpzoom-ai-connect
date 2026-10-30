@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.1
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,8 @@ Instead of guessing option names, the assistant sees your theme the way the Cust
 * List and change the options in WPZOOM → Theme Options on older WPZOOM themes (Tribune, Indigo, Foodica, Academica and more): homepage sections, featured categories, banners.
 * Read the Additional CSS and add small, labelled CSS changes for tweaks no setting covers; each one can be replaced or removed later, and WordPress keeps revisions.
 * List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
+* Edit pages built with Elementor: read a page's widgets (Elementor, Elementor Pro and WPZOOM Elementor Addons) and change their texts, links, images and lists, such as team members or pricing features, saved through Elementor with a revision.
+* Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
 * Browse and import starter sites, or generate a demo with AI (Inspiro Starter Sites).
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
@@ -38,7 +40,7 @@ Already using WPVibe or Easy MCP AI? The abilities show up there too, no extra s
 
 **Themes and plugins**
 
-Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns. Starter sites need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks.
+Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns. Starter sites need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks. Elementor page editing needs Elementor; it covers the classic widgets that WPZOOM demos use, while Elementor 4's atomic elements are left to Elementor's own abilities.
 
 == Installation ==
 
@@ -61,6 +63,10 @@ The abilities run on your site. AI features that generate content (demo generati
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.6.0 =
+* New: edit pages built with Elementor. List Elementor pages and templates, read a page as a list of widgets with their content fields, and change texts, links, images, galleries and lists (team members, pricing features, slides). Saved through Elementor with a revision; the previous values are returned so the change can be undone.
+* New: the page cache is cleared after each change made through the WPZOOM connector, and a "clear cache" ability (optionally regenerating Elementor CSS) is available when a change does not show. Turn the automatic clearing off with the wpzoom_ai_connect_clear_cache filter.
 
 = 0.5.1 =
 * WPZOOM themes with built-in AI abilities (theme settings, Theme Options) now provide those themselves; the plugin keeps its own copies for themes that don't.

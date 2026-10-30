@@ -241,5 +241,97 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'permission_callback' => $can( 'edit_posts' ),
 		'meta'                => $meta( false, true, true ),
 	) );
+
+	/* ----- caches ----- */
+
+	wp_register_ability( 'wpzoom/clear-cache', array(
+		'label'               => 'Clear the page cache',
+		'description'         => 'Clears the site\'s page caches (WP Rocket, LiteSpeed, W3 Total Cache, WP Super Cache, WP Fastest Cache, SiteGround, Breeze, Hummingbird, Nginx Helper, Kinsta, WP Engine and others found on the site) so visitors see the latest version. Changes made through WPZOOM AI Connect already clear them on their own; use this when the user says a change does not show, or after changing things elsewhere. elementor_css: true also regenerates Elementor\'s CSS files (Elementor → Tools → Regenerate CSS), for Elementor pages that look broken or unstyled.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array( 'elementor_css' => array( 'type' => 'boolean', 'description' => 'Also regenerate Elementor CSS for every page' ) )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Cache::ability( (array) $in );
+		},
+		'permission_callback' => $can( 'manage_options' ),
+		'meta'                => $meta( false, true ),
+	) );
+
+	/* ----- Elementor pages (classic widgets) ----- */
+
+	if ( WPZOOM_AI_Elementor::available() ) {
+		wp_register_ability( 'wpzoom/list-elementor-pages', array(
+			'label'               => 'List Elementor pages',
+			'description'         => 'The pages, posts and Elementor templates (Theme Builder header, footer, popups) built with Elementor, newest change first, with post_id, title, type, status and which one is the homepage.',
+			'category'            => 'wpzoom',
+			'input_schema'        => $input(
+				array(
+					'search'   => $str( 'Words in the title' ),
+					'per_page' => $int( 'Items per page, 1 to 50', array( 'minimum' => 1, 'maximum' => 50, 'default' => 20 ) ),
+					'page'     => $int( 'Page number', array( 'minimum' => 1, 'default' => 1 ) ),
+				)
+			),
+			'output_schema'       => $object,
+			'execute_callback'    => static function ( $in ) {
+				return WPZOOM_AI_Elementor::pages( (array) $in );
+			},
+			'permission_callback' => $can( 'edit_pages' ),
+			'meta'                => $meta( true, true ),
+		) );
+
+		wp_register_ability( 'wpzoom/get-elementor-page', array(
+			'label'               => 'Read an Elementor page',
+			'description'         => 'The layout of a page built with Elementor, top to bottom: each widget (Heading, Text Editor, Button, Image, Video, WPZOOM Addons such as Team Members, Pricing Table, Slider, and Elementor Pro widgets) with its element id and its content fields: text, links, images, galleries, numbers and lists such as social profiles or pricing features, plus section background images. Read this before wpzoom/update-elementor-page, and pass its "modified" as if_unmodified_since.',
+			'category'            => 'wpzoom',
+			'input_schema'        => $input(
+				array(
+					'post_id'       => $int( 'The page, post or Elementor template, from wpzoom/list-elementor-pages or list_content' ),
+					'include_empty' => array( 'type' => 'boolean', 'description' => 'Also list content fields that are empty (e.g. a button without a link)' ),
+				),
+				array( 'post_id' )
+			),
+			'output_schema'       => $object,
+			'execute_callback'    => static function ( $in ) {
+				return WPZOOM_AI_Elementor::get( (array) $in );
+			},
+			'permission_callback' => $can( 'edit_pages' ),
+			'meta'                => $meta( true, true ),
+		) );
+
+		wp_register_ability( 'wpzoom/update-elementor-page', array(
+			'label'               => 'Edit an Elementor page',
+			'description'         => 'Changes the content of widgets on a page built with Elementor, the way the Elementor editor would: texts, headings, button labels and links, images, galleries, numbers, and lists such as team-member profiles or pricing features. Pass the element ids and field names from wpzoom/get-elementor-page. Text fields take plain text (Text Editor "editor" takes HTML); links take a URL; images take a media id (upload_media first) or an image URL; a list takes the full new list, keeping each existing item\'s "_id" and leaving it out for a new item. Colors, fonts and spacing are not changed here. Saved through Elementor, which keeps a revision; live immediately if the page is published, so confirm with the user first.',
+			'category'            => 'wpzoom',
+			'input_schema'        => $input(
+				array(
+					'post_id'             => $int( 'The page, post or Elementor template' ),
+					'changes'             => array(
+						'type'        => 'array',
+						'minItems'    => 1,
+						'description' => 'One entry per element to change',
+						'items'       => array(
+							'type'                 => 'object',
+							'properties'           => array(
+								'element_id' => array( 'type' => 'string', 'description' => 'Element id from wpzoom/get-elementor-page' ),
+								'fields'     => array( 'type' => 'object', 'additionalProperties' => true, 'description' => 'Field name => new value, e.g. { "title": "About us", "link": "/contact" }' ),
+							),
+							'required'             => array( 'element_id', 'fields' ),
+							'additionalProperties' => false,
+						),
+					),
+					'if_unmodified_since' => $str( 'The "modified" value from wpzoom/get-elementor-page; the change is refused if the page was edited since' ),
+				),
+				array( 'post_id', 'changes' )
+			),
+			'output_schema'       => $object,
+			'execute_callback'    => static function ( $in ) {
+				return WPZOOM_AI_Elementor::update( (array) $in );
+			},
+			'permission_callback' => $can( 'edit_pages' ),
+			'meta'                => $meta( false, true, true ),
+		) );
+	}
 }
 add_action( 'wp_abilities_api_init', 'wpzoom_ai_connect_register_site_abilities' );
