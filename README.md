@@ -77,7 +77,8 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-css.php`: Additional CSS (custom_css post or block-theme global styles), labelled AI blocks.
 - `includes/class-wpzoom-ai-theme-options.php`: the WPZOOM → Theme Options panel through the framework's `option` class.
 - `includes/class-wpzoom-ai-recipes.php`: find, read and edit Recipe Card Blocks recipes in post content.
-- `includes/abilities-site.php`: registers the CSS, Theme Options and recipe abilities.
+- `includes/class-wpzoom-ai-updates.php`: available updates and one-item updates through WordPress's upgrader, with reactivation, a homepage check and rollback from the upgrader's temporary backup.
+- `includes/abilities-site.php`: registers the CSS, Theme Options, recipe and update abilities.
 - `readme.txt`: wordpress.org readme.
 
 ## Releases
@@ -93,8 +94,8 @@ Both are `git archive`s of the tag, so development files (`.gitattributes` expor
 script, the style guide) never ship. Plugin Check rejects hidden files, so never zip the working directory.
 
 ```bash
-git tag -a v0.4.1 -m 0.4.1 && git push origin main --tags
-bin/build-release.sh 0.4.1
+git tag -a v0.5.0 -m 0.5.0 && git push origin main --tags
+bin/build-release.sh 0.5.0
 ```
 
 Then upload `dist/wpzoom-ai-connect.zip` and `dist/update-info.json` to `wp-content/uploads/wpzoom-ai-connect/` on

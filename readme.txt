@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, inspiro
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,8 @@ Instead of guessing option names, the assistant sees your theme the way the Cust
 * List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
 * Browse and import starter sites, or generate a demo with AI (Inspiro Starter Sites).
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
-* Check the license and run theme-aware diagnostics.
+* Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
+* List available updates and update a theme or plugin with WordPress's own upgrader: active plugins are reactivated, the homepage is checked afterwards, and a broken update is rolled back automatically.
 
 **Connect your AI**
 
@@ -60,6 +61,11 @@ The abilities run on your site. AI features that generate content (demo generati
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.5.0 =
+* New: list available theme and plugin updates, with the reason when one cannot be installed (missing WPZOOM license, PHP or WordPress too old).
+* New: update one theme or plugin. Active plugins are reactivated, the homepage is checked, and the previous version is restored if the update broke the site.
+* The checkup flags updates for the active theme and plugins, and PHP versions without security support.
 
 = 0.4.1 =
 * Copies downloaded from wpzoom.com now receive updates in Dashboard → Updates until the plugin is available on WordPress.org.

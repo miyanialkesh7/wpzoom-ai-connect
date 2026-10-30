@@ -114,6 +114,49 @@ function wpzoom_ai_connect_register_site_abilities() {
 		) );
 	}
 
+	/* ----- updates ----- */
+
+	wp_register_ability( 'wpzoom/list-updates', array(
+		'label'               => 'List available updates',
+		'description'         => 'The themes and plugins with a newer version available (with the active theme always listed), WordPress and PHP versions, and why an update cannot be installed when that is the case (a missing WPZOOM license, PHP or WordPress too old). Pass refresh: true to ask the update servers again instead of using what WordPress checked in the last 12 hours.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'refresh'     => array( 'type' => 'boolean', 'description' => 'Check the update servers now' ),
+				'include_all' => array( 'type' => 'boolean', 'description' => 'List every installed theme and plugin, not only those with updates' ),
+			)
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Updates::all( (array) $in );
+		},
+		'permission_callback' => static function () {
+			return current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' );
+		},
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( 'wpzoom/update-item', array(
+		'label'               => 'Update a theme or plugin',
+		'description'         => 'Updates one theme or plugin to its latest version with WordPress\'s own upgrader, like Dashboard → Updates; premium WPZOOM items update through their license. An active plugin is reactivated afterwards; then the homepage is loaded, and if the update broke the site the previous version is put back automatically. WordPress itself is not updated here. Confirm with the user first and update one item at a time.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'type' => array( 'type' => 'string', 'enum' => array( 'theme', 'plugin' ) ),
+				'slug' => $str( 'From wpzoom/list-updates: the theme folder (e.g. "inspiro") or the plugin file (e.g. "akismet/akismet.php"; the folder name works too)' ),
+			),
+			array( 'type', 'slug' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Updates::update( (array) $in );
+		},
+		'permission_callback' => static function () {
+			return current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' );
+		},
+		'meta'                => $meta( false, false, true ),
+	) );
+
 	/* ----- existing recipes ----- */
 
 	wp_register_ability( 'wpzoom/list-recipes', array(

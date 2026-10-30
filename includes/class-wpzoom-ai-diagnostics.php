@@ -179,6 +179,15 @@ class WPZOOM_AI_Diagnostics {
 		$posts = (int) ( wp_count_posts( 'post' )->publish ?? 0 );
 		$add( 'content', 'info', sprintf( '%d published pages, %d published posts', $pages, $posts ) );
 
+		// Updates WordPress already knows about for the active theme and plugins (no network call here).
+		if ( class_exists( 'WPZOOM_AI_Updates' ) ) {
+			$outdated = WPZOOM_AI_Updates::outdated();
+			$add( 'updates', $outdated ? 'warn' : 'ok', $outdated ? sprintf( _n( '%d update available for what the site runs', '%d updates available for what the site runs', count( $outdated ), 'wpzoom-ai-connect' ), count( $outdated ) ) : 'Active theme and plugins are up to date', $outdated ? implode( '; ', $outdated ) : '', $outdated ? 'Update them one at a time with wpzoom/update-item, or in Dashboard → Updates. Many support issues are already fixed in newer versions.' : '' );
+		}
+
+		// PHP version: 8.1 and older no longer get security fixes.
+		$add( 'php', version_compare( PHP_VERSION, '8.2', '<' ) ? 'warn' : 'ok', 'PHP ' . PHP_VERSION, version_compare( PHP_VERSION, '8.2', '<' ) ? 'This PHP version no longer receives security updates.' : '', version_compare( PHP_VERSION, '8.2', '<' ) ? 'Ask the host to switch the site to PHP 8.3 or newer.' : '' );
+
 		// WP-Cron, needed for background jobs (demo import, AI builds).
 		$cron_disabled = defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON;
 		$add( 'cron', $cron_disabled ? 'info' : 'ok', $cron_disabled ? 'WP-Cron is disabled (system cron expected)' : 'WP-Cron enabled', $cron_disabled ? 'Background jobs start when the system cron hits wp-cron.php.' : '' );
