@@ -94,8 +94,8 @@ Both are `git archive`s of the tag, so development files (`.gitattributes` expor
 script, the style guide) never ship. Plugin Check rejects hidden files, so never zip the working directory.
 
 ```bash
-git tag -a v0.5.0 -m 0.5.0 && git push origin main --tags
-bin/build-release.sh 0.5.0
+git tag -a v0.5.1 -m 0.5.1 && git push origin main --tags
+bin/build-release.sh 0.5.1
 ```
 
 Then upload `dist/wpzoom-ai-connect.zip` and `dist/update-info.json` to `wp-content/uploads/wpzoom-ai-connect/` on

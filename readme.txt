@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, inspiro
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,9 @@ The abilities run on your site. AI features that generate content (demo generati
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.5.1 =
+* WPZOOM themes with built-in AI abilities (theme settings, Theme Options) now provide those themselves; the plugin keeps its own copies for themes that don't.
 
 = 0.5.0 =
 * New: list available theme and plugin updates, with the reason when one cannot be installed (missing WPZOOM license, PHP or WordPress too old).

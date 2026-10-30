@@ -78,7 +78,8 @@ function wpzoom_ai_connect_register_site_abilities() {
 
 	/* ----- WPZOOM → Theme Options ----- */
 
-	if ( WPZOOM_AI_Theme_Options::available() ) {
+	// A WPZOOM theme with the framework's abilities module registers these itself.
+	if ( WPZOOM_AI_Theme_Options::available() && ! wp_has_ability( 'wpzoom/list-theme-options' ) ) {
 		wp_register_ability( 'wpzoom/list-theme-options', array(
 			'label'               => 'List Theme Options',
 			'description'         => 'The options in the theme\'s WPZOOM → Theme Options panel (separate from the Customizer): homepage sections, featured categories and slider, banners, feeds and more on WPZOOM themes such as Tribune, Indigo, Foodica, Academica and Inspiro Premium. Each with id, label, tab, section, type, choices and current value. Filter with search or tab.',

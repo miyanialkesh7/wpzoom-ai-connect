@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function wpzoom_ai_connect_register_categories() {
+	if ( wp_has_ability_category( 'wpzoom' ) ) {
+		return; // Registered by a WPZOOM theme (framework abilities).
+	}
 	wp_register_ability_category(
 		'wpzoom',
 		array(
@@ -93,7 +96,8 @@ function wpzoom_ai_connect_register_abilities() {
 		)
 	);
 
-	wp_register_ability(
+	// WPZOOM themes with the framework's abilities module register these two first (priority 5); keep theirs.
+	if ( ! wp_has_ability( 'wpzoom/list-theme-settings' ) ) wp_register_ability( // phpcs:ignore Generic.ControlStructures.InlineControlStructure.NotAllowed
 		'wpzoom/list-theme-settings',
 		array(
 			'label'               => __( 'List theme settings', 'wpzoom-ai-connect' ),
@@ -158,7 +162,7 @@ function wpzoom_ai_connect_register_abilities() {
 		)
 	);
 
-	wp_register_ability(
+	if ( ! wp_has_ability( 'wpzoom/update-theme-settings' ) ) wp_register_ability( // phpcs:ignore Generic.ControlStructures.InlineControlStructure.NotAllowed
 		'wpzoom/update-theme-settings',
 		array(
 			'label'               => __( 'Update theme settings', 'wpzoom-ai-connect' ),
