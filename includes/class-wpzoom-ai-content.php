@@ -34,6 +34,9 @@ class WPZOOM_AI_Content {
 	 * @return int|WP_Error
 	 */
 	public static function sideload_image( string $url, int $post_id = 0, string $alt = '' ) {
+		if ( ! current_user_can( 'upload_files' ) ) {
+			return new WP_Error( 'wpzoom_forbidden', __( 'The connected user may not upload files, so the image was not added.', 'wpzoom-ai-connect' ) );
+		}
 		if ( ! function_exists( 'media_sideload_image' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/media.php';
 			require_once ABSPATH . 'wp-admin/includes/file.php';

@@ -107,6 +107,7 @@ class WPZOOM_AI_Starter_Sites {
 				'preview_url'      => (string) ( $demo['preview_url'] ?? '' ),
 				'screenshot'       => (string) ( $demo['import_preview_image_url'] ?? '' ),
 				'required_plugins' => array_values( array_unique( array_merge( array( 'wpzoom-forms' ), (array) ( $plugins[ $id ] ?? array() ) ) ) ),
+				'missing_plugins'  => wp_list_pluck( self::missing_plugins( $id ), 'slug' ),
 				'importable'       => true,
 				'imported'         => $imported === $id,
 			);
@@ -132,7 +133,7 @@ class WPZOOM_AI_Starter_Sites {
 				'note'         => __( 'Premium starter sites come with Inspiro Premium and are imported from the theme, not from here.', 'wpzoom-ai-connect' ),
 				'items'        => $premium,
 			),
-			'how_to_import'  => __( 'Call wpzoom/import-demo with the demo id after the user confirms. The import adds pages, posts, media, menus, widgets and settings (it does not delete existing content) and takes a few minutes; poll wpzoom/job-status.', 'wpzoom-ai-connect' ),
+			'how_to_import'  => __( 'Call wpzoom/import-demo with the demo id after the user confirms. Plugins listed in missing_plugins must first be installed and activated by the user in the WordPress dashboard; this connector does not install plugins. The import adds pages, posts, media, menus, widgets and settings (it does not delete existing content) and takes a few minutes; poll wpzoom/job-status.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -162,9 +163,21 @@ class WPZOOM_AI_Starter_Sites {
 		if ( ! current_user_can( 'import' ) ) {
 			return new WP_Error( 'wpzoom_forbidden', 'The connected user may not import content.' );
 		}
+		$missing = self::missing_plugins( (string) $demo['import_id'] );
+		if ( $missing && empty( $in['skip_missing_plugins'] ) ) {
+			return new WP_Error(
+				'wpzoom_plugins_required',
+				sprintf(
+					/* translators: %s: comma-separated plugin slugs. */
+					__( 'This demo needs plugins that are not active: %s. This connector does not install or activate plugins. Ask the user to install and activate them in the WordPress dashboard (Plugins > Add New), then call again. To import without them anyway (parts of the demo may not display), call again with "skip_missing_plugins": true.', 'wpzoom-ai-connect' ),
+					implode( ', ', wp_list_pluck( $missing, 'slug' ) )
+				),
+				array( 'missing_plugins' => $missing, 'install_url' => admin_url( 'plugin-install.php' ) )
+			);
+		}
 		$job = WPZOOM_AI_Jobs::create(
 			self::JOB_IMPORT,
-			array( 'index' => $index, 'import_id' => $demo['import_id'], 'install_plugins' => ! isset( $in['install_plugins'] ) || (bool) $in['install_plugins'] ),
+			array( 'index' => $index, 'import_id' => $demo['import_id'] ),
 			sprintf( 'Import starter site "%s"', $demo['import_file_name'] )
 		);
 		return array(
@@ -173,45 +186,37 @@ class WPZOOM_AI_Starter_Sites {
 		);
 	}
 
-	/** Installs and activates a plugin from wordpress.org, silently. */
-	private static function install_and_activate( string $slug ): string {
+	/** Plugin slug => basename of the installed plugin file, or '' when it is not installed. */
+	private static function plugin_file( string $slug ): string {
 		if ( ! function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
-		$file = '';
 		foreach ( array_keys( get_plugins() ) as $basename ) {
 			if ( 0 === strpos( $basename, $slug . '/' ) || $basename === $slug . '.php' ) {
-				$file = $basename;
-				break;
+				return $basename;
 			}
 		}
-		if ( '' === $file ) {
-			if ( ! current_user_can( 'install_plugins' ) ) {
-				return "skipped $slug (no permission to install plugins)";
-			}
-			require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
-			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			$api = plugins_api( 'plugin_information', array( 'slug' => $slug, 'fields' => array( 'sections' => false ) ) );
-			if ( is_wp_error( $api ) ) {
-				return "could not find $slug on wordpress.org: " . $api->get_error_message();
-			}
-			$upgrader = new Plugin_Upgrader( new Automatic_Upgrader_Skin() );
-			$result   = $upgrader->install( $api->download_link );
-			if ( true !== $result ) {
-				return "could not install $slug: " . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown error' );
-			}
-			wp_clean_plugins_cache( true );
-			$file = (string) $upgrader->plugin_info();
+		return '';
+	}
+
+	/**
+	 * The plugins a demo needs that are not active. This plugin never installs or activates plugins itself: the
+	 * site administrator does that from the dashboard.
+	 *
+	 * @return array<int, array{slug: string, installed: bool}>
+	 */
+	private static function missing_plugins( string $import_id ): array {
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
-		if ( $file && ! is_plugin_active( $file ) ) {
-			$activated = activate_plugin( $file );
-			if ( is_wp_error( $activated ) ) {
-				return "installed $slug but activation failed: " . $activated->get_error_message();
+		$missing = array();
+		foreach ( array_unique( array_merge( array( 'wpzoom-forms' ), (array) ( self::demo_plugins()[ $import_id ] ?? array() ) ) ) as $slug ) {
+			$file = self::plugin_file( (string) $slug );
+			if ( '' === $file || ! is_plugin_active( $file ) ) {
+				$missing[] = array( 'slug' => (string) $slug, 'installed' => '' !== $file );
 			}
-			return "installed and activated $slug";
 		}
-		return "$slug already active";
+		return $missing;
 	}
 
 	/** Background job: the whole demo import, mirroring the plugin's own WP-CLI and AJAX paths. */
@@ -230,16 +235,8 @@ class WPZOOM_AI_Starter_Sites {
 		$demo = $all[ $index ];
 
 		// The importer is written for admin-ajax; in cron the admin helpers are not loaded yet.
-		foreach ( array( 'file.php', 'plugin.php', 'media.php', 'image.php', 'post.php', 'taxonomy.php', 'comment.php', 'import.php', 'theme.php', 'class-wp-upgrader.php' ) as $helper ) {
+		foreach ( array( 'file.php', 'plugin.php', 'media.php', 'image.php', 'post.php', 'taxonomy.php', 'comment.php', 'import.php', 'theme.php' ) as $helper ) {
 			require_once ABSPATH . 'wp-admin/includes/' . $helper;
-		}
-
-		if ( ! empty( $args['install_plugins'] ) ) {
-			$progress( 'plugins', 'Installing the plugins this demo needs', 5 );
-			$plugins = array_unique( array_merge( array( 'wpzoom-forms' ), (array) ( self::demo_plugins()[ $demo['import_id'] ] ?? array() ) ) );
-			foreach ( $plugins as $slug ) {
-				$progress( 'plugins', self::install_and_activate( (string) $slug ) );
-			}
 		}
 
 		$progress( 'download', 'Downloading the demo files', 15 );

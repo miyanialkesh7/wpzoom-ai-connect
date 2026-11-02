@@ -52,9 +52,16 @@ function wpzoom_ai_connect_register_more_abilities() {
 		'output_schema'       => $object,
 		'execute_callback'    => static function ( $in ) {
 			$job = WPZOOM_AI_Jobs::get( (string) ( $in['job_id'] ?? '' ) );
-			return $job ? WPZOOM_AI_Jobs::describe( $job ) : new WP_Error( 'wpzoom_job_not_found', 'No such job.' );
+			return $job && WPZOOM_AI_Jobs::can_view( $job ) ? WPZOOM_AI_Jobs::describe( $job ) : new WP_Error( 'wpzoom_job_not_found', 'No such job.' );
 		},
-		'permission_callback' => $can( 'edit_pages' ),
+		'permission_callback' => static function ( $in = null ) {
+			if ( ! current_user_can( 'edit_pages' ) ) {
+				return false;
+			}
+			$job = is_array( $in ) && isset( $in['job_id'] ) ? WPZOOM_AI_Jobs::get( (string) $in['job_id'] ) : null;
+			// Unknown ids fall through to the "No such job" error; a job someone else started is not shown.
+			return ! $job || WPZOOM_AI_Jobs::can_view( $job );
+		},
 		'meta'                => $meta( true, true ),
 	) );
 
@@ -75,12 +82,12 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/import-demo', array(
 		'label'               => 'Import a starter site',
-		'description'         => 'Imports a starter site (pages, posts, images, menus, widgets, theme settings, homepage) in the background and installs the plugins it needs. Adds content, never deletes existing content. ALWAYS get the user\'s explicit confirmation first, then call with confirm: true. Returns a job id to poll with wpzoom/job-status. Not available on Inspiro Premium: there the user imports demos from the theme\'s Demo Importer.',
+		'description'         => 'Imports a starter site (pages, posts, images, menus, widgets, theme settings, homepage) in the background. Does not install or activate plugins: if the demo needs plugins that are not active, it returns them so the user can install them from the WordPress dashboard first. Adds content, never deletes existing content. ALWAYS get the user\'s explicit confirmation first, then call with confirm: true. Returns a job id to poll with wpzoom/job-status. Not available on Inspiro Premium: there the user imports demos from the theme\'s Demo Importer.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array(
 			'demo'            => $str( 'Demo id (or index, or exact name) from wpzoom/list-demos.' ),
 			'confirm'         => array( 'type' => 'boolean', 'description' => 'Must be true. Set only after the user confirmed they want this demo imported into this site.' ),
-			'install_plugins' => array( 'type' => 'boolean', 'default' => true, 'description' => 'Install and activate the plugins the demo needs (default true).' ),
+			'skip_missing_plugins' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Import even though some plugins the demo needs are not active (parts of the demo may not display). Only after the user agreed.' ),
 		), array( 'demo', 'confirm' ) ),
 		'output_schema'       => $object,
 		'execute_callback'    => static function ( $in ) {
@@ -101,7 +108,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 		'execute_callback'    => static function () {
 			return WPZOOM_AI_Starter_Sites::ai_status();
 		},
-		'permission_callback' => $can( 'edit_pages' ),
+		'permission_callback' => $can( 'manage_options' ),
 		'meta'                => $meta( true, true ),
 	) );
 
@@ -231,7 +238,10 @@ function wpzoom_ai_connect_register_more_abilities() {
 		'execute_callback'    => static function ( $in ) {
 			return WPZOOM_AI_Content::create_portfolio_item( (array) $in );
 		},
-		'permission_callback' => $can( 'edit_posts' ),
+		'permission_callback' => static function ( $in = null ) {
+			// Downloading the featured image creates a Media Library attachment, so it also needs upload_files.
+			return current_user_can( 'edit_posts' ) && ( empty( $in['featured_image_url'] ) || current_user_can( 'upload_files' ) );
+		},
 		'meta'                => $meta( false, false ),
 	) );
 
@@ -302,7 +312,10 @@ function wpzoom_ai_connect_register_more_abilities() {
 		'execute_callback'    => static function ( $in ) {
 			return WPZOOM_AI_Content::create_recipe( (array) $in );
 		},
-		'permission_callback' => $can( 'edit_posts' ),
+		'permission_callback' => static function ( $in = null ) {
+			// Downloading the recipe image creates a Media Library attachment, so it also needs upload_files.
+			return current_user_can( 'edit_posts' ) && ( empty( $in['image_url'] ) || current_user_can( 'upload_files' ) );
+		},
 		'meta'                => $meta( false, false ),
 	) );
 

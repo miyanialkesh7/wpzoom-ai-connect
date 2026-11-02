@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.1
+Stable tag: 0.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -67,6 +67,12 @@ Your sign-in email, the address of each site you connect, its application passwo
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
 == Changelog ==
+
+= 0.6.2 =
+* Security: importing a starter site no longer installs or activates plugins. Plugins a demo needs that are not active are listed, so you can install them from the dashboard first.
+* Security: a background job's status is shown only to the user who started it, or to an administrator.
+* Security: the WPZOOM AI status (connected email, remaining generations) is limited to administrators.
+* Security: creating a portfolio item or recipe with an image from a URL also needs permission to upload files.
 
 = 0.6.1 =
 * Responses to the WPZOOM connector name the plugin, WordPress and PHP versions, so errors can be traced to a version.

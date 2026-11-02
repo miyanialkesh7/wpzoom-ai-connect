@@ -78,6 +78,12 @@ class WPZOOM_AI_Jobs {
 		return is_array( $job ) ? $job : null;
 	}
 
+	/** Only the user who started a job, or an administrator, may see it. */
+	public static function can_view( array $job ): bool {
+		$owner = (int) ( $job['user_id'] ?? 0 );
+		return ( $owner && get_current_user_id() === $owner ) || current_user_can( 'manage_options' );
+	}
+
 	/** What an AI should see: everything except the internal args. */
 	public static function describe( array $job ): array {
 		$out = $job;
