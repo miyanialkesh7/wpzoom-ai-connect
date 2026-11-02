@@ -1,4 +1,4 @@
-=== WPZOOM AI Connect – Manage WordPress with Claude & ChatGPT ===
+=== WPZOOM AI Connect – Manage Your Site with Claude & ChatGPT ===
 Contributors: wpzoom
 Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
