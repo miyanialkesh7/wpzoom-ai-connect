@@ -234,7 +234,7 @@ class WPZOOM_AI_Admin {
 			? __( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' )
 			: __( 'Run a checkup of my site', 'wpzoom-ai-connect' );
 		if ( $s['starter'] && ! $s['premium_demos'] && ! $s['imported'] ) {
-			$prompts[] = __( 'Show me the starter sites and import the one that fits a photography studio', 'wpzoom-ai-connect' );
+			$prompts[] = __( 'Which starter site would fit a photography studio?', 'wpzoom-ai-connect' );
 		}
 		if ( $s['theme_ok'] ) {
 			$prompts[] = __( 'Switch my site to a darker color palette', 'wpzoom-ai-connect' );
@@ -406,7 +406,7 @@ class WPZOOM_AI_Admin {
 							</div>
 							<span class="wzai-badge wzai-badge--<?php echo esc_attr( $badge[0] ); ?>"><span class="wzai-dot"></span> <?php echo esc_html( $badge[1] ); ?></span>
 						</div>
-						<p><?php esc_html_e( 'Talk to your site the way you would to a designer: change colors and layouts, add pages and sections, import a starter site, create forms. Claude, ChatGPT and other AI assistants work with it.', 'wpzoom-ai-connect' ); ?></p>
+						<p><?php esc_html_e( 'Talk to your site the way you would to a designer: change colors and layouts, add pages and sections, adapt a starter site, create forms. Claude, ChatGPT and other AI assistants work with it.', 'wpzoom-ai-connect' ); ?></p>
 						<div class="wzai-hero__actions">
 							<?php if ( $connected ) : ?>
 								<a class="wzai-btn wzai-btn--primary" href="https://claude.ai/new" target="_blank" rel="noopener" data-open-ai><?php esc_html_e( 'Open Claude', 'wpzoom-ai-connect' ); ?></a>
@@ -549,11 +549,11 @@ class WPZOOM_AI_Admin {
 								self::card( 'wand', __( 'Starter sites', 'wpzoom-ai-connect' ),
 									$s['imported']
 										? sprintf( /* translators: %s: demo id */ __( 'You imported "%s". Ask your AI to adapt its pages to your business.', 'wpzoom-ai-connect' ), $s['imported'] )
-										: sprintf( /* translators: %d: count */ _n( '%d complete demo it can import and then adapt to your business, in one conversation.', '%d complete demos it can import and then adapt to your business, in one conversation.', $s['demos'], 'wpzoom-ai-connect' ), $s['demos'] ),
+										: sprintf( /* translators: %d: count */ _n( '%d complete demo to import here; then ask your AI to adapt it to your business.', '%d complete demos to import here; then ask your AI to adapt one to your business.', $s['demos'], 'wpzoom-ai-connect' ), $s['demos'] ),
 									$starter_url ? array( array( __( 'Browse starter sites', 'wpzoom-ai-connect' ), $starter_url ) ) : array() );
 							} else {
 								self::card( 'wand', __( 'Starter sites', 'wpzoom-ai-connect' ),
-									__( 'Install the free Inspiro Starter Sites plugin and your AI can import a complete demo for you.', 'wpzoom-ai-connect' ),
+									__( 'Install the free Inspiro Starter Sites plugin to import a complete demo, then ask your AI to adapt it to your business.', 'wpzoom-ai-connect' ),
 									array( array( __( 'Install plugin', 'wpzoom-ai-connect' ), admin_url( 'plugin-install.php?s=inspiro%20starter%20sites&tab=search&type=term' ) ) ), 'wzai-card--soft' );
 							}
 							self::card( 'form', __( 'Forms, portfolio, recipes', 'wpzoom-ai-connect' ),

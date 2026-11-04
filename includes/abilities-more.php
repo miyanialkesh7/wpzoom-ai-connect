@@ -46,7 +46,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/job-status', array(
 		'label'               => 'Background job status',
-		'description'         => 'Progress and result of a background job started by wpzoom/import-demo or wpzoom/build-page: status (queued, running, done, failed), phase, percent, recent messages and the final result with page links.',
+		'description'         => 'Progress and result of a background job started by wpzoom/build-page: status (queued, running, done, failed), phase, percent, recent messages and the final result with page links.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array( 'job_id' => $str( 'The job id returned when the job was started.' ) ), array( 'job_id' ) ),
 		'output_schema'       => $object,
@@ -69,7 +69,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/list-demos', array(
 		'label'               => 'List starter sites',
-		'description'         => 'The ready-made starter sites (demos) that can be imported into this site in one step: name, id, page builder (blocks or Elementor), categories, preview URL and the plugins each needs. Also shows which demo is already imported. Needs the Inspiro Starter Sites plugin. On Inspiro Premium it returns where the theme\'s own Demo Importer is instead, because Premium demos are imported there by the user.',
+		'description'         => 'The ready-made starter sites (demos) the user can import with Inspiro Starter Sites: name, id, page builder (blocks or Elementor), categories, preview URL and the plugins each needs, plus which demo is already imported and the address of the importer screen. Read only: the user imports a demo themselves in WordPress admin; afterwards you can adapt its pages. Needs the Inspiro Starter Sites plugin. On Inspiro Premium it returns where the theme\'s own Demo Importer is instead.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array() ),
 		'output_schema'       => $object,
@@ -78,23 +78,6 @@ function wpzoom_ai_connect_register_more_abilities() {
 		},
 		'permission_callback' => $can( 'import' ),
 		'meta'                => $meta( true, true ),
-	) );
-
-	wp_register_ability( 'wpzoom/import-demo', array(
-		'label'               => 'Import a starter site',
-		'description'         => 'Imports a starter site (pages, posts, images, menus, widgets, theme settings, homepage) in the background. Does not install or activate plugins: if the demo needs plugins that are not active, it returns them so the user can install them from the WordPress dashboard first. Adds content, never deletes existing content. ALWAYS get the user\'s explicit confirmation first, then call with confirm: true. Returns a job id to poll with wpzoom/job-status. Not available on Inspiro Premium: there the user imports demos from the theme\'s Demo Importer.',
-		'category'            => 'wpzoom',
-		'input_schema'        => $input( array(
-			'demo'            => $str( 'Demo id (or index, or exact name) from wpzoom/list-demos.' ),
-			'confirm'         => array( 'type' => 'boolean', 'description' => 'Must be true. Set only after the user confirmed they want this demo imported into this site.' ),
-			'skip_missing_plugins' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Import even though some plugins the demo needs are not active (parts of the demo may not display). Only after the user agreed.' ),
-		), array( 'demo', 'confirm' ) ),
-		'output_schema'       => $object,
-		'execute_callback'    => static function ( $in ) {
-			return WPZOOM_AI_Starter_Sites::import_demo( (array) $in );
-		},
-		'permission_callback' => $can( 'import' ),
-		'meta'                => $meta( false, false, true ),
 	) );
 
 	/* ----- WPZOOM AI account ----- */

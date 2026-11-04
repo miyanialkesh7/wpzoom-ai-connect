@@ -1,8 +1,8 @@
 <?php
 /**
- * Inspiro Starter Sites integration: list and import demos, the AI section catalog (list sections,
- * insert them with example copy, plan and build a page with AI) and the ai.wpzoom.com account
- * connection. Long operations run as background jobs (see WPZOOM_AI_Jobs).
+ * Inspiro Starter Sites integration: list the demos (the user imports them in WordPress admin), the AI
+ * section catalog (list sections, insert them with example copy, plan and build a draft page with AI) and
+ * the ai.wpzoom.com account connection. Building a page runs as a background job (see WPZOOM_AI_Jobs).
  *
  * @package WPZOOM_AI_Connect
  */
@@ -13,11 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPZOOM_AI_Starter_Sites {
 
-	const JOB_IMPORT = 'import-demo';
 	const JOB_BUILD  = 'build-page';
 
 	public static function init(): void {
-		WPZOOM_AI_Jobs::register_handler( self::JOB_IMPORT, array( __CLASS__, 'run_import' ) );
 		WPZOOM_AI_Jobs::register_handler( self::JOB_BUILD, array( __CLASS__, 'run_build' ) );
 	}
 
@@ -133,56 +131,8 @@ class WPZOOM_AI_Starter_Sites {
 				'note'         => __( 'Premium starter sites come with Inspiro Premium and are imported from the theme, not from here.', 'wpzoom-ai-connect' ),
 				'items'        => $premium,
 			),
-			'how_to_import'  => __( 'Call wpzoom/import-demo with the demo id after the user confirms. Plugins listed in missing_plugins must first be installed and activated by the user in the WordPress dashboard; this connector does not install plugins. The import adds pages, posts, media, menus, widgets and settings (it does not delete existing content) and takes a few minutes; poll wpzoom/job-status.', 'wpzoom-ai-connect' ),
-		);
-	}
-
-	public static function import_demo( array $in ) {
-		if ( self::premium_importer() ) {
-			return self::premium_demos_error();
-		}
-		if ( ! self::available() ) {
-			return self::unavailable( 'Importing a starter site' );
-		}
-		if ( empty( $in['confirm'] ) ) {
-			return new WP_Error( 'wpzoom_confirm_required', __( 'Importing a demo adds many pages, posts, images, menus and widgets to this site and changes the homepage and theme settings. Ask the user to confirm, then call again with "confirm": true.', 'wpzoom-ai-connect' ) );
-		}
-		$wanted = isset( $in['demo'] ) ? trim( (string) $in['demo'] ) : '';
-		$index  = null;
-		$demo   = null;
-		foreach ( self::free_demos() as $i => $candidate ) {
-			if ( $wanted === (string) $candidate['import_id'] || $wanted === (string) $i || 0 === strcasecmp( $wanted, (string) ( $candidate['import_file_name'] ?? '' ) ) ) {
-				$index = $i;
-				$demo  = $candidate;
-				break;
-			}
-		}
-		if ( null === $index ) {
-			return new WP_Error( 'wpzoom_unknown_demo', sprintf( 'Unknown demo "%s". Use an id from wpzoom/list-demos.', $wanted ) );
-		}
-		if ( ! current_user_can( 'import' ) ) {
-			return new WP_Error( 'wpzoom_forbidden', 'The connected user may not import content.' );
-		}
-		$missing = self::missing_plugins( (string) $demo['import_id'] );
-		if ( $missing && empty( $in['skip_missing_plugins'] ) ) {
-			return new WP_Error(
-				'wpzoom_plugins_required',
-				sprintf(
-					/* translators: %s: comma-separated plugin slugs. */
-					__( 'This demo needs plugins that are not active: %s. This connector does not install or activate plugins. Ask the user to install and activate them in the WordPress dashboard (Plugins > Add New), then call again. To import without them anyway (parts of the demo may not display), call again with "skip_missing_plugins": true.', 'wpzoom-ai-connect' ),
-					implode( ', ', wp_list_pluck( $missing, 'slug' ) )
-				),
-				array( 'missing_plugins' => $missing, 'install_url' => admin_url( 'plugin-install.php' ) )
-			);
-		}
-		$job = WPZOOM_AI_Jobs::create(
-			self::JOB_IMPORT,
-			array( 'index' => $index, 'import_id' => $demo['import_id'] ),
-			sprintf( 'Import starter site "%s"', $demo['import_file_name'] )
-		);
-		return array(
-			'job'  => WPZOOM_AI_Jobs::describe( $job ),
-			'note' => __( 'The import runs in the background and takes a few minutes. Poll wpzoom/job-status with this job id every 20 to 30 seconds and report the phase to the user.', 'wpzoom-ai-connect' ),
+			'importer_url'   => admin_url( 'admin.php?page=inspiro-demo' ),
+			'how_to_import'  => __( 'This connector does not import demos. Send the user to the Inspiro Starter Sites screen (importer_url) to import the one they pick, after installing any plugins listed in missing_plugins. Once it is imported, adapt its pages, menus and theme settings to their business with the other tools.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -217,77 +167,6 @@ class WPZOOM_AI_Starter_Sites {
 			}
 		}
 		return $missing;
-	}
-
-	/** Background job: the whole demo import, mirroring the plugin's own WP-CLI and AJAX paths. */
-	public static function run_import( array $args, callable $progress ) {
-		if ( self::premium_importer() ) {
-			return self::premium_demos_error();
-		}
-		if ( ! self::available() ) {
-			return self::unavailable( 'Importing a starter site' );
-		}
-		$index = (int) $args['index'];
-		$all   = self::free_demos();
-		if ( ! isset( $all[ $index ] ) ) {
-			return new WP_Error( 'wpzoom_unknown_demo', 'The demo list changed; start again.' );
-		}
-		$demo = $all[ $index ];
-
-		// The importer is written for admin-ajax; in cron the admin helpers are not loaded yet.
-		foreach ( array( 'file.php', 'plugin.php', 'media.php', 'image.php', 'post.php', 'taxonomy.php', 'comment.php', 'import.php', 'theme.php' ) as $helper ) {
-			require_once ABSPATH . 'wp-admin/includes/' . $helper;
-		}
-
-		$progress( 'download', 'Downloading the demo files', 15 );
-		$files = \Inspiro\Starter_Sites\Helpers::download_import_files( $demo );
-		if ( is_wp_error( $files ) ) {
-			return $files;
-		}
-		if ( empty( $files['content'] ) ) {
-			return new WP_Error( 'wpzoom_import_failed', 'The demo content file could not be downloaded.' );
-		}
-
-		$iss               = \Inspiro\Starter_Sites\InspiroStarterSitesImporter::get_instance();
-		$iss->import_files = $all;
-		$iss->importer     = new \Inspiro\Starter_Sites\Importer( array( 'fetch_attachments' => true ), new \Inspiro\Starter_Sites\Logger() );
-		\Inspiro\Starter_Sites\Helpers::set_demo_import_start_time();
-		$iss->log_file_path = \Inspiro\Starter_Sites\Helpers::get_log_path();
-		( new \Inspiro\Starter_Sites\ImportActions() )->register_hooks();
-		// The importer wants to hand back to AJAX after 25 seconds; we are a background job.
-		add_filter( 'inspiro_starter_sites/time_for_one_ajax_call', static function () { return 3600; } );
-		if ( method_exists( '\Inspiro\Starter_Sites\Helpers', 'delete_default_posts' ) ) {
-			\Inspiro\Starter_Sites\Helpers::delete_default_posts();
-		}
-
-		$progress( 'content', 'Importing pages, posts and media (this is the long part)', 25 );
-		do_action( 'inspiro_starter_sites/before_content_import_execution', $files, $all, $index ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
-		$iss->importer->import_content( $files['content'] );
-		$progress( 'widgets', 'Importing widgets', 75 );
-		do_action( 'inspiro_starter_sites/after_content_import_execution', $files, $all, $index ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
-
-		if ( ! empty( $files['customizer'] ) ) {
-			$progress( 'customizer', 'Importing theme settings', 85 );
-			\Inspiro\Starter_Sites\CustomizerImporter::import( $files['customizer'] );
-		}
-
-		$progress( 'finalize', 'Assigning menus and the homepage', 92 );
-		do_action( 'inspiro_starter_sites/after_all_import_execution', $files, $all, $index ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
-		update_option( 'inspiro_starter_sites_imported_demo_id', $demo['import_id'] );
-		foreach ( array( 'inspiro_starter_sites_importer_data', 'inspiro_starter_sites_importer_data_failed_attachment_imports' ) as $transient ) {
-			delete_transient( $transient );
-		}
-		flush_rewrite_rules();
-
-		$front = (int) get_option( 'page_on_front' );
-		return array(
-			'imported'   => $demo['import_id'],
-			'name'       => $demo['import_file_name'],
-			'front_page' => $front ? array( 'id' => $front, 'title' => get_the_title( $front ), 'url' => get_permalink( $front ) ) : null,
-			'site_url'   => home_url( '/' ),
-			'log'        => $iss->log_file_path,
-			'next'       => __( 'The demo is in place. Suggest replacing the demo text and images with the site\'s own, starting with the homepage.', 'wpzoom-ai-connect' ),
-		);
 	}
 
 	/* ---------- AI account on ai.wpzoom.com ---------- */

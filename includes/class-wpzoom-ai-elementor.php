@@ -332,7 +332,7 @@ class WPZOOM_AI_Elementor {
 			$out = array( 'url' => $url, 'id' => $id ?: '', 'alt' => '', 'source' => $id ? 'library' : 'url' );
 		}
 		if ( isset( $value['alt'] ) ) {
-			$out['alt'] = (string) $value['alt'];
+			$out['alt'] = sanitize_text_field( (string) $value['alt'] );
 		}
 		return $out + array_intersect_key( $old, array( 'size' => true ) );
 	}
@@ -378,7 +378,9 @@ class WPZOOM_AI_Elementor {
 				if ( ! is_scalar( $value ) && null !== $value ) {
 					return new WP_Error( 'wpzoom_bad_value', "{$path}: expected text." );
 				}
-				return (string) $value;
+				// Text, textarea and WYSIWYG fields keep the HTML a post may hold (links, emphasis, line breaks)
+				// and nothing else: no scripts, event handlers, iframes or styles.
+				return wp_kses_post( (string) $value );
 		}
 	}
 

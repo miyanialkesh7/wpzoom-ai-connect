@@ -59,7 +59,8 @@ class WPZOOM_AI_Content {
 			return '';
 		}
 		if ( false !== strpos( $text, '<!-- wp:' ) ) {
-			return $text;
+			// Block markup: the same HTML filtering as post content (wp_kses_post also filters block attributes).
+			return wp_kses_post( $text );
 		}
 		$paragraphs = preg_split( "/\n\s*\n/", wp_kses_post( $text ) );
 		$blocks     = array();
@@ -154,7 +155,7 @@ class WPZOOM_AI_Content {
 					continue;
 				}
 				$term = term_exists( $name, 'portfolio' );
-				if ( ! $term && ! current_user_can( $taxonomy->cap->edit_terms ) ) {
+				if ( ! $term && ! ( current_user_can( $taxonomy->cap->manage_terms ) && current_user_can( $taxonomy->cap->edit_terms ) ) ) {
 					$notes[] = sprintf( 'Category "%s" does not exist and you are not allowed to create categories.', $name );
 					continue;
 				}

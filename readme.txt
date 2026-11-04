@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.1
+Stable tag: 0.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,7 +24,7 @@ Instead of guessing option names, the assistant sees your theme the way the Cust
 * List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
 * Edit pages built with Elementor: read a page's widgets (Elementor, Elementor Pro and WPZOOM Elementor Addons) and change their texts, links, images and lists, such as team members or pricing features, saved through Elementor with a revision.
 * Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
-* Browse and import starter sites, or generate a demo with AI (Inspiro Starter Sites).
+* Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
 * List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). Updates are installed by you, in Dashboard → Updates.
@@ -55,7 +55,7 @@ No. The connection is an application password for the WordPress user who approve
 
 = Can the AI install, update or remove plugins and themes? =
 
-No. The plugin has no ability that installs, updates, activates, deactivates or deletes plugins or themes, manages users or saves code (CSS, JavaScript or PHP). The AI can list which updates are available; you install them in Dashboard → Updates.
+No. The plugin has no ability that installs, updates, activates, deactivates or deletes plugins or themes, imports demo content, manages users or saves code (CSS, JavaScript or PHP). The AI can list which updates are available and which starter sites fit; you install updates in Dashboard → Updates and import a starter site in Inspiro Starter Sites.
 
 = Does this send my content to WPZOOM? =
 
@@ -74,11 +74,17 @@ Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, 
 This plugin works with two WPZOOM services. Nothing is sent to either until you use the feature that needs it.
 
 * **WPZOOM connector** (mcp.wpzoom.com): the address you add in Claude, ChatGPT or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
-* **WPZOOM AI** (ai.wpzoom.com): demo generation, AI page building and the free AI registration (your email and a 6-digit code) run through the Inspiro Starter Sites plugin's AI client, only when you ask for them. This plugin itself sends nothing there.
+* **WPZOOM AI** (ai.wpzoom.com): AI page building and the free AI registration (your email and a 6-digit code) run through the Inspiro Starter Sites plugin's AI client, only when you ask for them. This plugin itself sends nothing there.
 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.7.2 =
+* Changed: the AI no longer imports starter sites. It lists them and links to the Inspiro Starter Sites screen, where you import the one you pick; then it can adapt the pages.
+* Security: text, textarea and rich-text fields written to Elementor pages keep only the HTML a post may contain (no scripts, event handlers or iframes).
+* Security: block markup sent for a portfolio item or recipe is filtered like post content.
+* Security: creating a portfolio category also needs the taxonomy's manage_terms capability.
 
 = 0.7.1 =
 * Fixed: a missing translator comment, and notes on the cache plugins' own hooks the plugin calls (Plugin Check).
