@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,9 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.7.1 =
+* Fixed: a missing translator comment, and notes on the cache plugins' own hooks the plugin calls (Plugin Check).
 
 = 0.7.0 =
 * Changed: the AI no longer updates themes or plugins. It can still list available updates and what blocks one; you install them in Dashboard → Updates.

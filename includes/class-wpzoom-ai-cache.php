@@ -82,7 +82,7 @@ class WPZOOM_AI_Cache {
 		}
 		if ( defined( 'LSCWP_V' ) || class_exists( 'LiteSpeed\Core' ) ) {
 			$try( 'LiteSpeed Cache', static function () {
-				do_action( 'litespeed_purge_all' );
+				do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own hook.
 			} );
 		}
 		if ( function_exists( 'w3tc_flush_all' ) ) {
@@ -95,7 +95,7 @@ class WPZOOM_AI_Cache {
 		}
 		if ( class_exists( 'WpFastestCache' ) ) {
 			$try( 'WP Fastest Cache', static function () {
-				do_action( 'wpfc_clear_all_cache', true );
+				do_action( 'wpfc_clear_all_cache', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WP Fastest Cache's own hook.
 			} );
 		}
 		if ( function_exists( 'sg_cachepress_purge_everything' ) ) {
@@ -105,22 +105,22 @@ class WPZOOM_AI_Cache {
 		}
 		if ( class_exists( 'Breeze_PurgeCache' ) || defined( 'BREEZE_VERSION' ) ) {
 			$try( 'Breeze', static function () {
-				do_action( 'breeze_clear_all_cache' );
+				do_action( 'breeze_clear_all_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Breeze's own hook.
 			} );
 		}
 		if ( defined( 'WPHB_VERSION' ) ) {
 			$try( 'Hummingbird', static function () {
-				do_action( 'wphb_clear_page_cache' );
+				do_action( 'wphb_clear_page_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hummingbird's own hook.
 			} );
 		}
 		if ( defined( 'NGINX_HELPER_BASEPATH' ) || class_exists( 'Nginx_Helper' ) ) {
 			$try( 'Nginx Helper', static function () {
-				do_action( 'rt_nginx_helper_purge_all' );
+				do_action( 'rt_nginx_helper_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Nginx Helper's own hook.
 			} );
 		}
 		if ( class_exists( 'Cache_Enabler' ) ) {
 			$try( 'Cache Enabler', static function () {
-				do_action( 'cache_enabler_clear_complete_cache' );
+				do_action( 'cache_enabler_clear_complete_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Cache Enabler's own hook.
 			} );
 		}
 		if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
