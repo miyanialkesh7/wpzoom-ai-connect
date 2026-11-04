@@ -256,6 +256,29 @@ class WPZOOM_AI_Admin {
 
 	/* ---------- markup helpers ---------- */
 
+	/** What the screen's own markup may contain when echoed: post HTML plus the inline SVG icons and copy buttons. */
+	private static function allowed_html(): array {
+		$svg = array(
+			'xmlns'           => true,
+			'viewbox'         => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+			'role'            => true,
+			'aria-hidden'     => true,
+			'aria-label'      => true,
+		);
+		$tags = wp_kses_allowed_html( 'post' );
+		$tags['svg']    = $svg;
+		$tags['path']   = array( 'd' => true, 'fill' => true );
+		$tags['rect']   = array( 'x' => true, 'y' => true, 'width' => true, 'height' => true, 'rx' => true );
+		$tags['circle'] = array( 'cx' => true, 'cy' => true, 'r' => true );
+		$tags['button'] = array( 'type' => true, 'class' => true, 'data-copy' => true, 'aria-label' => true );
+		return $tags;
+	}
+
 	private static function icon( string $name ): string {
 		$paths = array(
 			'copy'     => '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>',
@@ -300,14 +323,14 @@ class WPZOOM_AI_Admin {
 
 	private static function notice( string $type, string $html ): void {
 		$icon = array( 'ok' => 'check', 'warn' => 'warn', 'info' => 'info' )[ $type ] ?? 'info';
-		echo '<div class="wzai-notice wzai-notice--' . esc_attr( $type ) . '" role="status">' . self::icon( $icon ) . '<div>' . $html . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- callers escape.
+		echo wp_kses( '<div class="wzai-notice wzai-notice--' . esc_attr( $type ) . '" role="status">' . self::icon( $icon ) . '<div>' . $html . '</div></div>', self::allowed_html() );
 	}
 
 	/** One "Customize & Configure"-style card. $actions: list of [label, url, primary?, external?]. */
 	private static function card( string $icon, string $title, string $about, array $actions = array(), string $extra_class = '', string $badge = '' ): void {
 		?>
 		<div class="wzai-card <?php echo esc_attr( $extra_class ); ?>">
-			<h3 class="wzai-card__title"><?php echo self::icon( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html( $title ); ?><?php echo $badge; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts. ?></h3>
+			<h3 class="wzai-card__title"><?php echo wp_kses( self::icon( $icon ), self::allowed_html() ); ?><?php echo esc_html( $title ); ?><?php echo wp_kses( $badge, self::allowed_html() ); ?></h3>
 			<p class="wzai-card__about"><?php echo esc_html( $about ); ?></p>
 			<?php if ( $actions ) : ?>
 				<div class="wzai-card__actions">
@@ -371,7 +394,7 @@ class WPZOOM_AI_Admin {
 					<div class="wzai-hero">
 						<div class="wzai-hero__top">
 							<div class="wzai-brand">
-								<span class="wzai-brand__mark"><?php echo self::MARK; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span>
+								<span class="wzai-brand__mark"><?php echo wp_kses( self::MARK, self::allowed_html() ); ?></span>
 								<div>
 									<h1><?php esc_html_e( 'AI Connect', 'wpzoom-ai-connect' ); ?> <span class="wzai-brand__version"><?php echo esc_html( WPZOOM_AI_CONNECT_VERSION ); ?></span></h1>
 									<div class="wzai-brand__sub"><?php
@@ -412,17 +435,17 @@ class WPZOOM_AI_Admin {
 						<div class="wzai-grid wzai-grid--3">
 
 							<div class="wzai-card wzai-card--done">
-								<h3 class="wzai-card__title"><span class="wzai-step__num"><?php echo self::icon( 'check' ); // phpcs:ignore ?></span><?php esc_html_e( 'Pick your AI', 'wpzoom-ai-connect' ); ?></h3>
+								<h3 class="wzai-card__title"><span class="wzai-step__num"><?php echo wp_kses( self::icon( 'check' ), self::allowed_html() ); ?></span><?php esc_html_e( 'Pick your AI', 'wpzoom-ai-connect' ); ?></h3>
 								<div class="wzai-card__about" role="group" aria-label="<?php esc_attr_e( 'AI assistant', 'wpzoom-ai-connect' ); ?>">
-									<button type="button" class="wzai-choice" data-client="claude" aria-pressed="true"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo self::logo( 'claude' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label">Claude</span><span class="wzai-choice__hint"><?php esc_html_e( 'claude.ai, desktop app, Claude Code', 'wpzoom-ai-connect' ); ?></span></span></button>
-									<button type="button" class="wzai-choice" data-client="chatgpt" aria-pressed="false"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo self::logo( 'chatgpt' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label">ChatGPT</span><span class="wzai-choice__hint"><?php esc_html_e( 'Plus, Pro, Business and Enterprise', 'wpzoom-ai-connect' ); ?></span></span></button>
-									<button type="button" class="wzai-choice" data-client="other" aria-pressed="false"><span class="wzai-choice__icon"><?php echo self::icon( 'terminal' ); // phpcs:ignore ?></span><span><span class="wzai-choice__label"><?php esc_html_e( 'Cursor and others', 'wpzoom-ai-connect' ); ?></span><span class="wzai-choice__hint"><?php esc_html_e( 'any app that speaks MCP', 'wpzoom-ai-connect' ); ?></span></span></button>
+									<button type="button" class="wzai-choice" data-client="claude" aria-pressed="true"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo wp_kses( self::logo( 'claude' ), self::allowed_html() ); ?></span><span><span class="wzai-choice__label">Claude</span><span class="wzai-choice__hint"><?php esc_html_e( 'claude.ai, desktop app, Claude Code', 'wpzoom-ai-connect' ); ?></span></span></button>
+									<button type="button" class="wzai-choice" data-client="chatgpt" aria-pressed="false"><span class="wzai-choice__icon wzai-choice__icon--logo"><?php echo wp_kses( self::logo( 'chatgpt' ), self::allowed_html() ); ?></span><span><span class="wzai-choice__label">ChatGPT</span><span class="wzai-choice__hint"><?php esc_html_e( 'Plus, Pro, Business and Enterprise', 'wpzoom-ai-connect' ); ?></span></span></button>
+									<button type="button" class="wzai-choice" data-client="other" aria-pressed="false"><span class="wzai-choice__icon"><?php echo wp_kses( self::icon( 'terminal' ), self::allowed_html() ); ?></span><span><span class="wzai-choice__label"><?php esc_html_e( 'Cursor and others', 'wpzoom-ai-connect' ); ?></span><span class="wzai-choice__hint"><?php esc_html_e( 'any app that speaks MCP', 'wpzoom-ai-connect' ); ?></span></span></button>
 								</div>
 								<div class="wzai-card__foot"><?php esc_html_e( 'The same connection works in all of them.', 'wpzoom-ai-connect' ); ?></div>
 							</div>
 
 							<div class="wzai-card <?php echo $connected ? 'wzai-card--done' : ( $can_click ? 'wzai-card--active' : '' ); ?>">
-								<h3 class="wzai-card__title"><span class="wzai-step__num"><?php echo $connected ? self::icon( 'check' ) : '2'; // phpcs:ignore ?></span><?php esc_html_e( 'Connect this site', 'wpzoom-ai-connect' ); ?></h3>
+								<h3 class="wzai-card__title"><span class="wzai-step__num"><?php echo wp_kses( $connected ? self::icon( 'check' ) : '2', self::allowed_html() ); ?></span><?php esc_html_e( 'Connect this site', 'wpzoom-ai-connect' ); ?></h3>
 								<?php if ( $connected ) : ?>
 									<div class="wzai-card__about">
 										<?php foreach ( array_slice( $s['connections'], 0, 3 ) as $c ) : ?>
@@ -461,7 +484,7 @@ class WPZOOM_AI_Admin {
 								<h3 class="wzai-card__title"><span class="wzai-step__num">3</span><?php esc_html_e( 'Say this to your AI', 'wpzoom-ai-connect' ); ?></h3>
 								<div class="wzai-card__about">
 									<?php foreach ( $prompts as $prompt ) : ?>
-										<div class="wzai-prompt"><span><?php echo esc_html( $prompt ); ?></span><button type="button" data-copy="<?php echo esc_attr( $prompt ); ?>" aria-label="<?php esc_attr_e( 'Copy', 'wpzoom-ai-connect' ); ?>"><?php echo self::icon( 'copy' ); // phpcs:ignore ?></button></div>
+										<div class="wzai-prompt"><span><?php echo esc_html( $prompt ); ?></span><button type="button" data-copy="<?php echo esc_attr( $prompt ); ?>" aria-label="<?php esc_attr_e( 'Copy', 'wpzoom-ai-connect' ); ?>"><?php echo wp_kses( self::icon( 'copy' ), self::allowed_html() ); ?></button></div>
 									<?php endforeach; ?>
 								</div>
 								<div class="wzai-card__foot"><?php esc_html_e( 'Plain language works. Your AI asks before it changes anything.', 'wpzoom-ai-connect' ); ?></div>
@@ -470,29 +493,29 @@ class WPZOOM_AI_Admin {
 
 						<div class="wzai-card wzai-card--soft wzai-guide wzai-mt-24" id="wzai-guide">
 							<div data-guide="claude">
-								<h3 class="wzai-card__title"><?php echo self::logo( 'claude' ); // phpcs:ignore ?><?php esc_html_e( 'Add WPZOOM to Claude', 'wpzoom-ai-connect' ); ?></h3>
+								<h3 class="wzai-card__title"><?php echo wp_kses( self::logo( 'claude' ), self::allowed_html() ); ?><?php esc_html_e( 'Add WPZOOM to Claude', 'wpzoom-ai-connect' ); ?></h3>
 								<ol>
 									<li><?php printf( /* translators: %s: link */ esc_html__( 'Open %s and choose "Add custom connector".', 'wpzoom-ai-connect' ), '<a href="https://claude.ai/new#customize/connectors/yours" target="_blank" rel="noopener">claude.ai → Customize → Connectors</a>' ); ?></li>
-									<li><?php esc_html_e( 'Name it WPZOOM and paste this address:', 'wpzoom-ai-connect' ); ?> <?php echo self::copy_field( self::CONNECTOR_URL ); // phpcs:ignore ?></li>
+									<li><?php esc_html_e( 'Name it WPZOOM and paste this address:', 'wpzoom-ai-connect' ); ?> <?php echo wp_kses( self::copy_field( self::CONNECTOR_URL ), self::allowed_html() ); ?></li>
 									<li><?php esc_html_e( 'Press Connect. Claude asks you to sign in with your email (we send a code).', 'wpzoom-ai-connect' ); ?></li>
 									<li><?php esc_html_e( 'Come back here and press "Connect this site".', 'wpzoom-ai-connect' ); ?></li>
 								</ol>
 							</div>
 							<div data-guide="chatgpt" hidden>
-								<h3 class="wzai-card__title"><?php echo self::logo( 'chatgpt' ); // phpcs:ignore ?><?php esc_html_e( 'Add WPZOOM to ChatGPT', 'wpzoom-ai-connect' ); ?></h3>
+								<h3 class="wzai-card__title"><?php echo wp_kses( self::logo( 'chatgpt' ), self::allowed_html() ); ?><?php esc_html_e( 'Add WPZOOM to ChatGPT', 'wpzoom-ai-connect' ); ?></h3>
 								<p class="wzai-small wzai-mt-8"><?php esc_html_e( 'Works on every paid ChatGPT plan. In a Business or Enterprise workspace an admin may have to allow custom MCP servers first. Free accounts cannot add one yet; use Claude, where it works on the free plan.', 'wpzoom-ai-connect' ); ?></p>
 								<ol>
 									<li><?php printf( /* translators: %s: link */ esc_html__( 'Open %s (or Plugins in the ChatGPT sidebar), press the + button and choose "Add custom MCP server".', 'wpzoom-ai-connect' ), '<a href="https://chatgpt.com/settings/plugins-settings" target="_blank" rel="noopener">ChatGPT → Settings → Plugins</a>' ); ?></li>
-									<li><?php esc_html_e( 'Name it WPZOOM. Under Connection, paste this address:', 'wpzoom-ai-connect' ); ?> <?php echo self::copy_field( self::CONNECTOR_URL ); // phpcs:ignore ?></li>
+									<li><?php esc_html_e( 'Name it WPZOOM. Under Connection, paste this address:', 'wpzoom-ai-connect' ); ?> <?php echo wp_kses( self::copy_field( self::CONNECTOR_URL ), self::allowed_html() ); ?></li>
 									<li><?php esc_html_e( 'Choose OAuth for authentication, tick "I understand and want to continue", then press "Create as a plugin" and sign in with your email (we send a code).', 'wpzoom-ai-connect' ); ?></li>
 									<li><?php esc_html_e( 'Come back here and press "Connect this site". In a chat, type @WPZOOM to use it.', 'wpzoom-ai-connect' ); ?></li>
 								</ol>
 							</div>
 							<div data-guide="other" hidden>
-								<h3 class="wzai-card__title"><?php echo self::icon( 'terminal' ); // phpcs:ignore ?><?php esc_html_e( 'Add WPZOOM to Cursor, Claude Code or any MCP app', 'wpzoom-ai-connect' ); ?></h3>
+								<h3 class="wzai-card__title"><?php echo wp_kses( self::icon( 'terminal' ), self::allowed_html() ); ?><?php esc_html_e( 'Add WPZOOM to Cursor, Claude Code or any MCP app', 'wpzoom-ai-connect' ); ?></h3>
 								<ol>
-									<li><?php esc_html_e( 'Claude Code, in a terminal:', 'wpzoom-ai-connect' ); ?> <?php echo self::copy_field( 'claude mcp add --transport http wpzoom ' . self::CONNECTOR_URL ); // phpcs:ignore ?></li>
-									<li><?php esc_html_e( 'Cursor and others: add a server named WPZOOM with this address (Streamable HTTP, OAuth):', 'wpzoom-ai-connect' ); ?> <?php echo self::copy_field( self::CONNECTOR_URL ); // phpcs:ignore ?></li>
+									<li><?php esc_html_e( 'Claude Code, in a terminal:', 'wpzoom-ai-connect' ); ?> <?php echo wp_kses( self::copy_field( 'claude mcp add --transport http wpzoom ' . self::CONNECTOR_URL ), self::allowed_html() ); ?></li>
+									<li><?php esc_html_e( 'Cursor and others: add a server named WPZOOM with this address (Streamable HTTP, OAuth):', 'wpzoom-ai-connect' ); ?> <?php echo wp_kses( self::copy_field( self::CONNECTOR_URL ), self::allowed_html() ); ?></li>
 									<li><?php esc_html_e( 'Sign in with your email when the app opens the browser, then come back here and press "Connect this site".', 'wpzoom-ai-connect' ); ?></li>
 								</ol>
 							</div>
@@ -558,7 +581,7 @@ class WPZOOM_AI_Admin {
 							</div>
 							<?php foreach ( array_slice( $warnings, 0, 6 ) as $check ) : ?>
 								<div class="wzai-check wzai-check--warn">
-									<span class="wzai-check__icon"><?php echo self::icon( 'warn' ); // phpcs:ignore ?></span>
+									<span class="wzai-check__icon"><?php echo wp_kses( self::icon( 'warn' ), self::allowed_html() ); ?></span>
 									<div>
 										<div class="wzai-check__title"><?php echo esc_html( $check['title'] ); ?></div>
 										<?php if ( ! empty( $check['detail'] ) ) : ?><div class="wzai-check__detail"><?php echo esc_html( $check['detail'] ); ?></div><?php endif; ?>
@@ -571,7 +594,7 @@ class WPZOOM_AI_Admin {
 
 					<section class="wzai-section" id="wzai-dev">
 						<details class="wzai-details">
-							<summary><?php echo self::icon( 'chevron' ); // phpcs:ignore ?><?php esc_html_e( 'For developers', 'wpzoom-ai-connect' ); ?> <small><?php esc_html_e( 'endpoints, abilities and other MCP plugins', 'wpzoom-ai-connect' ); ?></small></summary>
+							<summary><?php echo wp_kses( self::icon( 'chevron' ), self::allowed_html() ); ?><?php esc_html_e( 'For developers', 'wpzoom-ai-connect' ); ?> <small><?php esc_html_e( 'endpoints, abilities and other MCP plugins', 'wpzoom-ai-connect' ); ?></small></summary>
 							<table class="wzai-table">
 								<tbody>
 								<tr><th><?php esc_html_e( 'Connector', 'wpzoom-ai-connect' ); ?></th><td><code><?php echo esc_html( self::CONNECTOR_URL ); ?></code> <span class="wzai-muted"><?php esc_html_e( 'Streamable HTTP, OAuth 2.1, hosted by WPZOOM', 'wpzoom-ai-connect' ); ?></span></td></tr>

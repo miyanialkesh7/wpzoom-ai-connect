@@ -239,8 +239,9 @@ function wpzoom_ai_connect_register_more_abilities() {
 			return WPZOOM_AI_Content::create_portfolio_item( (array) $in );
 		},
 		'permission_callback' => static function ( $in = null ) {
-			// Downloading the featured image creates a Media Library attachment, so it also needs upload_files.
-			return current_user_can( 'edit_posts' ) && ( empty( $in['featured_image_url'] ) || current_user_can( 'upload_files' ) );
+			// The portfolio post type's own capabilities; categories are checked when they are set. Downloading the
+			// featured image creates a Media Library attachment, so it also needs upload_files.
+			return WPZOOM_AI_Content::can_create( 'portfolio_item' ) && ( empty( $in['featured_image_url'] ) || current_user_can( 'upload_files' ) );
 		},
 		'meta'                => $meta( false, false ),
 	) );
@@ -280,7 +281,11 @@ function wpzoom_ai_connect_register_more_abilities() {
 		'execute_callback'    => static function ( $in ) {
 			return WPZOOM_AI_Content::create_form( (array) $in );
 		},
-		'permission_callback' => $can( 'publish_posts' ),
+		'permission_callback' => static function () {
+			// Forms are published right away (an unpublished form cannot be embedded).
+			$type = get_post_type_object( 'wpzf-form' );
+			return $type ? current_user_can( $type->cap->create_posts ) && current_user_can( $type->cap->publish_posts ) : current_user_can( 'publish_posts' );
+		},
 		'meta'                => $meta( false, false ),
 	) );
 
@@ -313,8 +318,10 @@ function wpzoom_ai_connect_register_more_abilities() {
 			return WPZOOM_AI_Content::create_recipe( (array) $in );
 		},
 		'permission_callback' => static function ( $in = null ) {
-			// Downloading the recipe image creates a Media Library attachment, so it also needs upload_files.
-			return current_user_can( 'edit_posts' ) && ( empty( $in['image_url'] ) || current_user_can( 'upload_files' ) );
+			// The capabilities of the post type the recipe goes into (posts, or the Recipe Card library). Downloading
+			// the recipe image creates a Media Library attachment, so it also needs upload_files.
+			$type = is_array( $in ) && isset( $in['post_type'] ) && 'recipe' === $in['post_type'] ? 'wpzoom_rcb' : 'post';
+			return WPZOOM_AI_Content::can_create( $type ) && ( empty( $in['image_url'] ) || current_user_can( 'upload_files' ) );
 		},
 		'meta'                => $meta( false, false ),
 	) );

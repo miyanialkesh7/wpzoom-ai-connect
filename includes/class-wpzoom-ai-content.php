@@ -92,6 +92,28 @@ class WPZOOM_AI_Content {
 		return in_array( $value, array( 'publish', 'draft', 'pending', 'private' ), true ) ? $value : 'draft';
 	}
 
+	/**
+	 * Whether the current user may create posts of this type, by the type's own capabilities (a custom post type
+	 * can map them to anything). A type that is not registered falls back to edit_posts, so the ability itself can
+	 * explain which plugin is missing.
+	 */
+	public static function can_create( string $post_type ): bool {
+		$type = get_post_type_object( $post_type );
+		return $type ? current_user_can( $type->cap->create_posts ) : current_user_can( 'edit_posts' );
+	}
+
+	/** The status to save with: a user who cannot publish this type gets a draft; null when they cannot create it at all. */
+	private static function allowed_status( string $post_type, string $status ): ?string {
+		$type = get_post_type_object( $post_type );
+		if ( ! $type || ! current_user_can( $type->cap->create_posts ) ) {
+			return null;
+		}
+		if ( in_array( $status, array( 'publish', 'private' ), true ) && ! current_user_can( $type->cap->publish_posts ) ) {
+			return 'draft';
+		}
+		return $status;
+	}
+
 	/* ---------- portfolio ---------- */
 
 	public static function create_portfolio_item( array $in ) {
@@ -102,9 +124,9 @@ class WPZOOM_AI_Content {
 		if ( '' === $title ) {
 			return new WP_Error( 'wpzoom_missing_title', 'A title is required.' );
 		}
-		$status = self::status( $in['status'] ?? 'draft' );
-		if ( 'publish' === $status && ! current_user_can( 'publish_posts' ) ) {
-			$status = 'draft';
+		$status = self::allowed_status( 'portfolio_item', self::status( $in['status'] ?? 'draft' ) );
+		if ( null === $status ) {
+			return new WP_Error( 'wpzoom_forbidden', 'You are not allowed to create portfolio items.', array( 'status' => 403 ) );
 		}
 		$post_id = wp_insert_post(
 			array(
@@ -121,7 +143,10 @@ class WPZOOM_AI_Content {
 		}
 
 		$notes = array();
-		if ( ! empty( $in['categories'] ) && is_array( $in['categories'] ) && taxonomy_exists( 'portfolio' ) ) {
+		$taxonomy = get_taxonomy( 'portfolio' );
+		if ( ! empty( $in['categories'] ) && is_array( $in['categories'] ) && $taxonomy && ! current_user_can( $taxonomy->cap->assign_terms ) ) {
+			$notes[] = 'Categories were not set: you are not allowed to assign portfolio categories.';
+		} elseif ( ! empty( $in['categories'] ) && is_array( $in['categories'] ) && $taxonomy ) {
 			$ids = array();
 			foreach ( $in['categories'] as $name ) {
 				$name = sanitize_text_field( (string) $name );
@@ -129,6 +154,10 @@ class WPZOOM_AI_Content {
 					continue;
 				}
 				$term = term_exists( $name, 'portfolio' );
+				if ( ! $term && ! current_user_can( $taxonomy->cap->edit_terms ) ) {
+					$notes[] = sprintf( 'Category "%s" does not exist and you are not allowed to create categories.', $name );
+					continue;
+				}
 				if ( ! $term ) {
 					$term = wp_insert_term( $name, 'portfolio' );
 					if ( is_wp_error( $term ) ) {
@@ -235,6 +264,9 @@ class WPZOOM_AI_Content {
 			'fields'   => $schema_fields,
 		);
 
+		if ( 'publish' !== self::allowed_status( 'wpzf-form', 'publish' ) ) {
+			return new WP_Error( 'wpzoom_forbidden', 'You are not allowed to publish forms.', array( 'status' => 403 ) );
+		}
 		$form_id = wp_insert_post(
 			array(
 				'post_type'   => 'wpzf-form',
@@ -295,9 +327,9 @@ class WPZOOM_AI_Content {
 		}
 
 		$post_type = ( isset( $in['post_type'] ) && 'recipe' === $in['post_type'] && post_type_exists( 'wpzoom_rcb' ) ) ? 'wpzoom_rcb' : 'post';
-		$status    = self::status( $in['status'] ?? 'draft' );
-		if ( 'publish' === $status && ! current_user_can( 'publish_posts' ) ) {
-			$status = 'draft';
+		$status    = self::allowed_status( $post_type, self::status( $in['status'] ?? 'draft' ) );
+		if ( null === $status ) {
+			return new WP_Error( 'wpzoom_forbidden', 'You are not allowed to create recipes.', array( 'status' => 403 ) );
 		}
 
 		$post_id = wp_insert_post(

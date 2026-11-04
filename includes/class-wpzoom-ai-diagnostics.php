@@ -182,7 +182,7 @@ class WPZOOM_AI_Diagnostics {
 		// Updates WordPress already knows about for the active theme and plugins (no network call here).
 		if ( class_exists( 'WPZOOM_AI_Updates' ) ) {
 			$outdated = WPZOOM_AI_Updates::outdated();
-			$add( 'updates', $outdated ? 'warn' : 'ok', $outdated ? sprintf( _n( '%d update available for what the site runs', '%d updates available for what the site runs', count( $outdated ), 'wpzoom-ai-connect' ), count( $outdated ) ) : 'Active theme and plugins are up to date', $outdated ? implode( '; ', $outdated ) : '', $outdated ? 'Update them one at a time with wpzoom/update-item, or in Dashboard → Updates. Many support issues are already fixed in newer versions.' : '' );
+			$add( 'updates', $outdated ? 'warn' : 'ok', $outdated ? sprintf( _n( '%d update available for what the site runs', '%d updates available for what the site runs', count( $outdated ), 'wpzoom-ai-connect' ), count( $outdated ) ) : 'Active theme and plugins are up to date', $outdated ? implode( '; ', $outdated ) : '', $outdated ? 'Update them in Dashboard → Updates. Many support issues are already fixed in newer versions.' : '' );
 		}
 
 		// PHP version: 8.1 and older no longer get security fixes.

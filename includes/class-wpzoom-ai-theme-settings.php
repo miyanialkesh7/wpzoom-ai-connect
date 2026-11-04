@@ -18,7 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WPZOOM_AI_Theme_Settings {
 
 	/** Settings never exposed: huge, dangerous or meaningless for an AI. */
-	const SKIP_SETTINGS = array( 'custom_css_post[', 'active_theme', 'nav_menus_created_posts', 'widgets', 'sidebars_widgets[', 'nav_menu[', 'nav_menu_item[', 'nav_menu_locations[' );
+	// Additional CSS (custom_css[<theme>]) is code, not a setting: it stays in the Customizer.
+	const SKIP_SETTINGS = array( 'custom_css[', 'custom_css_post[', 'active_theme', 'nav_menus_created_posts', 'widgets', 'sidebars_widgets[', 'nav_menu[', 'nav_menu_item[', 'nav_menu_locations[' );
+
+	/** Settings that hold code (header/footer scripts, ad codes, custom CSS or JS): never listed or written. */
+	const CODE_ID = '/(^|[_\-\[])(code|codes|css|js|script|scripts)(\]?)$|[_\-]code[_\-]|custom_css|custom_js/';
 
 	/** @var array<string, array>|null id => description (without the current value) */
 	private static $catalog = null;
@@ -96,6 +100,9 @@ class WPZOOM_AI_Theme_Settings {
 				if ( 0 === strpos( $id, $skip ) || $id === rtrim( $skip, '[' ) ) {
 					continue 2;
 				}
+			}
+			if ( preg_match( self::CODE_ID, $id ) || $control instanceof WP_Customize_Code_Editor_Control || 'code_editor' === $control->type ) {
+				continue;
 			}
 			if ( isset( self::$catalog[ $id ] ) || in_array( $control->type, array( 'hidden' ), true ) ) {
 				continue;

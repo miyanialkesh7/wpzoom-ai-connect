@@ -4,11 +4,11 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.2
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude or ChatGPT to WordPress and edit your site by chat: pages, menus, theme settings, design sections, updates and more.
+Connect Claude or ChatGPT to WordPress and edit your site by chat: pages, menus, theme settings, design sections and more.
 
 == Description ==
 
@@ -21,14 +21,13 @@ Instead of guessing option names, the assistant sees your theme the way the Cust
 * Describe the site: theme, palette, header layout, content, WPZOOM plugins.
 * List and change theme settings: colors, global palette, header and footer layout, fonts, slider, and the rest of the Customizer.
 * List and change the options in WPZOOM → Theme Options on older WPZOOM themes (Tribune, Indigo, Foodica, Academica and more): homepage sections, featured categories, banners.
-* Read the Additional CSS and add small, labelled CSS changes for tweaks no setting covers; each one can be replaced or removed later, and WordPress keeps revisions.
 * List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
 * Edit pages built with Elementor: read a page's widgets (Elementor, Elementor Pro and WPZOOM Elementor Addons) and change their texts, links, images and lists, such as team members or pricing features, saved through Elementor with a revision.
 * Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
 * Browse and import starter sites, or generate a demo with AI (Inspiro Starter Sites).
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
-* List available updates and update a theme or plugin with WordPress's own upgrader: active plugins are reactivated, the homepage is checked afterwards, and a broken update is rolled back automatically.
+* List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). Updates are installed by you, in Dashboard → Updates.
 
 **Connect your AI**
 
@@ -52,7 +51,11 @@ Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Pr
 
 = Does the AI get full access to my site? =
 
-No. It acts as the WordPress user who approved the connection, and only through the abilities listed on the status page. Writes default to drafts where possible, and nothing is deleted.
+No. The connection is an application password for the WordPress user who approved it, and the AI works only through the abilities listed on the status page, with that user's permissions. Writes default to drafts where possible, and nothing is deleted. Revoke the connection any time under Users → Profile → Application Passwords.
+
+= Can the AI install, update or remove plugins and themes? =
+
+No. The plugin has no ability that installs, updates, activates, deactivates or deletes plugins or themes, manages users or saves code (CSS, JavaScript or PHP). The AI can list which updates are available; you install them in Dashboard → Updates.
 
 = Does this send my content to WPZOOM? =
 
@@ -66,7 +69,25 @@ Your sign-in email, the address of each site you connect, its application passwo
 
 Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, through the WPZOOM connector or another MCP plugin on your site.
 
+== External services ==
+
+This plugin works with two WPZOOM services. Nothing is sent to either until you use the feature that needs it.
+
+* **WPZOOM connector** (mcp.wpzoom.com): the address you add in Claude, ChatGPT or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
+* **WPZOOM AI** (ai.wpzoom.com): demo generation, AI page building and the free AI registration (your email and a 6-digit code) run through the Inspiro Starter Sites plugin's AI client, only when you ask for them. This plugin itself sends nothing there.
+
+Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
+
 == Changelog ==
+
+= 0.7.0 =
+* Changed: the AI no longer updates themes or plugins. It can still list available updates and what blocks one; you install them in Dashboard → Updates.
+* Removed: adding or reading Additional CSS. Change the look with theme settings, or edit Additional CSS in the Customizer or Site Editor yourself. CSS added earlier stays where it is.
+* Security: theme settings and WPZOOM Theme Options that hold code (header and footer scripts, ad codes, custom CSS) are no longer listed or changed.
+* Security: creating portfolio items, forms and recipes checks the capabilities of their own post types, including permission to publish and to create categories.
+* Security: reading or editing a recipe or an Elementor page checks permission to edit that post.
+* Security: available updates list themes only for users who can update themes, and plugins only for users who can update plugins.
+* The status screen escapes all of its output when it is shown.
 
 = 0.6.2 =
 * Security: importing a starter site no longer installs or activates plugins. Plugins a demo needs that are not active are listed, so you can install them from the dashboard first.

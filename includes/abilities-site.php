@@ -1,7 +1,7 @@
 <?php
 /**
  * Registers the third wave of wpzoom/* abilities, picked from what WPZOOM support answers most:
- * Additional CSS, the older Theme Options panel, and editing existing Recipe Card recipes.
+ * the older Theme Options panel, available updates, and editing existing Recipe Card recipes.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -41,40 +41,6 @@ function wpzoom_ai_connect_register_site_abilities() {
 	$strs = static function ( string $description ): array {
 		return array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => $description );
 	};
-
-	/* ----- Additional CSS ----- */
-
-	wp_register_ability( 'wpzoom/get-custom-css', array(
-		'label'               => 'Read the Additional CSS',
-		'description'         => 'The site\'s Additional CSS (Customizer, or Site Editor styles on block themes): the full text, where it is edited, and the labels of changes the AI added earlier.',
-		'category'            => 'wpzoom',
-		'input_schema'        => $input( array() ),
-		'output_schema'       => $object,
-		'execute_callback'    => static function () {
-			return WPZOOM_AI_CSS::get();
-		},
-		'permission_callback' => $can( 'edit_css' ),
-		'meta'                => $meta( true, true ),
-	) );
-
-	wp_register_ability( 'wpzoom/add-custom-css', array(
-		'label'               => 'Add Additional CSS',
-		'description'         => 'Adds CSS to the site\'s Additional CSS under a short label, for small visual changes no setting covers (hover colors, spacing, hiding an element). Saving again with the same label replaces that change; empty "css" with a label removes it. CSS a person wrote is not touched, and WordPress keeps a revision. Live immediately: check selectors on the real page first (inspect_page), prefer the theme setting when one exists, and confirm with the user.',
-		'category'            => 'wpzoom',
-		'input_schema'        => $input(
-			array(
-				'label' => $str( 'Short name for this change, e.g. "Menu hover color"', array( 'maxLength' => 80 ) ),
-				'css'   => $str( 'The CSS rules to add (empty to remove the change with this label)' ),
-			),
-			array( 'label', 'css' )
-		),
-		'output_schema'       => $object,
-		'execute_callback'    => static function ( $in ) {
-			return WPZOOM_AI_CSS::add( (array) $in );
-		},
-		'permission_callback' => $can( 'edit_css' ),
-		'meta'                => $meta( false, true ),
-	) );
 
 	/* ----- WPZOOM → Theme Options ----- */
 
@@ -119,7 +85,7 @@ function wpzoom_ai_connect_register_site_abilities() {
 
 	wp_register_ability( 'wpzoom/list-updates', array(
 		'label'               => 'List available updates',
-		'description'         => 'The themes and plugins with a newer version available (with the active theme always listed), WordPress and PHP versions, and why an update cannot be installed when that is the case (a missing WPZOOM license, PHP or WordPress too old). Pass refresh: true to ask the update servers again instead of using what WordPress checked in the last 12 hours.',
+		'description'         => 'The themes and plugins with a newer version available (with the active theme always listed), WordPress and PHP versions, and why an update cannot be installed when that is the case (a missing WPZOOM license, PHP or WordPress too old). Read only: the user installs updates in Dashboard → Updates. Lists themes only for users who can update themes and plugins only for users who can update plugins. Pass refresh: true to ask the update servers again instead of using what WordPress checked in the last 12 hours.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input(
 			array(
@@ -135,27 +101,6 @@ function wpzoom_ai_connect_register_site_abilities() {
 			return current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' );
 		},
 		'meta'                => $meta( true, true ),
-	) );
-
-	wp_register_ability( 'wpzoom/update-item', array(
-		'label'               => 'Update a theme or plugin',
-		'description'         => 'Updates one theme or plugin to its latest version with WordPress\'s own upgrader, like Dashboard → Updates; premium WPZOOM items update through their license. An active plugin is reactivated afterwards; then the homepage is loaded, and if the update broke the site the previous version is put back automatically. WordPress itself is not updated here. Confirm with the user first and update one item at a time.',
-		'category'            => 'wpzoom',
-		'input_schema'        => $input(
-			array(
-				'type' => array( 'type' => 'string', 'enum' => array( 'theme', 'plugin' ) ),
-				'slug' => $str( 'From wpzoom/list-updates: the theme folder (e.g. "inspiro") or the plugin file (e.g. "akismet/akismet.php"; the folder name works too)' ),
-			),
-			array( 'type', 'slug' )
-		),
-		'output_schema'       => $object,
-		'execute_callback'    => static function ( $in ) {
-			return WPZOOM_AI_Updates::update( (array) $in );
-		},
-		'permission_callback' => static function () {
-			return current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' );
-		},
-		'meta'                => $meta( false, false, true ),
 	) );
 
 	/* ----- existing recipes ----- */
@@ -194,7 +139,9 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'execute_callback'    => static function ( $in ) {
 			return WPZOOM_AI_Recipes::get( (array) $in );
 		},
-		'permission_callback' => $can( 'edit_posts' ),
+		'permission_callback' => static function ( $in = null ) {
+			return is_array( $in ) && ! empty( $in['post_id'] ) ? current_user_can( 'edit_post', (int) $in['post_id'] ) : current_user_can( 'edit_posts' );
+		},
 		'meta'                => $meta( true, true ),
 	) );
 
@@ -238,7 +185,9 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'execute_callback'    => static function ( $in ) {
 			return WPZOOM_AI_Recipes::update( (array) $in );
 		},
-		'permission_callback' => $can( 'edit_posts' ),
+		'permission_callback' => static function ( $in = null ) {
+			return is_array( $in ) && ! empty( $in['post_id'] ) ? current_user_can( 'edit_post', (int) $in['post_id'] ) : current_user_can( 'edit_posts' );
+		},
 		'meta'                => $meta( false, true, true ),
 	) );
 
@@ -296,7 +245,9 @@ function wpzoom_ai_connect_register_site_abilities() {
 			'execute_callback'    => static function ( $in ) {
 				return WPZOOM_AI_Elementor::get( (array) $in );
 			},
-			'permission_callback' => $can( 'edit_pages' ),
+			'permission_callback' => static function ( $in = null ) {
+				return is_array( $in ) && ! empty( $in['post_id'] ) ? current_user_can( 'edit_post', (int) $in['post_id'] ) : current_user_can( 'edit_pages' );
+			},
 			'meta'                => $meta( true, true ),
 		) );
 
@@ -329,7 +280,9 @@ function wpzoom_ai_connect_register_site_abilities() {
 			'execute_callback'    => static function ( $in ) {
 				return WPZOOM_AI_Elementor::update( (array) $in );
 			},
-			'permission_callback' => $can( 'edit_pages' ),
+			'permission_callback' => static function ( $in = null ) {
+				return is_array( $in ) && ! empty( $in['post_id'] ) ? current_user_can( 'edit_post', (int) $in['post_id'] ) : current_user_can( 'edit_pages' );
+			},
 			'meta'                => $meta( false, true, true ),
 		) );
 	}

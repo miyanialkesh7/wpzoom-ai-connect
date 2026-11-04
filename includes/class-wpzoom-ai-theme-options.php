@@ -25,6 +25,9 @@ class WPZOOM_AI_Theme_Options {
 
 	const SKIP_IDS = array( 'misc_export', 'misc_export_widgets', 'misc_debug', 'misc_import', 'misc_import_widgets' );
 
+	/** Options that hold code (header/footer scripts, ad codes, custom CSS): never listed or written. */
+	const CODE_ID = '/(^|_)(code|codes|css|js|script|scripts)$|_code_|^ad_|custom_css/';
+
 	public static function available(): bool {
 		return class_exists( 'option' ) && method_exists( 'option', 'getOptionsArray' );
 	}
@@ -75,7 +78,7 @@ class WPZOOM_AI_Theme_Options {
 					continue;
 				}
 				$id = isset( $row['id'] ) ? (string) $row['id'] : '';
-				if ( '' === $id || ! in_array( $type, self::TYPES, true ) || in_array( $id, self::SKIP_IDS, true ) ) {
+				if ( '' === $id || ! in_array( $type, self::TYPES, true ) || in_array( $id, self::SKIP_IDS, true ) || preg_match( self::CODE_ID, $id ) ) {
 					continue;
 				}
 				$row['_tab']     = $tabs[ (string) $key ] ?? (string) $key;
