@@ -4,17 +4,21 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.2
+Stable tag: 0.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude or ChatGPT to WordPress and edit your site by chat: pages, menus, theme settings, design sections and more.
+Connect Claude or ChatGPT to WordPress and edit your site by chat: pages, theme settings, design sections and more.
 
 == Description ==
 
 WPZOOM AI Connect gives AI assistants a safe, precise way to work with a WPZOOM site. It registers **WordPress abilities** (the Abilities API in WordPress 6.9+) that any MCP client can discover: the WPZOOM connector, WPVibe, Easy MCP AI, the official MCP Adapter and the WordPress AI client.
 
 Instead of guessing option names, the assistant sees your theme the way the Customizer does: every setting with its label, choices and current value. Instead of writing HTML, it inserts the design sections your theme ships. Everything runs under the permissions of the WordPress user it connects as.
+
+**What runs where**
+
+Everything in the list below is code in this plugin, running on your site. Plain WordPress work, such as writing pages and posts, uploading images and editing menus, is done by the WPZOOM connector (mcp.wpzoom.com) through WordPress's own REST API, as the connected user; there is no code for it in this plugin, and other MCP clients do it through their own tools. The plugin is useful on its own: its abilities work with any MCP client installed on the site, and it limits what the WPZOOM connection may do, even for administrators (see the FAQ).
 
 **What the assistant can do**
 
@@ -51,11 +55,11 @@ Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Pr
 
 = Does the AI get full access to my site? =
 
-No. The connection is an application password for the WordPress user who approved it, and the AI works only through the abilities listed on the status page, with that user's permissions. Writes default to drafts where possible, and nothing is deleted. Revoke the connection any time under Users → Profile → Application Passwords.
+No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never install, update, activate or delete plugins and themes, switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. Writes default to drafts where possible, and nothing is deleted. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
 
 = Can the AI install, update or remove plugins and themes? =
 
-No. The plugin has no ability that installs, updates, activates, deactivates or deletes plugins or themes, imports demo content, manages users or saves code (CSS, JavaScript or PHP). The AI can list which updates are available and which starter sites fit; you install updates in Dashboard → Updates and import a starter site in Inspiro Starter Sites.
+No. The plugin has no ability that installs, updates, activates, deactivates or deletes plugins or themes, imports demo content, manages users or saves code (CSS, JavaScript or PHP), and the connection's permissions exclude all of that even when the connected user is an administrator. The AI can list which updates are available and which starter sites fit; you install updates in Dashboard → Updates and import a starter site in Inspiro Starter Sites.
 
 = Does this send my content to WPZOOM? =
 
@@ -73,12 +77,16 @@ Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, 
 
 This plugin works with two WPZOOM services. Nothing is sent to either until you use the feature that needs it.
 
-* **WPZOOM connector** (mcp.wpzoom.com): the address you add in Claude, ChatGPT or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
+* **WPZOOM connector** (mcp.wpzoom.com): the address you add in Claude, ChatGPT or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. Connecting lets the connector act on this site as your user, within the limits described in the FAQ, until you disconnect. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
 * **WPZOOM AI** (ai.wpzoom.com): AI page building and the free AI registration (your email and a 6-digit code) run through the Inspiro Starter Sites plugin's AI client, only when you ask for them. This plugin itself sends nothing there.
 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.7.3 =
+* Security: requests made with the WPZOOM AI Connect application password now get a reduced copy of the user's permissions. They cannot install, update, activate or delete plugins and themes, manage users or application passwords, change the Settings screens, edit files or save unfiltered HTML, and they reach only WordPress core's REST API, the Abilities API and oEmbed (no XML-RPC). Your own sessions and other application passwords are unchanged.
+* The readme now says which work is done by this plugin and which by the WPZOOM connector through WordPress's own REST API.
 
 = 0.7.2 =
 * Changed: the AI no longer imports starter sites. It lists them and links to the Inspiro Starter Sites screen, where you import the one you pick; then it can adapt the pages.

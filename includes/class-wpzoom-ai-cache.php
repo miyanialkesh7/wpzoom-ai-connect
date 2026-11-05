@@ -26,15 +26,7 @@ class WPZOOM_AI_Cache {
 
 	/** Whether the current request is authenticated with the WPZOOM AI Connect application password. */
 	public static function from_ai_connect(): bool {
-		if ( ! function_exists( 'rest_get_authenticated_app_password' ) || ! class_exists( 'WP_Application_Passwords' ) ) {
-			return false;
-		}
-		$uuid = rest_get_authenticated_app_password();
-		if ( ! $uuid ) {
-			return false;
-		}
-		$password = WP_Application_Passwords::get_user_application_password( get_current_user_id(), $uuid );
-		return $password && 0 === strcasecmp( (string) $password['name'], 'WPZOOM AI Connect' );
+		return WPZOOM_AI_Scope::is_connector_request();
 	}
 
 	/** After a successful POST, PUT, PATCH or DELETE from the connector, clears the caches once. */

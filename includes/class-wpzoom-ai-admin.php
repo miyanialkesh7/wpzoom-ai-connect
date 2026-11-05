@@ -466,9 +466,9 @@ class WPZOOM_AI_Admin {
 										<?php endforeach; ?>
 									</div>
 									<div class="wzai-card__actions"><a class="wzai-btn wzai-btn--secondary wzai-btn--block" href="<?php echo esc_url( $s['connect_url'] ); ?>"><?php esc_html_e( 'Connect another account', 'wpzoom-ai-connect' ); ?></a></div>
-									<div class="wzai-card__foot"><?php esc_html_e( 'Your AI acts with the permissions of the connected user.', 'wpzoom-ai-connect' ); ?></div>
+									<div class="wzai-card__foot"><?php esc_html_e( 'Your AI acts as the connected user, limited to content, design settings and the abilities below. It can never install or remove plugins and themes, manage users, change Settings or add code.', 'wpzoom-ai-connect' ); ?></div>
 								<?php else : ?>
-									<p class="wzai-card__about"><?php esc_html_e( 'Sign in with your email, approve the connection on this site, and you are back here.', 'wpzoom-ai-connect' ); ?></p>
+									<p class="wzai-card__about"><?php esc_html_e( 'Sign in with your email, approve the connection on this site, and you are back here. Connecting lets the WPZOOM connector act on this site as you, limited to content, design settings and this plugin\'s abilities, until you disconnect.', 'wpzoom-ai-connect' ); ?></p>
 									<div class="wzai-card__actions">
 										<?php if ( $can_click ) : ?>
 											<a class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" href="<?php echo esc_url( $s['connect_url'] ); ?>"><?php echo esc_html( sprintf( /* translators: %s: site host */ __( 'Connect %s', 'wpzoom-ai-connect' ), $s['site_label'] ) ); ?></a>

@@ -46,6 +46,13 @@ with no progress for 30 minutes is reported as stalled; a job queued for two min
 also sends `X-WPZOOM-Authorization`; `includes/auth-fallback.php` populates PHP's auth variables from it when core
 found none.
 
+**Scope of the connection** (`includes/class-wpzoom-ai-scope.php`): requests authenticated with the "WPZOOM AI
+Connect" application password get a permission ceiling through `map_meta_cap` (no install/update/delete of plugins
+and themes, no user or application-password management, no Settings writes, no file editing, no `unfiltered_html`),
+may only call `wp/v2` (plugins, themes, users and settings read-only; no application passwords or block directory),
+`wp-abilities/v1`, oEmbed and the index, and are refused by XML-RPC. `wpzoom_ai_connect_allowed_route` adjusts the
+route rule. The user's own sessions and other application passwords are untouched.
+
 ## Trying it
 
 Core REST with an application password (read-only abilities are GET with `?input[...]`, the others POST):
@@ -74,6 +81,7 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-diagnostics.php`: license status and diagnose.
 - `includes/class-wpzoom-ai-jobs.php`: background jobs.
 - `includes/class-wpzoom-ai-admin.php`: Settings page. `includes/auth-fallback.php`: header fallback.
+- `includes/class-wpzoom-ai-scope.php`: the connection's permission ceiling, route rule and XML-RPC refusal.
 - `includes/class-wpzoom-ai-theme-options.php`: the WPZOOM → Theme Options panel through the framework's `option` class.
 - `includes/class-wpzoom-ai-recipes.php`: find, read and edit Recipe Card Blocks recipes in post content.
 - `includes/class-wpzoom-ai-updates.php`: available updates, read only and filtered by `update_themes` / `update_plugins`. Nothing is installed or updated (WordPress.org guideline on remote administration).

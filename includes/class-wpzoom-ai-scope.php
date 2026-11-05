@@ -1,0 +1,205 @@
+<?php
+/**
+ * What the WPZOOM AI Connect connection may do on this site.
+ *
+ * The connection is an application password named "WPZOOM AI Connect", approved by a user in WordPress and kept by
+ * the WPZOOM connector (mcp.wpzoom.com). Requests made with it get a reduced copy of that user's permissions, so
+ * even an administrator's connection only works on content, media, menus, design settings and the site's abilities.
+ * Whatever happens on the connector's side, through this password it cannot:
+ *   - install, update, activate, deactivate or delete plugins and themes, or switch themes;
+ *   - create, edit, promote or delete users (itself included), or add and remove application passwords;
+ *   - change site options (the Settings screens), languages, privacy tools or multisite settings;
+ *   - edit theme or plugin files, or save unfiltered HTML and uploads (content goes through the same filters as
+ *     an editor's);
+ *   - reach REST routes outside WordPress core (wp/v2), the Abilities API and oEmbed, or use XML-RPC.
+ * The user's own sessions and their other application passwords are not affected.
+ * Site owners can adjust the route rule with the `wpzoom_ai_connect_allowed_route` filter.
+ *
+ * @package WPZOOM_AI_Connect
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class WPZOOM_AI_Scope {
+
+	/** The application password name the connector asks WordPress to create. */
+	const APP_NAME = 'WPZOOM AI Connect';
+
+	/** Capabilities the connection never has. */
+	const DENIED_CAPS = array(
+		'install_plugins',
+		'delete_plugins',
+		'edit_plugins',
+		'resume_plugins',
+		'install_themes',
+		'delete_themes',
+		'edit_themes',
+		'switch_themes',
+		'resume_themes',
+		'update_core',
+		'install_languages',
+		'update_languages',
+		'create_users',
+		'add_users',
+		'edit_users',
+		'delete_users',
+		'promote_users',
+		'remove_users',
+		'edit_files',
+		'unfiltered_html',
+		'unfiltered_upload',
+		'edit_css',
+		'import',
+		'manage_privacy_options',
+		'erase_others_personal_data',
+		'export_others_personal_data',
+		'view_site_health_checks',
+		'setup_network',
+		'manage_network',
+		'manage_sites',
+		'manage_network_users',
+		'manage_network_plugins',
+		'manage_network_themes',
+		'manage_network_options',
+		'upgrade_network',
+		'create_sites',
+		'delete_sites',
+		'delete_site',
+	);
+
+	/** Per-user meta capabilities the connection never has, even for the connected user's own account. */
+	const DENIED_USER_CAPS = array( 'edit_user', 'delete_user', 'promote_user', 'remove_user' );
+
+	/** Capabilities the connection has for reading only (GET and HEAD): the plugin list and the Settings values. */
+	const READ_ONLY_CAPS = array( 'activate_plugins', 'manage_options' );
+
+	/** Whether the current request was authenticated with the connection (remembered once it is known). */
+	private static $active = false;
+
+	public static function init() {
+		add_filter( 'map_meta_cap', array( __CLASS__, 'map_meta_cap' ), 10, 4 );
+		add_filter( 'rest_pre_dispatch', array( __CLASS__, 'pre_dispatch' ), 10, 3 );
+		add_action( 'wp_authenticate_application_password_errors', array( __CLASS__, 'refuse_xmlrpc' ), 10, 3 );
+	}
+
+	/** Whether the current request is authenticated with the WPZOOM AI Connect application password. */
+	public static function is_connector_request(): bool {
+		if ( self::$active ) {
+			return true;
+		}
+		if ( ! function_exists( 'rest_get_authenticated_app_password' ) || ! class_exists( 'WP_Application_Passwords' ) ) {
+			return false;
+		}
+		$uuid    = rest_get_authenticated_app_password();
+		$user_id = get_current_user_id();
+		if ( ! $uuid || ! $user_id ) {
+			return false;
+		}
+		$password     = WP_Application_Passwords::get_user_application_password( $user_id, $uuid );
+		self::$active = is_array( $password ) && self::is_connector_password( $password );
+		return self::$active;
+	}
+
+	/** Whether an application password record is the connection. */
+	private static function is_connector_password( array $item ): bool {
+		return 0 === strcasecmp( (string) ( $item['name'] ?? '' ), self::APP_NAME );
+	}
+
+	/** Whether the current request only reads (the override `_method` only turns a POST into another write). */
+	private static function is_read_request(): bool {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+		return in_array( $method, array( 'GET', 'HEAD', 'OPTIONS' ), true );
+	}
+
+	/**
+	 * The permission ceiling. Adding `do_not_allow` to the required primitives denies the capability to everyone,
+	 * multisite super admins included (they skip the user_has_cap filter).
+	 *
+	 * @param string[] $caps    Primitive capabilities required.
+	 * @param string   $cap     Capability asked for.
+	 * @param int      $user_id User the check is about.
+	 * @param array    $args    Context (object ids).
+	 * @return string[]
+	 */
+	public static function map_meta_cap( $caps, $cap, $user_id, $args ) {
+		if ( (int) $user_id !== get_current_user_id() || ! self::is_connector_request() ) {
+			return $caps;
+		}
+		$caps   = (array) $caps;
+		$denied = in_array( $cap, self::DENIED_CAPS, true ) || in_array( $cap, self::DENIED_USER_CAPS, true ) || array_intersect( $caps, self::DENIED_CAPS );
+		if ( ! $denied && ! self::is_read_request() ) {
+			$denied = in_array( $cap, self::READ_ONLY_CAPS, true ) || array_intersect( $caps, self::READ_ONLY_CAPS );
+		}
+		if ( $denied && ! in_array( 'do_not_allow', $caps, true ) ) {
+			$caps[] = 'do_not_allow';
+		}
+		return $caps;
+	}
+
+	/**
+	 * Whether the connection may call a REST route: WordPress core's own API (wp/v2), the Abilities API, oEmbed and
+	 * the index. Inside wp/v2, plugins, themes, users and settings are read-only, and application passwords and the
+	 * block directory are off limits. Everything else (other plugins' namespaces, batch, site health, the block
+	 * editor's helpers) is not reachable through the connection.
+	 */
+	public static function route_allowed( string $route, string $method ): bool {
+		$route = '/' . ltrim( $route, '/' );
+		$read  = in_array( strtoupper( $method ), array( 'GET', 'HEAD', 'OPTIONS' ), true );
+		if ( in_array( $route, array( '/', '/wp/v2', '/wp-abilities/v1', '/oembed/1.0' ), true ) ) {
+			$allowed = true;
+		} elseif ( 0 === strpos( $route, '/wp-abilities/v1/' ) ) {
+			$allowed = true; // Each ability checks its own permissions, under the ceiling above.
+		} elseif ( 0 === strpos( $route, '/oembed/1.0/' ) ) {
+			$allowed = $read;
+		} elseif ( 0 === strpos( $route, '/wp/v2/' ) ) {
+			$rest = substr( $route, 7 );
+			$head = strtok( $rest, '/' );
+			if ( false !== strpos( $rest, 'application-passwords' ) || 'block-directory' === $head ) {
+				$allowed = false;
+			} elseif ( in_array( $head, array( 'plugins', 'themes', 'users', 'settings' ), true ) ) {
+				$allowed = $read;
+			} else {
+				$allowed = true;
+			}
+		} else {
+			$allowed = false;
+		}
+		/**
+		 * Filters whether the WPZOOM AI Connect connection may call a REST route.
+		 *
+		 * @param bool   $allowed Whether the route is allowed by the rules above.
+		 * @param string $route   The route, e.g. "/wp/v2/plugins".
+		 * @param string $method  The HTTP method.
+		 */
+		return (bool) apply_filters( 'wpzoom_ai_connect_allowed_route', $allowed, $route, $method );
+	}
+
+	/** Refuses routes outside the connection's scope before any handler runs. */
+	public static function pre_dispatch( $result, $server, $request ) {
+		if ( null !== $result || ! ( $request instanceof WP_REST_Request ) || ! self::is_connector_request() ) {
+			return $result;
+		}
+		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
+			return $result;
+		}
+		return new WP_Error(
+			'wpzoom_ai_connect_out_of_scope',
+			sprintf(
+				/* translators: 1: HTTP method, 2: REST route */
+				__( 'Not available through the WPZOOM AI Connect connection (%1$s %2$s): it is limited to content, media, menus, design settings and the site\'s abilities. Ask the site owner to do this in the WordPress dashboard.', 'wpzoom-ai-connect' ),
+				$request->get_method(),
+				$request->get_route()
+			),
+			array( 'status' => 403 )
+		);
+	}
+
+	/** The connection works through the REST API only: XML-RPC refuses it. */
+	public static function refuse_xmlrpc( $error, $user, $item ) {
+		if ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST && $error instanceof WP_Error && is_array( $item ) && self::is_connector_password( $item ) ) {
+			$error->add( 'wpzoom_ai_connect_rest_only', __( 'The WPZOOM AI Connect connection works through the REST API only.', 'wpzoom-ai-connect' ) );
+		}
+	}
+}
