@@ -1,7 +1,7 @@
 <?php
 /**
  * Registers the third wave of wpzoom/* abilities, picked from what WPZOOM support answers most:
- * the older Theme Options panel, available updates, and editing existing Recipe Card recipes.
+ * Additional CSS, the older Theme Options panel, available updates, and editing existing Recipe Card recipes.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -41,6 +41,40 @@ function wpzoom_ai_connect_register_site_abilities() {
 	$strs = static function ( string $description ): array {
 		return array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => $description );
 	};
+
+	/* ----- Additional CSS ----- */
+
+	wp_register_ability( 'wpzoom/get-custom-css', array(
+		'label'               => 'Read the Additional CSS',
+		'description'         => 'The site\'s Additional CSS (Customizer, or Site Editor styles on block themes): the full text, where it is edited, and the labels of changes the AI added earlier.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input( array() ),
+		'output_schema'       => $object,
+		'execute_callback'    => static function () {
+			return WPZOOM_AI_CSS::get();
+		},
+		'permission_callback' => $can( 'edit_theme_options' ),
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( 'wpzoom/add-custom-css', array(
+		'label'               => 'Add Additional CSS',
+		'description'         => 'Adds CSS to the site\'s Additional CSS under a short label, for small visual changes no theme setting covers (hover colors, spacing, hiding an element). Saving again with the same label replaces that change; empty "css" with a label removes it. CSS a person wrote is not touched, WordPress keeps a revision, and CSS the Customizer would reject (markup, a closing style tag, @import, unbalanced braces) is refused. Live immediately: prefer a theme setting when one exists, check selectors on the real page first, and confirm with the user. Needs WordPress\'s edit_css permission; the site owner can switch this off on the AI Connect screen.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'label' => $str( 'Short name for this change, e.g. "Menu hover color"', array( 'maxLength' => 80 ) ),
+				'css'   => $str( 'The CSS rules to add (empty to remove the change with this label)' ),
+			),
+			array( 'label', 'css' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_CSS::add( (array) $in );
+		},
+		'permission_callback' => $can( 'edit_css' ),
+		'meta'                => $meta( false, true, true ),
+	) );
 
 	/* ----- WPZOOM → Theme Options ----- */
 

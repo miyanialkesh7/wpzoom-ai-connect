@@ -85,7 +85,8 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-theme-options.php`: the WPZOOM → Theme Options panel through the framework's `option` class.
 - `includes/class-wpzoom-ai-recipes.php`: find, read and edit Recipe Card Blocks recipes in post content.
 - `includes/class-wpzoom-ai-updates.php`: available updates, read only and filtered by `update_themes` / `update_plugins`. Nothing is installed or updated (WordPress.org guideline on remote administration).
-- `includes/abilities-site.php`: registers the Theme Options, recipe, available-updates, cache and Elementor abilities.
+- `includes/class-wpzoom-ai-css.php`: Additional CSS in labelled blocks (Customizer `custom_css` post, or the block theme's global styles), validated like the Customizer; option `wpzoom_ai_connect_allow_css` (default on) lets the owner stop the connection writing it.
+- `includes/abilities-site.php`: registers the Additional CSS, Theme Options, recipe, available-updates, cache and Elementor abilities.
 - `readme.txt`: wordpress.org readme.
 
 ## Releases

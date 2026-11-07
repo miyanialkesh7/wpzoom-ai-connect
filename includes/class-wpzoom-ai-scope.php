@@ -10,7 +10,8 @@
  *   - create, edit, promote or delete users (itself included), or add and remove application passwords;
  *   - change site options (the Settings screens), languages, privacy tools or multisite settings;
  *   - edit theme or plugin files, or save unfiltered HTML and uploads (content goes through the same filters as
- *     an editor's);
+ *     an editor's). Additional CSS is the one exception: allowed unless the site owner switches it off on the
+ *     AI Connect screen, and still subject to WordPress's own edit_css rules;
  *   - reach REST routes outside WordPress core (wp/v2), the Abilities API and oEmbed, or use XML-RPC.
  * The user's own sessions and their other application passwords are not affected.
  * Site owners can adjust the route rule with the `wpzoom_ai_connect_allowed_route` filter.
@@ -50,7 +51,6 @@ class WPZOOM_AI_Scope {
 		'edit_files',
 		'unfiltered_html',
 		'unfiltered_upload',
-		'edit_css',
 		'import',
 		'manage_privacy_options',
 		'erase_others_personal_data',
@@ -127,7 +127,16 @@ class WPZOOM_AI_Scope {
 		if ( (int) $user_id !== get_current_user_id() || ! self::is_connector_request() ) {
 			return $caps;
 		}
-		$caps   = (array) $caps;
+		$caps = (array) $caps;
+		if ( 'edit_css' === $cap ) {
+			// Additional CSS: WordPress maps edit_css to the unfiltered_html primitive, which the connection never has
+			// for posts. The site owner decides for CSS (AI Connect screen, on by default); core's own rules still
+			// apply (DISALLOW_UNFILTERED_HTML, super admins only on multisite) because the mapped caps are kept.
+			if ( ! WPZOOM_AI_CSS::allowed_for_connection() && ! in_array( 'do_not_allow', $caps, true ) ) {
+				$caps[] = 'do_not_allow';
+			}
+			return $caps;
+		}
 		$denied = in_array( $cap, self::DENIED_CAPS, true ) || in_array( $cap, self::DENIED_USER_CAPS, true ) || array_intersect( $caps, self::DENIED_CAPS );
 		if ( ! $denied && ! self::is_read_request() ) {
 			$denied = in_array( $cap, self::READ_ONLY_CAPS, true ) || array_intersect( $caps, self::READ_ONLY_CAPS );
