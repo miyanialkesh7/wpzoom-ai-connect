@@ -91,12 +91,8 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 
 ## Releases
 
-WordPress.org is the only place the plugin is distributed and updated from (slug `wpzoom-ai-connect`). The copies
-served from wpzoom.com before the listing carried a Plugin Update Checker updater; it was removed in the release after
-0.7.3. Those
-copies only see WordPress.org updates once `update-info.json` on wpzoom.com (the file the updater reads) offers the
-WordPress.org zip of the current version: installing it replaces the plugin with a copy that has no updater, and core
-takes over from then on.
+WordPress.org is the only place the plugin is distributed and updated from (slug `wpzoom-ai-connect`). An early
+self-hosted updater (Plugin Update Checker) was removed after 0.7.3; no site had installed that build.
 
 Publishing a GitHub release runs `.github/workflows/deploy.yml` (10up WordPress Plugin Deploy): it commits a
 `git archive` of the tag to SVN `trunk` and `tags/<version>`, and `.wordpress-org/` to the SVN `assets` folder.
