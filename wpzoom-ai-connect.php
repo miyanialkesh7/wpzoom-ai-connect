@@ -23,11 +23,6 @@ define( 'WPZOOM_AI_CONNECT_VERSION', '0.7.3' );
 define( 'WPZOOM_AI_CONNECT_FILE', __FILE__ );
 define( 'WPZOOM_AI_CONNECT_DIR', plugin_dir_path( __FILE__ ) );
 
-// Present only in the zip served from wpzoom.com (see README.md, "Releases"); the WordPress.org build has no updater folder.
-if ( file_exists( WPZOOM_AI_CONNECT_DIR . 'updater/updater.php' ) ) {
-	require_once WPZOOM_AI_CONNECT_DIR . 'updater/updater.php';
-}
-
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/auth-fallback.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-theme-settings.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-patterns.php';

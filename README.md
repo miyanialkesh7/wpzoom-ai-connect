@@ -90,27 +90,30 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 
 ## Releases
 
-Two zips come from every tag, built by `bin/build-release.sh <version>` into `dist/`:
+WordPress.org is the only place the plugin is distributed and updated from (slug `wpzoom-ai-connect`). The copies
+served from wpzoom.com before the listing carried a Plugin Update Checker updater; it was removed in the release after
+0.7.3. Those
+copies only see WordPress.org updates once `update-info.json` on wpzoom.com (the file the updater reads) offers the
+WordPress.org zip of the current version: installing it replaces the plugin with a copy that has no updater, and core
+takes over from then on.
 
-- `wpzoom-ai-connect.zip`, served from wpzoom.com, includes `updater/`: [Plugin Update Checker](https://github.com/YahnisElsts/plugin-update-checker)
-  5.7 reading `update-info.json` next to the zip, so these copies get updates in Dashboard → Updates.
-- `wpzoom-ai-connect-<version>-wporg.zip`, for WordPress.org, has no `updater/` folder: WordPress.org plugins may not
-  update from other servers (guideline 8). The main file loads the updater only when the folder exists.
+Publishing a GitHub release runs `.github/workflows/deploy.yml` (10up WordPress Plugin Deploy): it commits a
+`git archive` of the tag to SVN `trunk` and `tags/<version>`, and `.wordpress-org/` to the SVN `assets` folder.
+`.gitattributes` export-ignore keeps development files out of that archive: this README, `bin/`, `.github/`,
+`.wordpress-org/`, the icon script and the style guide. Plugin Check rejects hidden files, so never zip the working
+directory.
 
-Both are `git archive`s of the tag, so development files (`.gitattributes` export-ignore: this README, `bin/`, the icon
-script, the style guide) never ship. Plugin Check rejects hidden files, so never zip the working directory.
+1. Bump `Version:` and `WPZOOM_AI_CONNECT_VERSION` in `wpzoom-ai-connect.php`, `Stable tag:` and the changelog in
+   `readme.txt`.
+2. `bin/build-release.sh <version>` after tagging builds `dist/wpzoom-ai-connect-<version>.zip` exactly as SVN will
+   receive it and checks it; run `wp plugin check` on the unzipped copy.
+3. Push the tag and publish a GitHub release for it.
 
 ```bash
-git tag -a v0.5.1 -m 0.5.1 && git push origin main --tags
-bin/build-release.sh 0.5.1
+git tag -a v0.7.4 -m 0.7.4 && git push origin main v0.7.4
+bin/build-release.sh 0.7.4
+gh release create v0.7.4 --title 0.7.4 --notes-from-tag
 ```
-
-Then upload `dist/wpzoom-ai-connect.zip` and `dist/update-info.json` to `wp-content/uploads/wpzoom-ai-connect/` on
-wpzoom.com (app `<app-id>` on `<ssh-user>@<server>`). SFTP sees a different root on that server, so stream
-the files through ssh: `ssh … "cat > <path>" < file`. Check the live zip's Version line afterwards.
-
-When the WordPress.org listing serves the `wpzoom-ai-connect` slug, stop updating `update-info.json`: core then updates
-the self-hosted copies from WordPress.org.
 
 ## Not yet
 
