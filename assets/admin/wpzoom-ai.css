@@ -86,6 +86,7 @@
 .wzai-types__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--wzai-border-soft); }
 .wzai-types__row:last-child { border-bottom: 1px solid var(--wzai-border-soft); }
 .wzai-types__note { font-size: 13px; color: var(--wzai-text-3); }
+.wzai .wzai-types select { min-width: 190px; padding: 0 36px 0 12px; background-position: right 12px top 55%; }
 
 /* ---------- buttons (theme dashboard metrics) ---------- */
 .wzai .wzai-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 5px 17px; min-height: 32px; border-radius: var(--wzai-radius); border: 1px solid var(--wzai-dark); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.5; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s, border-color .15s; }

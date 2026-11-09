@@ -535,34 +535,6 @@ class WPZOOM_AI_Admin {
 							</div>
 						</div>
 
-						<?php if ( $post_types ) : ?>
-							<form class="wzai-card wzai-mt-24" id="wzai-post-types" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-								<?php wp_nonce_field( 'wpzoom_ai_post_types' ); ?>
-								<input type="hidden" name="action" value="wpzoom_ai_post_types">
-								<h3 class="wzai-card__title"><?php esc_html_e( 'Custom post types your AI can use', 'wpzoom-ai-connect' ); ?></h3>
-								<p class="wzai-card__about"><?php esc_html_e( 'Choose what your AI may do with each type. Posts and pages are always available. New types stay closed until you open them, because some hold private data such as form entries or orders.', 'wpzoom-ai-connect' ); ?></p>
-								<div class="wzai-types">
-									<?php foreach ( $post_types as $choice ) : ?>
-										<?php $field = 'wzai-type-' . sanitize_html_class( $choice['type'] ); ?>
-										<div class="wzai-types__row">
-											<label for="<?php echo esc_attr( $field ); ?>"><strong><?php echo esc_html( $choice['label'] ); ?></strong> <code><?php echo esc_html( $choice['type'] ); ?></code></label>
-											<?php if ( $choice['available'] ) : ?>
-												<select id="<?php echo esc_attr( $field ); ?>" name="post_types[<?php echo esc_attr( $choice['type'] ); ?>]">
-													<option value="none" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::NONE ); ?>><?php esc_html_e( 'No access', 'wpzoom-ai-connect' ); ?></option>
-													<option value="read" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::READ ); ?>><?php esc_html_e( 'Can read', 'wpzoom-ai-connect' ); ?></option>
-													<option value="edit" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::EDIT ); ?>><?php esc_html_e( 'Can read and edit', 'wpzoom-ai-connect' ); ?></option>
-												</select>
-											<?php else : ?>
-												<span class="wzai-types__note"><?php esc_html_e( 'Not available: this type is closed to the WordPress REST API', 'wpzoom-ai-connect' ); ?></span>
-											<?php endif; ?>
-										</div>
-									<?php endforeach; ?>
-								</div>
-								<div class="wzai-card__actions wzai-mt-16"><button type="submit" class="wzai-btn wzai-btn--primary"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></div>
-								<div class="wzai-card__foot"><?php esc_html_e( 'Published pages your visitors can see stay public, so your AI can still view those like any visitor.', 'wpzoom-ai-connect' ); ?></div>
-							</form>
-						<?php endif; ?>
-
 						<div class="wzai-card wzai-card--soft wzai-guide wzai-mt-24" id="wzai-guide">
 							<div data-guide="claude">
 								<h3 class="wzai-card__title"><?php echo wp_kses( self::logo( 'claude' ), self::allowed_html() ); ?><?php esc_html_e( 'Add WPZOOM to Claude', 'wpzoom-ai-connect' ); ?></h3>
@@ -644,6 +616,38 @@ class WPZOOM_AI_Admin {
 							?>
 						</div>
 					</section>
+
+					<?php if ( $post_types ) : ?>
+						<section class="wzai-section" id="wzai-post-types">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Custom post types your AI can use', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'Choose what your AI may do with each type. Posts and pages are always available. New types stay closed until you open them, because some hold private data such as form entries or orders.', 'wpzoom-ai-connect' ); ?></p>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'wpzoom_ai_post_types' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_post_types">
+							<div class="wzai-types">
+								<?php foreach ( $post_types as $choice ) : ?>
+									<?php $field = 'wzai-type-' . sanitize_html_class( $choice['type'] ); ?>
+									<div class="wzai-types__row">
+										<label for="<?php echo esc_attr( $field ); ?>"><strong><?php echo esc_html( $choice['label'] ); ?></strong> <code><?php echo esc_html( $choice['type'] ); ?></code></label>
+										<?php if ( $choice['available'] ) : ?>
+											<select id="<?php echo esc_attr( $field ); ?>" name="post_types[<?php echo esc_attr( $choice['type'] ); ?>]">
+												<option value="none" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::NONE ); ?>><?php esc_html_e( 'No access', 'wpzoom-ai-connect' ); ?></option>
+												<option value="read" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::READ ); ?>><?php esc_html_e( 'Can read', 'wpzoom-ai-connect' ); ?></option>
+												<option value="edit" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::EDIT ); ?>><?php esc_html_e( 'Can read and edit', 'wpzoom-ai-connect' ); ?></option>
+											</select>
+										<?php else : ?>
+											<span class="wzai-types__note"><?php esc_html_e( 'Not available: this type is closed to the WordPress REST API', 'wpzoom-ai-connect' ); ?></span>
+										<?php endif; ?>
+									</div>
+								<?php endforeach; ?>
+							</div>
+								<div class="wzai-card__actions wzai-mt-16"><button type="submit" class="wzai-btn wzai-btn--primary"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></div>
+								<div class="wzai-card__foot"><?php esc_html_e( 'Published pages your visitors can see stay public, so your AI can still view those like any visitor.', 'wpzoom-ai-connect' ); ?></div>
+							</form>
+						</section>
+					<?php endif; ?>
 
 					<?php if ( $warnings ) : ?>
 						<section class="wzai-section" id="wzai-checkups">
