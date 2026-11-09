@@ -12,9 +12,25 @@ Connect Claude or ChatGPT to WordPress and edit your site by chat: pages, theme 
 
 == Description ==
 
-WPZOOM AI Connect gives AI assistants a safe, precise way to work with a WPZOOM site. It registers **WordPress abilities** (the Abilities API in WordPress 6.9+) that any MCP client can discover: the WPZOOM connector, WPVibe, Easy MCP AI, the official MCP Adapter and the WordPress AI client.
+Talk to your WordPress site in plain language. WPZOOM AI Connect links your site to Claude, ChatGPT or any other MCP app, so you ask for changes instead of clicking through the admin: switch the color palette, change the header layout, rewrite the About page, add a team section, create a contact form, or run a checkup. Your assistant reads what the site has, proposes the change, and makes it after you confirm.
 
-Instead of guessing option names, the assistant sees your theme the way the Customizer does: every setting with its label, choices and current value. Instead of writing HTML, it inserts the design sections your theme ships. Everything runs under the permissions of the WordPress user it connects as.
+https://www.youtube.com/watch?v=agnOSWSS6yo
+
+**Try asking**
+
+* "Show me an overview of my site and what you can change."
+* "Switch my site to a darker color palette."
+* "Rewrite my About page so it sounds clearer. Show me the new text first."
+* "Create a Services page with a hero, three services and a pricing section, as a draft."
+* "Run a checkup of my site."
+
+**Made for site owners, built to be safe**
+
+New pages start as drafts, changes to settings and content are marked so your AI asks before making them, nothing is ever deleted, and changes made through the WPZOOM connector can be undone for 30 days. The connection is an application password you approve on your own site and can revoke any time, and the plugin limits what that connection may do even for administrators: it cannot install or remove plugins and themes, manage users, change WordPress settings or add code (see the FAQ).
+
+**How it works**
+
+The plugin registers **WordPress abilities** (the Abilities API in WordPress 6.9+) that any MCP client can discover: the WPZOOM connector, WPVibe, Easy MCP AI, the official MCP Adapter and the WordPress AI client. Instead of guessing option names, the assistant sees your theme the way the Customizer does: every setting with its label, choices and current value. Instead of writing HTML, it inserts the design sections your theme ships. Everything runs under the permissions of the WordPress user it connects as.
 
 **What runs where**
 
