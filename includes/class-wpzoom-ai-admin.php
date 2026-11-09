@@ -401,6 +401,8 @@ class WPZOOM_AI_Admin {
 		?>
 		<div class="wrap wzai" id="wzai">
 				<div class="wzai-main">
+					<?php // WordPress moves other plugins' notices here; without it they land after the h1 inside the hero. ?>
+					<hr class="wp-header-end">
 
 					<?php
 					if ( $just_done || ( $connected && isset( $_GET['welcome'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended

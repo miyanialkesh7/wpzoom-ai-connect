@@ -50,6 +50,7 @@
 /* ---------- page column ---------- */
 .wzai-main { max-width: 1180px; min-width: 0; }
 .wzai-main > * + * { margin-top: 25px; }
+.wzai-main > .wp-header-end + * { margin-top: 0; }
 
 /* ---------- brand (inside the hero) ---------- */
 .wzai-brand { display: flex; align-items: center; gap: 14px; }
