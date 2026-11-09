@@ -30,6 +30,7 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_init', array( __CLASS__, 'maybe_redirect' ) );
 		add_action( 'admin_post_wpzoom_ai_disconnect', array( __CLASS__, 'handle_disconnect' ) );
 		add_action( 'admin_post_wpzoom_ai_css_setting', array( __CLASS__, 'handle_css_setting' ) );
+		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( WPZOOM_AI_CONNECT_FILE ), array( __CLASS__, 'action_links' ) );
 	}
@@ -144,6 +145,18 @@ class WPZOOM_AI_Admin {
 		}
 		update_option( WPZOOM_AI_CSS::OPTION, empty( $_POST['allow_css'] ) ? '0' : '1', false );
 		wp_safe_redirect( self::url( array( 'wzai_css_saved' => 1 ) ) . '#wzai-start' );
+		exit;
+	}
+
+	/** Saves which custom post types the connection may read or change. */
+	public static function handle_post_types(): void {
+		check_admin_referer( 'wpzoom_ai_post_types' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to change this setting.', 'wpzoom-ai-connect' ) );
+		}
+		$posted = isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] ) ? map_deep( wp_unslash( $_POST['post_types'] ), 'sanitize_key' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by map_deep; save() also checks every type and value against its own lists.
+		WPZOOM_AI_Post_Types::save( $posted );
+		wp_safe_redirect( self::url( array( 'wzai_types_saved' => 1 ) ) . '#wzai-post-types' );
 		exit;
 	}
 
@@ -384,9 +397,12 @@ class WPZOOM_AI_Admin {
 		$starter_url = $s['starter'] ? admin_url( 'admin.php?page=inspiro-demo' ) : '';
 		$kinds       = array_keys( array_filter( $s['content'] ) );
 		$kind_label  = array( 'forms' => __( 'forms', 'wpzoom-ai-connect' ), 'portfolio' => __( 'portfolio items', 'wpzoom-ai-connect' ), 'recipes' => __( 'recipe cards', 'wpzoom-ai-connect' ) );
+		$post_types  = current_user_can( 'manage_options' ) ? WPZOOM_AI_Post_Types::choices() : array();
 		?>
 		<div class="wrap wzai" id="wzai">
 				<div class="wzai-main">
+					<?php // WordPress moves other plugins' notices here; without it they land after the h1 inside the hero. ?>
+					<hr class="wp-header-end">
 
 					<?php
 					if ( $just_done || ( $connected && isset( $_GET['welcome'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -398,6 +414,9 @@ class WPZOOM_AI_Admin {
 						self::notice( 'ok', WPZOOM_AI_CSS::allowed_for_connection()
 							? esc_html__( 'Saved. Your AI may add Additional CSS on this site.', 'wpzoom-ai-connect' )
 							: esc_html__( 'Saved. Your AI can no longer change Additional CSS on this site.', 'wpzoom-ai-connect' ) );
+					}
+					if ( isset( $_GET['wzai_types_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						self::notice( 'ok', esc_html__( 'Saved. Your AI now follows these choices for custom post types.', 'wpzoom-ai-connect' ) );
 					}
 					if ( ! $s['has_api'] ) {
 						self::notice( 'warn', esc_html__( 'This plugin needs WordPress 6.9 or newer. Update WordPress from Dashboard → Updates, then come back.', 'wpzoom-ai-connect' ) );
@@ -597,6 +616,38 @@ class WPZOOM_AI_Admin {
 							?>
 						</div>
 					</section>
+
+					<?php if ( $post_types ) : ?>
+						<section class="wzai-section" id="wzai-post-types">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Custom post types your AI can use', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'Choose what your AI may do with each type. Posts and pages are always available. New types stay closed until you open them, because some hold private data such as form entries or orders.', 'wpzoom-ai-connect' ); ?></p>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'wpzoom_ai_post_types' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_post_types">
+							<div class="wzai-types">
+								<?php foreach ( $post_types as $choice ) : ?>
+									<?php $field = 'wzai-type-' . sanitize_html_class( $choice['type'] ); ?>
+									<div class="wzai-types__row">
+										<label for="<?php echo esc_attr( $field ); ?>"><strong><?php echo esc_html( $choice['label'] ); ?></strong> <code><?php echo esc_html( $choice['type'] ); ?></code></label>
+										<?php if ( $choice['available'] ) : ?>
+											<select id="<?php echo esc_attr( $field ); ?>" name="post_types[<?php echo esc_attr( $choice['type'] ); ?>]">
+												<option value="none" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::NONE ); ?>><?php esc_html_e( 'No access', 'wpzoom-ai-connect' ); ?></option>
+												<option value="read" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::READ ); ?>><?php esc_html_e( 'Can read', 'wpzoom-ai-connect' ); ?></option>
+												<option value="edit" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::EDIT ); ?>><?php esc_html_e( 'Can read and edit', 'wpzoom-ai-connect' ); ?></option>
+											</select>
+										<?php else : ?>
+											<span class="wzai-types__note"><?php esc_html_e( 'Not available: this type is closed to the WordPress REST API', 'wpzoom-ai-connect' ); ?></span>
+										<?php endif; ?>
+									</div>
+								<?php endforeach; ?>
+							</div>
+								<div class="wzai-card__actions wzai-mt-16"><button type="submit" class="wzai-btn wzai-btn--primary"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></div>
+								<div class="wzai-card__foot"><?php esc_html_e( 'Published pages your visitors can see stay public, so your AI can still view those like any visitor.', 'wpzoom-ai-connect' ); ?></div>
+							</form>
+						</section>
+					<?php endif; ?>
 
 					<?php if ( $warnings ) : ?>
 						<section class="wzai-section" id="wzai-checkups">
