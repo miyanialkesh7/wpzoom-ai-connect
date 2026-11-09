@@ -48,7 +48,7 @@
 .wzai code { font-family: var(--wzai-mono); font-size: 12.5px; background: var(--wzai-surface-soft); border-radius: var(--wzai-radius); padding: 2px 6px; color: var(--wzai-text); }
 
 /* ---------- page column ---------- */
-.wzai-main { max-width: 1180px; min-width: 0; }
+.wzai-main { max-width: 1180px; min-width: 0; margin-inline: auto; }
 .wzai-main > * + * { margin-top: 25px; }
 .wzai-main > .wp-header-end + * { margin-top: 0; }
 
