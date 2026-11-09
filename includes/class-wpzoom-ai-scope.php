@@ -12,7 +12,9 @@
  *   - edit theme or plugin files, or save unfiltered HTML and uploads (content goes through the same filters as
  *     an editor's). Additional CSS is the one exception: allowed unless the site owner switches it off on the
  *     AI Connect screen, and still subject to WordPress's own edit_css rules;
- *   - reach REST routes outside WordPress core (wp/v2), the Abilities API and oEmbed, or use XML-RPC.
+ *   - reach REST routes outside WordPress core (wp/v2), the Abilities API and oEmbed, or use XML-RPC;
+ *   - read or change a custom post type beyond what the site owner chose on the AI Connect screen
+ *     (WPZOOM_AI_Post_Types: closed unless they open it, except WPZOOM's own types).
  * The user's own sessions and their other application passwords are not affected.
  * Site owners can adjust the route rule with the `wpzoom_ai_connect_allowed_route` filter.
  *
@@ -141,6 +143,9 @@ class WPZOOM_AI_Scope {
 		if ( ! $denied && ! self::is_read_request() ) {
 			$denied = in_array( $cap, self::READ_ONLY_CAPS, true ) || array_intersect( $caps, self::READ_ONLY_CAPS );
 		}
+		if ( ! $denied ) {
+			$denied = WPZOOM_AI_Post_Types::denies_cap( $cap, (array) $args, self::is_read_request() );
+		}
 		if ( $denied && ! in_array( 'do_not_allow', $caps, true ) ) {
 			$caps[] = 'do_not_allow';
 		}
@@ -150,12 +155,14 @@ class WPZOOM_AI_Scope {
 	/**
 	 * Whether the connection may call a REST route: WordPress core's own API (wp/v2), the Abilities API, oEmbed and
 	 * the index. Inside wp/v2, plugins, themes, users and settings are read-only, and application passwords and the
-	 * block directory are off limits. Everything else (other plugins' namespaces, batch, site health, the block
-	 * editor's helpers) is not reachable through the connection.
+	 * block directory are off limits. A custom post type's routes follow the owner's choice for that type, under its
+	 * own namespace too. Everything else (other plugins' namespaces, batch, site health, the block editor's helpers)
+	 * is not reachable through the connection.
 	 */
 	public static function route_allowed( string $route, string $method ): bool {
 		$route = '/' . ltrim( $route, '/' );
 		$read  = in_array( strtoupper( $method ), array( 'GET', 'HEAD', 'OPTIONS' ), true );
+		$mode  = WPZOOM_AI_Post_Types::mode_for_route( $route );
 		if ( in_array( $route, array( '/', '/wp/v2', '/wp-abilities/v1', '/oembed/1.0' ), true ) ) {
 			$allowed = true;
 		} elseif ( 0 === strpos( $route, '/wp-abilities/v1/' ) ) {
@@ -170,10 +177,10 @@ class WPZOOM_AI_Scope {
 			} elseif ( in_array( $head, array( 'plugins', 'themes', 'users', 'settings' ), true ) ) {
 				$allowed = $read;
 			} else {
-				$allowed = true;
+				$allowed = null === $mode || WPZOOM_AI_Post_Types::mode_allows( $mode, $read );
 			}
 		} else {
-			$allowed = false;
+			$allowed = null !== $mode && WPZOOM_AI_Post_Types::mode_allows( $mode, $read );
 		}
 		/**
 		 * Filters whether the WPZOOM AI Connect connection may call a REST route.
@@ -192,6 +199,18 @@ class WPZOOM_AI_Scope {
 		}
 		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
 			return $result;
+		}
+		if ( null !== WPZOOM_AI_Post_Types::mode_for_route( '/' . ltrim( $request->get_route(), '/' ) ) ) {
+			return new WP_Error(
+				'wpzoom_ai_connect_post_type_closed',
+				sprintf(
+					/* translators: 1: HTTP method, 2: REST route */
+					__( 'The site owner has not given the WPZOOM AI Connect connection this access to this post type (%1$s %2$s). They can change it on the AI Connect screen in WordPress.', 'wpzoom-ai-connect' ),
+					$request->get_method(),
+					$request->get_route()
+				),
+				array( 'status' => 403 )
+			);
 		}
 		return new WP_Error(
 			'wpzoom_ai_connect_out_of_scope',

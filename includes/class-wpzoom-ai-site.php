@@ -132,6 +132,9 @@ class WPZOOM_AI_Site {
 			if ( 'attachment' === $type->name ) {
 				continue;
 			}
+			if ( WPZOOM_AI_Scope::is_connector_request() && WPZOOM_AI_Post_Types::NONE === WPZOOM_AI_Post_Types::mode( $type->name ) ) {
+				continue; // The site owner keeps this type away from the connection.
+			}
 			$count = wp_count_posts( $type->name );
 			$counts[ $type->name ] = array(
 				'label'     => $type->labels->name,

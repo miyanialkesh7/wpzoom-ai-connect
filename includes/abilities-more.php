@@ -266,6 +266,9 @@ function wpzoom_ai_connect_register_more_abilities() {
 		},
 		'permission_callback' => static function () {
 			// Forms are published right away (an unpublished form cannot be embedded).
+			if ( ! WPZOOM_AI_Post_Types::may_write( 'wpzf-form' ) ) {
+				return false;
+			}
 			$type = get_post_type_object( 'wpzf-form' );
 			return $type ? current_user_can( $type->cap->create_posts ) && current_user_can( $type->cap->publish_posts ) : current_user_can( 'publish_posts' );
 		},

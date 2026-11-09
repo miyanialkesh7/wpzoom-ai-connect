@@ -76,6 +76,21 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'meta'                => $meta( false, true, true ),
 	) );
 
+	/* ----- custom post types ----- */
+
+	wp_register_ability( 'wpzoom/list-post-types', array(
+		'label'               => 'List the custom post types open to the AI',
+		'description'         => 'The custom post types the site owner opened on the AI Connect screen, each with its access (read or edit), REST route, supported fields and taxonomies. Types not listed are closed.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input( array() ),
+		'output_schema'       => $object,
+		'execute_callback'    => static function () {
+			return array( 'post_types' => WPZOOM_AI_Post_Types::list_open() );
+		},
+		'permission_callback' => $can( 'read' ),
+		'meta'                => $meta( true, true ),
+	) );
+
 	/* ----- WPZOOM → Theme Options ----- */
 
 	// A WPZOOM theme with the framework's abilities module registers these itself.

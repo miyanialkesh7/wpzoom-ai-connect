@@ -96,9 +96,12 @@ class WPZOOM_AI_Content {
 	/**
 	 * Whether the current user may create posts of this type, by the type's own capabilities (a custom post type
 	 * can map them to anything). A type that is not registered falls back to edit_posts, so the ability itself can
-	 * explain which plugin is missing.
+	 * explain which plugin is missing. The connection also needs the site owner's choice for the type to allow it.
 	 */
 	public static function can_create( string $post_type ): bool {
+		if ( ! WPZOOM_AI_Post_Types::may_write( $post_type ) ) {
+			return false;
+		}
 		$type = get_post_type_object( $post_type );
 		return $type ? current_user_can( $type->cap->create_posts ) : current_user_can( 'edit_posts' );
 	}
