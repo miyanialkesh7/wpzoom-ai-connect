@@ -1,7 +1,8 @@
 <?php
 /**
  * Registers the third wave of wpzoom/* abilities, picked from what WPZOOM support answers most:
- * Additional CSS, the older Theme Options panel, available updates, and editing existing Recipe Card recipes.
+ * Additional CSS, the older Theme Options panel, available updates, editing existing Recipe Card recipes, and the
+ * Yoast SEO or Rank Math fields of a post.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -237,6 +238,56 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'permission_callback' => static function ( $in = null ) {
 			return is_array( $in ) && ! empty( $in['post_id'] ) ? current_user_can( 'edit_post', (int) $in['post_id'] ) : current_user_can( 'edit_posts' );
 		},
+		'meta'                => $meta( false, true, true ),
+	) );
+
+	/* ----- SEO fields (Yoast SEO or Rank Math) ----- */
+
+	// The post's own capability: an editor may change a page's SEO fields, a contributor someone else's may not. For
+	// an id with no post, edit_posts lets the ability answer "no post with this id" instead of a permission error.
+	$can_edit_post = static function ( $in = null ) {
+		$post_id = is_array( $in ) && ! empty( $in['post_id'] ) ? (int) $in['post_id'] : 0;
+		return $post_id && get_post( $post_id ) ? current_user_can( 'edit_post', $post_id ) : current_user_can( 'edit_posts' );
+	};
+
+	wp_register_ability( 'wpzoom/get-seo', array(
+		'label'               => 'Read the SEO title, description, focus keyword and noindex',
+		'description'         => 'Reads the Yoast SEO or Rank Math fields of a post or page: SEO title, meta description, focus keyword and noindex, as stored (an empty string means the plugin\'s template applies), plus rendered_title and rendered_description, the text a search result shows with the template variables filled in, when the plugin can resolve them. Flags a title over 60 characters or a description over 160 (title_too_long, description_too_long). With neither plugin active it returns plugin "none" and the post\'s own title and excerpt, roughly what search engines use. Changes nothing. Canonical URLs, social previews and schema are not covered.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array( 'post_id' => $int( 'The post or page, e.g. 2' ) ),
+			array( 'post_id' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_SEO::get( is_array( $in ) ? ( $in['post_id'] ?? 0 ) : 0 );
+		},
+		'permission_callback' => $can_edit_post,
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( 'wpzoom/update-seo', array(
+		'label'               => 'Edit the SEO title, description, focus keyword or noindex',
+		'description'         => 'Sets the Yoast SEO or Rank Math fields of a post or page: SEO title, meta description, focus keyword and noindex. Pass only what changes: fields not passed are left alone, and an empty string clears a field back to the plugin\'s template. Template variables such as %%title%% (Yoast) or %title% (Rank Math) are kept. A title over 60 characters or a description over 160 is saved and flagged (title_too_long, description_too_long), so shorten it if that happens. noindex: true hides the page from search engines, a big change for a public page; null puts back the site default. Returns the fields after the change and their previous values. Fails when neither plugin is active. Canonical URLs, social previews and schema are not covered. Overwrites the current values, so confirm with the user first.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'post_id'       => $int( 'The post or page, e.g. 2' ),
+				'title'         => $str( 'SEO title, up to about 60 characters, e.g. "Wedding Photographer in Lisbon | Studio Name"' ),
+				'description'   => $str( 'Meta description, up to about 160 characters, e.g. "Natural wedding photography in Lisbon and Sintra. See recent weddings and check your date."' ),
+				'focus_keyword' => $str( 'Main keyphrase, e.g. "wedding photographer lisbon"' ),
+				'noindex'       => array(
+					'type'        => array( 'boolean', 'null' ),
+					'description' => 'true hides the page from search engines (a big change for a public page), false lets them show it, null goes back to the site default',
+				),
+			),
+			array( 'post_id' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_SEO::update( (array) $in );
+		},
+		'permission_callback' => $can_edit_post,
 		'meta'                => $meta( false, true, true ),
 	) );
 
