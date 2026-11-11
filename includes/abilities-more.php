@@ -84,7 +84,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/ai-status', array(
 		'label'               => 'WPZOOM AI status',
-		'description'         => 'Whether this site can use WPZOOM AI generation (page building): connected or not, licensed, remaining free generations, and how to connect.',
+		'description'         => 'Whether this site is connected to WPZOOM AI (ai.wpzoom.com): connected or not, the email, licensed (Inspiro Premium), and how to connect. The connection unlocks the section catalog on every theme; with Inspiro Starter Sites it also shows the remaining free AI page generations.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array() ),
 		'output_schema'       => $object,
@@ -97,7 +97,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/connect-ai', array(
 		'label'               => 'Connect WPZOOM AI (step 1)',
-		'description'         => 'Registers this site for free WPZOOM AI generations with the user\'s email. Ask the user for their email and for consent to receive a verification code, then call this; a 6-digit code is emailed. Follow with wpzoom/verify-ai-code. Not needed on Inspiro Premium sites with an active license.',
+		'description'         => 'Registers this site with WPZOOM AI (ai.wpzoom.com) with the user\'s email: it unlocks the section catalog (wpzoom/list-sections, wpzoom/insert-sections) and, with Inspiro Starter Sites, free AI page generations. Ask the user for their email and for consent to receive a verification code, then call this; a 6-digit code is emailed. Follow with wpzoom/verify-ai-code. Not needed on Inspiro Premium sites with an active license.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array(
 			'email'   => $str( 'The user\'s email address.', array( 'format' => 'email' ) ),
@@ -128,7 +128,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/list-sections', array(
 		'label'               => 'List design sections (catalog)',
-		'description'         => 'The on-design section catalog for building pages: hero, about, services, features, pricing, testimonials, team, FAQ, stats, gallery, contact, call to action and more, each with an id, role, tone (light/dark), description and whether it is available on this site. Use the ids with wpzoom/insert-sections (instant, example copy) or wpzoom/plan-page and wpzoom/build-page (AI-written copy). Needs Inspiro Starter Sites.',
+		'description'         => 'The WPZOOM section catalog for building pages on any theme: 100+ ready-made block sections (hero, about, services, features, pricing, testimonials, team, FAQ, stats, gallery, contact, call to action and more), each with an id, role, tone (light/dark/image), description, photo count, what it needs (a plugin or published posts) and whether it is available on this site. Use the ids with wpzoom/insert-sections (instant, example copy) or, with Inspiro Starter Sites, wpzoom/plan-page and wpzoom/build-page (AI-written copy). Premium sections need an Inspiro Premium license (locked: true otherwise). The catalog comes from ai.wpzoom.com; the first use may answer next_step: connect the site\'s email with wpzoom/connect-ai and wpzoom/verify-ai-code (free, no AI quota involved).',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array(
 			'search'              => $str( 'Filter by words in the id, role or description.' ),
@@ -145,7 +145,7 @@ function wpzoom_ai_connect_register_more_abilities() {
 
 	wp_register_ability( 'wpzoom/insert-sections', array(
 		'label'               => 'Insert design sections',
-		'description'         => 'Adds one or more catalog sections to a page (or a new draft page) instantly, with the demo\'s example copy and stock photos, optionally with your own headline per section. No AI, no quota. Edit the text afterwards or use wpzoom/build-page for AI-written copy.',
+		'description'         => 'Adds one or more catalog sections to a page (or a new draft page) instantly, with the demo\'s example copy, optionally with your own headline per section. Works on any theme: the sections take the site\'s colors and, on block themes, its buttons. Photos come from the site\'s own Media Library when it has some; otherwise a neutral placeholder image is used and the section is listed in placeholders, so tell the user to replace those. No AI, no quota. Premium sections (Inspiro Premium license) and sections whose needs the site lacks are refused by name in skipped_reasons. Edit the text afterwards with the page tools, or use wpzoom/build-page (Inspiro Starter Sites) for AI-written copy.',
 		'category'            => 'wpzoom',
 		'input_schema'        => $input( array_merge( array(
 			'sections' => array(

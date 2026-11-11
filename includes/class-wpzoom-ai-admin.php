@@ -583,7 +583,7 @@ class WPZOOM_AI_Admin {
 							self::card( 'layout', __( 'Pages and sections', 'wpzoom-ai-connect' ),
 								$s['patterns']
 									? sprintf( /* translators: %d: count */ _n( '%d ready-made section it can drop into any page: hero, services, pricing, team, FAQ, contact.', '%d ready-made sections it can drop into any page: hero, services, pricing, team, FAQ, contact.', $s['patterns'], 'wpzoom-ai-connect' ), $s['patterns'] )
-									: __( 'It can create and edit pages. Ready-made design sections come with WPZOOM themes.', 'wpzoom-ai-connect' ),
+									: __( 'It can create and edit pages, and drop 100+ ready-made design sections from the WPZOOM catalog into any page: hero, services, pricing, team, FAQ, contact.', 'wpzoom-ai-connect' ),
 								array( array( __( 'View pages', 'wpzoom-ai-connect' ), admin_url( 'edit.php?post_type=page' ) ) ) );
 							if ( $s['premium_demos'] ) {
 								self::card( 'wand', __( 'Demo importer', 'wpzoom-ai-connect' ),

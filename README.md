@@ -20,10 +20,10 @@ Version 0.2.0 (2026-10-29): 20 abilities. Verified on WordPress 7.1 with Inspiro
 | `wpzoom/list-demos` | Starter sites with id, builder, categories, preview, required plugins; which is imported | Inspiro Starter Sites | `import` |
 | `wpzoom/import-demo` | Background import of a starter site (plugins, content, media, widgets, settings, homepage). Requires `confirm: true` | Inspiro Starter Sites | `import` |
 | `wpzoom/job-status` | Progress and result of a background job | | `edit_pages` |
-| `wpzoom/ai-status` | Whether the site can use WPZOOM AI, remaining generations, how to connect | Inspiro Starter Sites | `edit_pages` |
-| `wpzoom/connect-ai`, `wpzoom/verify-ai-code` | Email registration for free AI generations (code by email) | Inspiro Starter Sites | `manage_options` |
-| `wpzoom/list-sections` | The on-design section catalog (100+ sections, 14 roles) from ai.wpzoom.com | Inspiro Starter Sites, AI connected | `edit_pages` |
-| `wpzoom/insert-sections` | Add catalog sections with example copy and stock photos to a page, instantly | Inspiro Starter Sites | `edit_post` / `edit_pages` |
+| `wpzoom/ai-status` | Whether the site is connected to WPZOOM AI, licensed, how to connect; remaining generations with Starter Sites | | `manage_options` |
+| `wpzoom/connect-ai`, `wpzoom/verify-ai-code` | Email registration with ai.wpzoom.com (code by email), shared with Inspiro Starter Sites | | `manage_options` |
+| `wpzoom/list-sections` | The WPZOOM section catalog (159 sections, 20 roles; 102 free, 57 with an Inspiro Premium license) from ai.wpzoom.com, with what each needs and whether it is available here | AI connected (or Inspiro Premium) | `edit_pages` |
+| `wpzoom/insert-sections` | Add catalog sections with example copy to a page or a new draft, instantly, on any theme: site colors, the theme's buttons on block themes, the site's own photos or a neutral placeholder | AI connected (or Inspiro Premium) | `edit_post` / `edit_pages` |
 | `wpzoom/plan-page` | AI plans a page from a description: sections, headlines, briefs. Free | Inspiro Starter Sites, AI connected | `edit_pages` |
 | `wpzoom/build-page` | AI writes every section, Pexels photos, draft page created. Background job, one generation | Inspiro Starter Sites, AI connected | `edit_pages` |
 | `wpzoom/create-portfolio-item` | Portfolio project with categories, featured image from URL, video | WPZOOM Portfolio | `edit_posts` |
@@ -37,6 +37,25 @@ control with a setting the user may edit is listed (Inspiro Lite: 81 settings in
 themes register their controls only on the Customizer screen, so their `wpzoom_customizer_data` definition is merged
 in as a second source (Inspiro Premium: 302 settings). Checkboxes take booleans and are stored the way each theme
 expects; choices accept the value or its label; unknown ids come back with suggestions and nothing is written.
+
+**The section catalog** (`includes/class-wpzoom-ai-catalog.php`, `class-wpzoom-ai-section-renderer.php`,
+`class-wpzoom-ai-sections.php`): the 159 sections live on ai.wpzoom.com (`wpzoom-api-key-provider`, route
+`services/v1/ai-catalog`) as block markup with sentinels for copy, photos and colors. The plugin fetches the metadata
+of every section the site may use (transient `wpzoom_ai_catalog_meta`, 12 h; 1 h on a licensed site that got the
+free catalog; `wpzoom_ai_catalog_down` for ten minutes after a failure) and the full markup only of the sections
+being inserted (option `wpzoom_ai_catalog_sections`, by catalog version). The proxy wants either a verified Inspiro
+Premium license or the site's email registration (option `inspiro_starter_sites_ai_site_key`, shared with Inspiro
+Starter Sites); without one it answers `registration_required`, which `wpzoom/list-sections` turns into
+`next_step: wpzoom/connect-ai`. Rendering: the demo's example copy, photos from the site's newest Media Library images
+by orientation, else one GD-drawn neutral placeholder per orientation (option `wpzoom_ai_catalog_placeholders`,
+reported in `placeholders`), demo icons sideloaded once (option `wpzoom_ai_catalog_assets`); the palette from the
+theme.json palette (`primary`, `accent`, `brand` or `contrast`), else the theme's button background, else teal; the
+theme's own buttons kept on block themes that style `elements.button`. Pages get the meta `_wpzoom_ai_catalog_page`
+and a `<style>` on the front end and in the editor with the palette, the button style and the Inspiro preset
+colors, spacing and font sizes the active theme lacks. With Inspiro Starter Sites active, the same abilities go
+through its `AiPageBuilder` (its cache, its page meta `_inspiro_starter_sites_ai_page`, its stylesheet), so a site
+never has two of either. `WPZOOM_AI_CONNECT_AI_TOKEN` and `WPZOOM_AI_CONNECT_AI_ENDPOINT` in `wp-config.php`
+override the proxy token and base URL.
 
 **Background jobs** (`includes/class-wpzoom-ai-jobs.php`): demo imports and AI page builds are queued in an option
 and run by WP-Cron, spawned at once; `wpzoom/job-status` reports phase, percent, messages and the result. A job
@@ -76,7 +95,10 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/abilities.php`, `includes/abilities-more.php`: ability registration and schemas.
 - `includes/class-wpzoom-ai-theme-settings.php`: Customizer-backed settings catalog, reads and writes.
 - `includes/class-wpzoom-ai-patterns.php`: theme patterns.
-- `includes/class-wpzoom-ai-starter-sites.php`: demos, AI account, section catalog, plan and build, job handlers.
+- `includes/class-wpzoom-ai-starter-sites.php`: demos, AI account, the section catalog abilities (through Starter Sites' `AiPageBuilder` when it is active, the plugin's own classes otherwise), plan and build, job handlers.
+- `includes/class-wpzoom-ai-catalog.php`: catalog client for ai.wpzoom.com (metadata and section caches, email connection, license, palette and stylesheet helpers). Ported from Inspiro Starter Sites 1.5.1 `components/importer/inc/Ai/Catalog/Catalog.php` and the identity parts of `Ai/AiProxyClient.php`; keep the two in step when the catalog route changes.
+- `includes/class-wpzoom-ai-section-renderer.php`: renders one catalog section (sentinels, pruning, buttons, photo ids). Ported from Inspiro Starter Sites 1.5.1 `components/importer/inc/Ai/Catalog/SectionRenderer.php` plus a `rebuild_buttons` switch; keep the two in step.
+- `includes/class-wpzoom-ai-sections.php`: the glue for any theme: section index and needs, example copy, photos (site media, placeholders, demo assets), palette from theme.json, the stylesheet with the Inspiro presets, page marking. Ported from the catalog parts of Starter Sites' `Ai/AiPageBuilder.php`.
 - `includes/class-wpzoom-ai-content.php`: portfolio items, forms, recipes.
 - `includes/class-wpzoom-ai-diagnostics.php`: license status and diagnose.
 - `includes/class-wpzoom-ai-jobs.php`: background jobs.
