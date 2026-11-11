@@ -2,7 +2,8 @@
 /**
  * Registers the third wave of wpzoom/* abilities, picked from what WPZOOM support answers most:
  * Additional CSS, the older Theme Options panel, available updates, editing existing Recipe Card recipes, the
- * Yoast SEO or Rank Math fields of a post, and the site title and tagline.
+ * Yoast SEO or Rank Math fields of a post, the site title and tagline, and a check of a page for common
+ * accessibility problems.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -289,6 +290,29 @@ function wpzoom_ai_connect_register_site_abilities() {
 		},
 		'permission_callback' => $can_edit_post,
 		'meta'                => $meta( false, true, true ),
+	) );
+
+	/* ----- accessibility check ----- */
+
+	wp_register_ability( 'wpzoom/check-accessibility', array(
+		'label'               => 'Check a page for common accessibility problems',
+		'description'         => 'Reads a published page the way a visitor\'s browser gets it, header, menus and footer included, and finds common accessibility problems with the fix for each. Checks: image_alt (images with no alt attribute), link_text (links and buttons with no text, or only "click here", "read more", "here" or "link"), heading_order (no h1 or more than one, or a skipped level such as h2 then h4), form_labels (fields without a label), page_language (no valid language on the page), iframe_title (embeds without a title) and color_contrast (the theme\'s own text and background color settings under 4.5:1, or 3:1 for headings). Each finding gives where it is (a short CSS path and the opening tag), the tool that fixes it in edit_with (content: update_content; elementor: wpzoom_update_elementor_page; menu: update_menu_item; template: update_template; theme_settings: wpzoom_update_theme_settings; global_styles: update_global_styles; media: the Media Library; report: no tool here, tell the user where it is changed) and how. passed and skipped say what else was looked at. Changes nothing: explain each fix and confirm it with the user before making it. Only published, public pages can be checked; for the homepage pass the front page\'s id. An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet. Say so when you report the results, and describe what was found rather than giving the page a verdict.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'post_id' => $int( 'The page to check, e.g. 2' ),
+				'checks'  => $strs( 'Which checks to run; all when left out: image_alt, link_text, heading_order, form_labels, page_language, iframe_title, color_contrast' ),
+			),
+			array( 'post_id' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			$in = is_array( $in ) ? $in : array();
+			return WPZOOM_AI_Accessibility::check( $in['post_id'] ?? 0, array_map( 'strval', (array) ( $in['checks'] ?? array() ) ) );
+		},
+		// Reading a public page needs no permission, but the findings point at the post's content.
+		'permission_callback' => $can_edit_post,
+		'meta'                => $meta( true, true ),
 	) );
 
 	/* ----- site title and tagline ----- */

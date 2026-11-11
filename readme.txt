@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page.
+* Check a page for common accessibility problems (missing alt text, empty links, skipped headings, unlabelled fields, missing page language, untitled embeds, low contrast in the theme's colors) and fix them with the tools above.
 * Change the site title and tagline. The other Settings stay read-only for the connection.
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
 * List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). Updates are installed by you, in Dashboard → Updates.
@@ -102,6 +103,9 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.12.0 =
+* New: check a published page for common accessibility problems: missing alt text, empty or unclear links, skipped headings, unlabelled fields, missing page language, untitled embeds, and low contrast in the theme's own color settings. Each finding says where it is, how to fix it and which tool makes the change; the check itself changes nothing. An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet.
 
 = 0.11.0 =
 * New: change the site title and tagline through the connection (the AI asks for it often). The other Settings screens stay read-only for the connection, as before.

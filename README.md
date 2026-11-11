@@ -84,11 +84,12 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-scope.php`: the connection's permission ceiling, route rule and XML-RPC refusal.
 - `includes/class-wpzoom-ai-theme-options.php`: the WPZOOM → Theme Options panel through the framework's `option` class.
 - `includes/class-wpzoom-ai-recipes.php`: find, read and edit Recipe Card Blocks recipes in post content.
+- `includes/class-wpzoom-ai-accessibility.php`: `wpzoom/check-accessibility`. Fetches a published page over HTTP (cache-busting `wpzoom-ai-check=1`; falls back to the rendered content with `partial: true`), parses it with DOMDocument and runs seven checks. `analyze()` takes HTML, so `tests/accessibility-fixture.html` exercises the checks. Contrast pairs come from the WPZOOM framework's color settings (`WPZOOM_AI_Theme_Settings::colors()`) or block-theme global styles.
 - `includes/class-wpzoom-ai-seo.php`: the SEO title, meta description, focus keyword and noindex of a post, in Yoast SEO's post meta (through `WPSEO_Meta` when present) or Rank Math's; Yoast wins when both are active.
 - `includes/class-wpzoom-ai-updates.php`: available updates, read only and filtered by `update_themes` / `update_plugins`. Nothing is installed or updated (WordPress.org guideline on remote administration).
 - `includes/class-wpzoom-ai-css.php`: Additional CSS in labelled blocks (Customizer `custom_css` post, or the block theme's global styles), validated like the Customizer; option `wpzoom_ai_connect_allow_css` (default on) lets the owner stop the connection writing it.
 - `includes/class-wpzoom-ai-post-types.php`: the owner's choice per custom post type (option `wpzoom_ai_connect_post_types`: none, read or edit; closed by default except WPZOOM's own types), enforced for the connection through its REST routes and per-post capabilities.
-- `includes/abilities-site.php`: registers the Additional CSS, Theme Options, recipe, available-updates, cache, Elementor, custom post type list, SEO and site title/tagline abilities.
+- `includes/abilities-site.php`: registers the Additional CSS, Theme Options, recipe, available-updates, cache, Elementor, custom post type list, SEO, site title/tagline and accessibility check abilities.
 - `readme.txt`: wordpress.org readme.
 
 ## Releases

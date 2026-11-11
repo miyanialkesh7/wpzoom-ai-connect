@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Accessibility check fixture</title>
+<!-- Every defect once, next to a correct example of each. Expected counts: image_alt 1, link_text 2,
+     heading_order 2, form_labels 1, page_language 1 (no lang below), iframe_title 1. -->
+<script>var notCounted = '<img src="inside-a-script.jpg">';</script>
+<style>.notcounted { background: url("x.png"); }</style>
+</head>
+<body>
+<header class="site-header">
+	<a class="custom-logo-link" href="/"><img src="/wp-content/uploads/logo.png" alt="Studio Name"></a>
+	<nav><ul class="menu"><li class="menu-item"><a href="/about/">About</a></li></ul></nav>
+</header>
+<main id="main">
+	<article>
+		<div class="entry-content">
+			<h1>Fixture page</h1>
+			<h2>Our team</h2>
+
+			<!-- image_alt: one without alt (counted), one decorative alt="" and one with alt text (both pass), a tracking pixel (skipped) -->
+			<figure class="wp-block-image"><img src="/wp-content/uploads/team-2024-300x200.jpg" class="wp-image-512"></figure>
+			<figure class="wp-block-image"><img src="/wp-content/uploads/divider.png" alt=""></figure>
+			<figure class="wp-block-image"><img src="/wp-content/uploads/office.jpg" alt="Our office in Lisbon"></figure>
+			<img src="/pixel.gif" width="1" height="1">
+
+			<!-- heading_order: h4 right after h2 (counted) -->
+			<h4>A skipped level</h4>
+
+			<!-- link_text: an icon-only link and a "click here" link (counted); text and aria-label links pass -->
+			<p><a href="/contact/"><svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg></a></p>
+			<p>For our services <a href="/services/">click here</a>.</p>
+			<p><a href="/portfolio/">See our portfolio</a></p>
+			<p><a href="/story/" aria-label="Read our story"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg></a></p>
+
+			<!-- form_labels: one text field with no label (counted); label[for], aria-label, hidden and submit pass -->
+			<form action="/contact/" method="post">
+				<input type="text" name="unlabelled">
+				<label for="email">Email</label> <input type="email" id="email" name="email">
+				<input type="tel" name="phone" aria-label="Phone">
+				<input type="hidden" name="token" value="x">
+				<input type="submit" value="Send">
+			</form>
+
+			<!-- iframe_title: one without a title (counted), one with -->
+			<iframe src="https://www.youtube.com/embed/abc123def45" width="560" height="315"></iframe>
+			<iframe src="https://player.vimeo.com/video/123456789" width="560" height="315" title="Studio tour video"></iframe>
+
+			<!-- heading_order: a second h1 (counted) -->
+			<h1>A second h1</h1>
+		</div>
+	</article>
+</main>
+<footer class="site-footer"><p>© Studio Name</p></footer>
+</body>
+</html>
