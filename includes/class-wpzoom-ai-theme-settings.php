@@ -308,6 +308,10 @@ class WPZOOM_AI_Theme_Settings {
 			foreach ( get_pages( array( 'number' => 200 ) ) as $page ) {
 				$choices[] = array( 'value' => (string) $page->ID, 'label' => $page->post_title );
 			}
+		} elseif ( ! empty( $control->choices ) && is_array( $control->choices ) && self::range_choices( $control->choices ) ) {
+			// A range slider whose "choices" are per-device ranges, not values: GeneratePress passes
+			// array( 'desktop' => array( 'min', 'max', 'step', 'unit' ) ) for its logo width and sizes.
+			$kind = 'number';
 		} elseif ( ! empty( $control->choices ) && is_array( $control->choices ) ) {
 			$kind    = 'choice';
 			$choices = self::choices( $control->choices );
@@ -342,7 +346,8 @@ class WPZOOM_AI_Theme_Settings {
 
 	private static function describe_control( WP_Customize_Control $control, WP_Customize_Setting $setting, ?array $framework, WP_Customize_Manager $manager ): ?array {
 		list( $kind, $choices ) = self::kind_from_control( $control, $framework );
-		$font = empty( $choices ) && self::is_font_family( $setting->id, $framework['setting']['sanitize_callback'] ?? $setting->sanitize_callback );
+		$range = 'number' === $kind && ! empty( $control->choices ) && is_array( $control->choices ) && self::range_choices( $control->choices ) ? self::range_for( $control, $setting->id ) : array();
+		$font  = empty( $choices ) && self::is_font_family( $setting->id, $framework['setting']['sanitize_callback'] ?? $setting->sanitize_callback );
 		if ( $font ) {
 			$kind    = 'choice';
 			$choices = self::font_choices();
@@ -388,10 +393,15 @@ class WPZOOM_AI_Theme_Settings {
 		}
 		$attrs = is_array( $control->input_attrs ) ? $control->input_attrs : array();
 		if ( 'number' === $kind ) {
+			$limits = $range + $attrs;
 			foreach ( array( 'min', 'max', 'step' ) as $key ) {
-				if ( isset( $attrs[ $key ] ) && is_numeric( $attrs[ $key ] ) ) {
-					$described[ $key ] = $attrs[ $key ] + 0;
+				if ( isset( $limits[ $key ] ) && is_numeric( $limits[ $key ] ) ) {
+					$described[ $key ] = $limits[ $key ] + 0;
 				}
+			}
+			if ( ! empty( $limits['unit'] ) && is_string( $limits['unit'] ) ) {
+				$described['unit']        = $limits['unit'];
+				$described['description'] = trim( $described['description'] . ' ' . sprintf( __( 'Send a number, in %s.', 'wpzoom-ai-connect' ), $limits['unit'] ) );
 			}
 		}
 		if ( 'checkbox' === $kind ) {
@@ -420,6 +430,33 @@ class WPZOOM_AI_Theme_Settings {
 	/* ---------- fonts (WPZOOM framework) ---------- */
 
 	const FONT_NOTE = 'The listed fonts are the standard and most popular ones; any Google Font name (e.g. "Playfair Display") is accepted too.';
+
+	/** Whether a control's "choices" are per-device ranges (min, max, step), the way GeneratePress's range slider passes them. */
+	private static function range_choices( array $choices ): bool {
+		foreach ( $choices as $choice ) {
+			if ( ! is_array( $choice ) || ( ! isset( $choice['min'] ) && ! isset( $choice['max'] ) ) ) {
+				return false;
+			}
+		}
+		return (bool) $choices;
+	}
+
+	/** The range that applies to one setting of a range slider: the device it is linked as, else desktop, else the first. */
+	private static function range_for( WP_Customize_Control $control, string $setting_id ): array {
+		$choices  = (array) $control->choices;
+		$settings = is_array( $control->settings ) ? $control->settings : array();
+		foreach ( $settings as $device => $linked ) {
+			$linked_id = is_object( $linked ) && isset( $linked->id ) ? (string) $linked->id : (string) $linked;
+			if ( $linked_id === $setting_id && isset( $choices[ $device ] ) && is_array( $choices[ $device ] ) ) {
+				return $choices[ $device ];
+			}
+		}
+		if ( isset( $choices['desktop'] ) && is_array( $choices['desktop'] ) ) {
+			return $choices['desktop'];
+		}
+		$first = reset( $choices );
+		return is_array( $first ) ? $first : array();
+	}
 
 	/** Whether a WPZOOM framework setting is a font-family select (its choices are built in JavaScript). */
 	private static function is_font_family( string $id, $sanitize ): bool {
