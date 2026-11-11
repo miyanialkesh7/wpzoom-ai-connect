@@ -179,6 +179,7 @@ checked against the stored theme mod or option and, for colors, against the fron
 - `includes/class-wpzoom-ai-css.php`: Additional CSS in labelled blocks (Customizer `custom_css` post, or the block theme's global styles), validated like the Customizer; option `wpzoom_ai_connect_allow_css` (default on) lets the owner stop the connection writing it.
 - `includes/class-wpzoom-ai-post-types.php`: the owner's choice per custom post type (option `wpzoom_ai_connect_post_types`: none, read or edit; closed by default except WPZOOM's own types), enforced for the connection through its REST routes and per-post capabilities.
 - `includes/abilities-site.php`: registers the Additional CSS, Theme Options, recipe, available-updates, cache, Elementor, custom post type list, SEO and site title/tagline abilities.
+- `includes/run-input.php`: abilities routed as DELETE (destructive and idempotent) take their input from a JSON body too, because PHP cannot carry bracketed setting ids in a query string; the connector sends both.
 - `readme.txt`: wordpress.org readme.
 
 ## Releases
