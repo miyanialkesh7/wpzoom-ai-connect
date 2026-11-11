@@ -818,6 +818,34 @@ class WPZOOM_AI_Theme_Settings {
 		return 'option' === $described['storage'] ? get_option( $id, $described['default'] ) : get_theme_mod( $id, $described['default'] );
 	}
 
+	/**
+	 * Every color setting with its section, label and current value, for the accessibility check's contrast pairs.
+	 * Core's background_color is stored without "#"; it is returned with one.
+	 *
+	 * @return array[] id, label, section, section_title, value.
+	 */
+	public static function colors(): array {
+		$out = array();
+		foreach ( self::catalog() as $id => $described ) {
+			if ( 'color' !== $described['type'] ) {
+				continue;
+			}
+			$value = self::get_value( $described );
+			$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+			if ( preg_match( '/^[0-9a-f]{3}([0-9a-f]{3})?$/i', $value ) ) {
+				$value = '#' . $value;
+			}
+			$out[] = array(
+				'id'            => (string) $id,
+				'label'         => $described['label'],
+				'section'       => $described['section'],
+				'section_title' => $described['section_title'],
+				'value'         => $value,
+			);
+		}
+		return $out;
+	}
+
 	/* ---------- writes ---------- */
 
 	/**

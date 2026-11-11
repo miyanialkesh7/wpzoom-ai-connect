@@ -49,6 +49,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page.
+* Check a page for common accessibility problems (missing alt text, empty links, skipped headings, unlabelled fields, missing page language, untitled embeds, low contrast in the theme's colors) and fix them with the tools above.
 * Change the site title and tagline. The other Settings stay read-only for the connection.
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
 * List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). Updates are installed by you, in Dashboard → Updates.
@@ -108,6 +109,7 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 * New: the WPZOOM section catalog works on every theme. wpzoom/list-sections and wpzoom/insert-sections no longer need the Inspiro Starter Sites plugin: the plugin fetches the catalog from ai.wpzoom.com itself and renders the sections, with the site's colors (from theme.json on block themes), the theme's own buttons on block themes, photos from the site's Media Library and a neutral placeholder image when it has none (named in the result, so your AI asks you for photos). Premium sections still need an Inspiro Premium license; sections that need a plugin or published posts say so.
 * New: wpzoom/connect-ai, wpzoom/verify-ai-code and wpzoom/ai-status work without Inspiro Starter Sites too (the connection is shared with it). The first catalog request on an unconnected site answers with the next step instead of an error.
 * Changed: with Inspiro Starter Sites active, the catalog abilities keep using its code, cache and stylesheet.
+* New: check a published page for common accessibility problems: missing alt text, empty or unclear links, skipped headings, unlabelled fields, missing page language, untitled embeds, and low contrast in the theme's own color settings, in colors set on blocks and in Elementor widgets. Each finding says where it is, how to fix it and which tool makes the change; the check itself changes nothing. An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet.
 
 = 0.11.0 =
 * New: change the site title and tagline through the connection (the AI asks for it often). The other Settings screens stay read-only for the connection, as before.

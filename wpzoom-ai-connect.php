@@ -38,6 +38,7 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-css.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-theme-options.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-recipes.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-seo.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-accessibility.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-updates.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-elementor.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-post-types.php';
