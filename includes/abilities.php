@@ -55,7 +55,7 @@ function wpzoom_ai_connect_register_abilities() {
 			'section_title' => array( 'type' => 'string' ),
 			'type'          => array(
 				'type' => 'string',
-				'enum' => array( 'text', 'html', 'checkbox', 'choice', 'color', 'gradient', 'number', 'typography', 'image' ),
+				'enum' => array( 'text', 'html', 'checkbox', 'choice', 'color', 'gradient', 'number', 'typography', 'image', 'object' ),
 			),
 			'storage'       => array( 'type' => 'string' ),
 			'default'       => array( 'type' => $any ),
@@ -210,7 +210,7 @@ function wpzoom_ai_connect_register_abilities() {
 		'wpzoom/list-patterns',
 		array(
 			'label'               => __( 'List design patterns', 'wpzoom-ai-connect' ),
-			'description'         => __( 'Lists the ready-made design sections (block patterns) the WPZOOM theme ships: hero, about, services, pricing tables, FAQ, team, testimonials, contact, call to action and more. Each has a slug for wpzoom/insert-pattern. Optional "search" filters by title, description or keyword.', 'wpzoom-ai-connect' ),
+			'description'         => __( 'Lists the ready-made design sections (block patterns) the active theme ships, plus WPZOOM pattern plugins: hero, about, services, pricing tables, FAQ, team, testimonials, contact, call to action and more. Each has a slug for wpzoom/insert-pattern. Optional "search" filters by title, description or keyword.', 'wpzoom-ai-connect' ),
 			'category'            => 'wpzoom',
 			'input_schema'        => array(
 				'type'                 => 'object',

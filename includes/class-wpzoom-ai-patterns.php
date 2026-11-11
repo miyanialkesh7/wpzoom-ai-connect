@@ -1,7 +1,7 @@
 <?php
 /**
- * WPZOOM block patterns: the design sections the theme (and Inspiro Patterns) ship,
- * listed for an AI and inserted into pages as blocks.
+ * Block patterns: the design sections the active theme ships (its `patterns/` folder and the patterns it
+ * registers under its own slug) and WPZOOM's pattern plugins, listed for an AI and inserted into pages as blocks.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -13,14 +13,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WPZOOM_AI_Patterns {
 
 	/**
-	 * Pattern categories and name prefixes that count as WPZOOM design patterns.
+	 * Pattern categories and name prefixes of WPZOOM's pattern plugins and themes. The active theme's own
+	 * patterns count whatever their prefix: Foodica registers `hero`, Tribune `tribune/...`, Twenty Twenty-Five
+	 * `twentytwentyfive/...`.
 	 */
 	const CATEGORIES = array( 'inspiro', 'inspiro-patterns', 'wpzoom' );
 	const PREFIXES   = array( 'wpzoom/', 'inspiro/', 'inspiro-patterns/', 'inspiro-lite/' );
 
 	/**
-	 * Makes sure the theme's `patterns/` folder is registered in this request. Core does it
-	 * on `init`, but only for admin and block-editor contexts.
+	 * Makes sure the theme's `patterns/` folder is registered in this request. Core does it on `init`;
+	 * a theme that registers late, or a request where `init` ran before the theme, leaves the registry empty.
 	 */
 	public static function ensure_registered(): void {
 		static $done = false;
@@ -33,11 +35,92 @@ class WPZOOM_AI_Patterns {
 		}
 		$registry = WP_Block_Patterns_Registry::get_instance();
 		foreach ( $registry->get_all_registered() as $pattern ) {
-			if ( self::is_wpzoom( $pattern ) ) {
+			if ( self::from_theme( $pattern ) ) {
 				return; // Already there.
 			}
 		}
-		_register_theme_block_patterns();
+		_register_theme_block_patterns(); // Skips slugs that are already registered.
+	}
+
+	/** Slugs of the pattern files in the active theme's (and its parent's) `patterns/` folder. */
+	private static function theme_file_slugs(): array {
+		static $slugs = null;
+		if ( null !== $slugs ) {
+			return $slugs;
+		}
+		$slugs  = array();
+		$themes = array( wp_get_theme() );
+		if ( $themes[0]->parent() ) {
+			$themes[] = $themes[0]->parent();
+		}
+		foreach ( $themes as $theme ) {
+			if ( ! method_exists( $theme, 'get_block_patterns' ) ) {
+				continue;
+			}
+			foreach ( (array) $theme->get_block_patterns() as $data ) {
+				if ( ! empty( $data['slug'] ) ) {
+					$slugs[] = (string) $data['slug'];
+				}
+			}
+		}
+		return $slugs;
+	}
+
+	/** `slug/` prefixes the active theme (and its parent) register patterns under. */
+	private static function theme_prefixes(): array {
+		static $prefixes = null;
+		if ( null !== $prefixes ) {
+			return $prefixes;
+		}
+		$theme = wp_get_theme();
+		$slugs = array( get_stylesheet(), get_template(), (string) $theme->get( 'TextDomain' ) );
+		if ( $theme->parent() ) {
+			$slugs[] = (string) $theme->parent()->get( 'TextDomain' );
+		}
+		$prefixes = array();
+		foreach ( array_unique( array_filter( $slugs ) ) as $slug ) {
+			$prefixes[] = $slug . '/';
+		}
+		return $prefixes;
+	}
+
+	/** Whether a registered pattern comes from the active theme: its `patterns/` folder or its own slug prefix. */
+	private static function from_theme( array $pattern ): bool {
+		$name = (string) ( $pattern['name'] ?? '' );
+		if ( 0 === strpos( $name, 'wpzoom/' ) || in_array( $name, self::theme_file_slugs(), true ) ) {
+			return true; // Foodica registers its pattern files itself, under their bare slugs (hero, about...).
+		}
+		foreach ( self::theme_prefixes() as $prefix ) {
+			if ( 0 === strpos( $name, $prefix ) ) {
+				return true;
+			}
+		}
+		if ( ! empty( $pattern['filePath'] ) ) {
+			$file = wp_normalize_path( (string) $pattern['filePath'] );
+			foreach ( array_unique( array( get_stylesheet_directory(), get_template_directory() ) ) as $dir ) {
+				if ( 0 === strpos( $file, trailingslashit( wp_normalize_path( $dir ) ) ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Patterns meant for templates rather than page content: full templates, header/footer parts, and
+	 * patterns limited to post types other than pages and posts.
+	 */
+	private static function is_template_pattern( array $pattern ): bool {
+		if ( ! empty( $pattern['templateTypes'] ) ) {
+			return true;
+		}
+		foreach ( (array) ( $pattern['blockTypes'] ?? array() ) as $block_type ) {
+			if ( 0 === strpos( (string) $block_type, 'core/template-part' ) ) {
+				return true;
+			}
+		}
+		$post_types = (array) ( $pattern['postTypes'] ?? array() );
+		return $post_types && ! array_intersect( $post_types, array( 'page', 'post' ) );
 	}
 
 	/**
@@ -48,7 +131,7 @@ class WPZOOM_AI_Patterns {
 		$search   = strtolower( trim( $search ) );
 		$patterns = array();
 		foreach ( WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $pattern ) {
-			if ( ! self::is_wpzoom( $pattern ) || ( isset( $pattern['inserter'] ) && false === $pattern['inserter'] ) ) {
+			if ( ! self::is_wpzoom( $pattern ) || ( isset( $pattern['inserter'] ) && false === $pattern['inserter'] ) || self::is_template_pattern( $pattern ) ) {
 				continue;
 			}
 			$item = self::describe( $pattern );
@@ -163,7 +246,11 @@ class WPZOOM_AI_Patterns {
 		);
 	}
 
+	/** Whether a registered pattern is one to offer: the active theme's own, or from a WPZOOM pattern plugin. */
 	private static function is_wpzoom( array $pattern ): bool {
+		if ( self::from_theme( $pattern ) ) {
+			return true;
+		}
 		$name = (string) ( $pattern['name'] ?? '' );
 		foreach ( self::PREFIXES as $prefix ) {
 			if ( 0 === strpos( $name, $prefix ) ) {
@@ -182,7 +269,7 @@ class WPZOOM_AI_Patterns {
 			'description' => trim( wp_strip_all_tags( (string) ( $pattern['description'] ?? '' ) ) ),
 			'keywords'    => array_values( array_map( 'strval', (array) ( $pattern['keywords'] ?? array() ) ) ),
 			'categories'  => array_values( array_map( 'strval', (array) ( $pattern['categories'] ?? array() ) ) ),
-			'source'      => 0 === strpos( $name, 'wpzoom/' ) ? 'theme' : 'plugin',
+			'source'      => self::from_theme( $pattern ) ? 'theme' : 'plugin',
 		);
 	}
 }
