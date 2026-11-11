@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,6 +43,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * List and change the options in WPZOOM → Theme Options on older WPZOOM themes (Tribune, Indigo, Foodica, Academica and more): homepage sections, featured categories, banners.
 * Read and add Additional CSS for small visual changes no setting covers (a hover color, spacing, hiding an element). Each change is a labelled block it can replace or remove, CSS you wrote is never touched, WordPress keeps a revision, and you can switch this off on the AI Connect screen.
 * List the theme's design sections (hero, services, pricing, FAQ, team, testimonials, contact…) and add them to a page, or create a draft page from one.
+* Add ready-made design sections to any page on any theme: 100+ free sections from the WPZOOM catalog (hero, about, services, pricing, team, FAQ, testimonials, stats, contact, call to action…), more with an Inspiro Premium license. They take your site's colors and buttons and your own photos, and a new page starts as a draft.
 * Edit pages built with Elementor: read a page's widgets (Elementor, Elementor Pro and WPZOOM Elementor Addons) and change their texts, links, images and lists, such as team members or pricing features, saved through Elementor with a revision.
 * Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
@@ -62,7 +63,7 @@ Already using WPVibe or Easy MCP AI? The abilities show up there too, no extra s
 
 **Themes and plugins**
 
-Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns. Starter sites need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks. Elementor page editing needs Elementor; it covers the classic widgets that WPZOOM demos use, while Elementor 4's atomic elements are left to Elementor's own abilities. The SEO abilities need Yoast SEO or Rank Math; with both active, Yoast SEO's fields are used.
+Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns and from the WPZOOM section catalog, which works on any theme once the site is connected to WPZOOM AI with an email (free) or an Inspiro Premium license. Starter sites and AI-written pages need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks. Elementor page editing needs Elementor; it covers the classic widgets that WPZOOM demos use, while Elementor 4's atomic elements are left to Elementor's own abilities. The SEO abilities need Yoast SEO or Rank Math; with both active, Yoast SEO's fields are used.
 
 == Installation ==
 
@@ -102,6 +103,11 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.12.0 =
+* New: the WPZOOM section catalog works on every theme. wpzoom/list-sections and wpzoom/insert-sections no longer need the Inspiro Starter Sites plugin: the plugin fetches the catalog from ai.wpzoom.com itself and renders the sections, with the site's colors (from theme.json on block themes), the theme's own buttons on block themes, photos from the site's Media Library and a neutral placeholder image when it has none (named in the result, so your AI asks you for photos). Premium sections still need an Inspiro Premium license; sections that need a plugin or published posts say so.
+* New: wpzoom/connect-ai, wpzoom/verify-ai-code and wpzoom/ai-status work without Inspiro Starter Sites too (the connection is shared with it). The first catalog request on an unconnected site answers with the next step instead of an error.
+* Changed: with Inspiro Starter Sites active, the catalog abilities keep using its code, cache and stylesheet.
 
 = 0.11.0 =
 * New: change the site title and tagline through the connection (the AI asks for it often). The other Settings screens stay read-only for the connection, as before.

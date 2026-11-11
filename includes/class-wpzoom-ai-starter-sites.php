@@ -1,8 +1,13 @@
 <?php
 /**
- * Inspiro Starter Sites integration: list the demos (the user imports them in WordPress admin), the AI
- * section catalog (list sections, insert them with example copy, plan and build a draft page with AI) and
- * the ai.wpzoom.com account connection. Building a page runs as a background job (see WPZOOM_AI_Jobs).
+ * Inspiro Starter Sites integration and the WPZOOM section catalog: list the demos (the user imports them in
+ * WordPress admin), the ai.wpzoom.com account connection, the section catalog (list sections, insert them with
+ * example copy) and, with Starter Sites, plan and build a draft page with AI as a background job (see
+ * WPZOOM_AI_Jobs).
+ *
+ * The catalog abilities work on every site: when Inspiro Starter Sites is active they go through its
+ * AiPageBuilder (one cache, one stylesheet); otherwise through the plugin's own WPZOOM_AI_Catalog,
+ * WPZOOM_AI_Section_Renderer and WPZOOM_AI_Sections. Planning and building pages with AI still need Starter Sites.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -175,39 +180,51 @@ class WPZOOM_AI_Starter_Sites {
 		return new \Inspiro\Starter_Sites\Ai\AiProxyClient();
 	}
 
+	/** Whether the site holds a registration key from ai.wpzoom.com (through either plugin: same option). */
+	private static function connected(): bool {
+		return WPZOOM_AI_Catalog::is_connected();
+	}
+
 	public static function ai_status() {
-		if ( ! self::ai_available() ) {
-			return self::unavailable( 'AI page building' );
-		}
-		$proxy    = self::proxy();
-		$licensed = '' !== (string) \Inspiro\Starter_Sites\Ai\AiProxyClient::premium_license();
+		$licensed = '' !== WPZOOM_AI_Catalog::premium_license();
 		$out      = array(
-			'connected' => $licensed || $proxy->is_connected(),
+			'connected' => $licensed || self::connected(),
 			'licensed'  => $licensed,
-			'email'     => $proxy->connected_email() ?: null,
+			'email'     => WPZOOM_AI_Catalog::connected_email() ?: null,
 		);
-		if ( $out['connected'] ) {
-			$quota = $proxy->quota( 'check', \Inspiro\Starter_Sites\Ai\AiPageBuilder::FEATURE );
-			if ( is_array( $quota ) ) {
-				$out['page_builds'] = array_intersect_key( $quota, array_flip( array( 'used', 'limit', 'remaining', 'allowed' ) ) );
+		if ( self::ai_available() ) {
+			if ( $out['connected'] ) {
+				$quota = self::proxy()->quota( 'check', \Inspiro\Starter_Sites\Ai\AiPageBuilder::FEATURE );
+				if ( is_array( $quota ) ) {
+					$out['page_builds'] = array_intersect_key( $quota, array_flip( array( 'used', 'limit', 'remaining', 'allowed' ) ) );
+				}
 			}
 		} else {
-			$out['how'] = __( 'Free AI generations need an email registration: call wpzoom/connect-ai with the user\'s email (ask for consent to receive the code), then wpzoom/verify-ai-code with the 6-digit code they receive. Inspiro Premium sites are connected through their license automatically.', 'wpzoom-ai-connect' );
+			$out['page_builds'] = null;
+			$out['note']        = __( 'The connection unlocks the section catalog (wpzoom/list-sections, wpzoom/insert-sections) on this theme. AI-written pages (wpzoom/plan-page, wpzoom/build-page) also need the Inspiro Starter Sites plugin.', 'wpzoom-ai-connect' );
+		}
+		if ( ! $out['connected'] ) {
+			$out['how'] = __( 'Connecting is free: call wpzoom/connect-ai with the user\'s email (ask for consent to receive the code), then wpzoom/verify-ai-code with the 6-digit code they receive. Inspiro Premium sites are connected through their license automatically.', 'wpzoom-ai-connect' );
 		}
 		return $out;
 	}
 
 	public static function connect_ai( array $in ) {
-		if ( ! self::ai_available() ) {
-			return self::unavailable( 'AI page building' );
-		}
 		$email = sanitize_email( (string) ( $in['email'] ?? '' ) );
 		if ( ! is_email( $email ) ) {
 			return new WP_Error( 'wpzoom_invalid_email', 'A valid email is required.' );
 		}
-		$result = self::proxy()->connect( $email, ! empty( $in['consent'] ) );
+		$consent = ! empty( $in['consent'] );
+		$result  = self::ai_available() ? self::proxy()->connect( $email, $consent ) : WPZOOM_AI_Catalog::connect( $email, $consent );
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+		if ( is_array( $result ) && empty( $result['pending'] ) ) {
+			return array(
+				'email' => $email,
+				'next'  => __( 'The site is connected; no code is needed. wpzoom/list-sections works now.', 'wpzoom-ai-connect' ),
+				'raw'   => $result,
+			);
 		}
 		return array(
 			'email' => $email,
@@ -217,17 +234,16 @@ class WPZOOM_AI_Starter_Sites {
 	}
 
 	public static function verify_ai_code( array $in ) {
-		if ( ! self::ai_available() ) {
-			return self::unavailable( 'AI page building' );
-		}
 		$code = preg_replace( '/\D+/', '', (string) ( $in['code'] ?? '' ) );
 		if ( 6 !== strlen( $code ) ) {
 			return new WP_Error( 'wpzoom_invalid_code', 'The code is 6 digits.' );
 		}
-		$result = self::proxy()->verify( $code );
+		$result = self::ai_available() ? self::proxy()->verify( $code ) : WPZOOM_AI_Catalog::verify( $code );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
+		// Starter Sites' client stored the key; the plugin's cached "connect first" answer no longer applies.
+		delete_transient( WPZOOM_AI_Catalog::DOWN_TRANSIENT );
 		return self::ai_status();
 	}
 
@@ -237,18 +253,78 @@ class WPZOOM_AI_Starter_Sites {
 		return \Inspiro\Starter_Sites\Ai\AiPageBuilder::get_instance();
 	}
 
-	public static function list_sections( array $in ) {
-		if ( ! self::ai_available() ) {
-			return self::unavailable( 'The section catalog' );
+	/**
+	 * The catalog index with what the site satisfies, through Starter Sites when it is active (its cache and
+	 * stylesheet) and through the plugin's own client otherwise.
+	 *
+	 * @return array|WP_Error [ 'sections' => array[], 'site_has' => string[], 'licensed' => bool ]
+	 */
+	private static function catalog_index() {
+		if ( self::ai_available() ) {
+			$builder  = self::builder();
+			$sections = (array) $builder->catalog_index();
+			$site_has = (array) $builder->site_has();
+		} else {
+			$sections = WPZOOM_AI_Sections::index();
+			$site_has = WPZOOM_AI_Sections::site_has();
 		}
-		$builder  = self::builder();
-		$sections = $builder->catalog_index();
 		if ( ! $sections ) {
-			return new WP_Error( 'wpzoom_catalog_unavailable', __( 'The section catalog could not be loaded from ai.wpzoom.com right now. Try again in a few minutes.', 'wpzoom-ai-connect' ) );
+			return self::catalog_error();
 		}
-		$search = isset( $in['search'] ) ? strtolower( trim( (string) $in['search'] ) ) : '';
-		$role   = isset( $in['role'] ) ? sanitize_key( (string) $in['role'] ) : '';
-		$out    = array();
+		return array(
+			'sections' => array_values( $sections ),
+			'site_has' => array_values( $site_has ),
+			'licensed' => '' !== WPZOOM_AI_Catalog::premium_license(),
+		);
+	}
+
+	/**
+	 * Why the catalog is empty: the proxy wants the site's email connected first (`registration_required`, with
+	 * next_step), or ai.wpzoom.com could not be reached.
+	 */
+	private static function catalog_error(): WP_Error {
+		if ( self::ai_available() ) {
+			// Starter Sites' client does not say why; an unconnected, unlicensed site is the one case the proxy refuses.
+			$unregistered = '' === WPZOOM_AI_Catalog::premium_license() && ! self::connected();
+		} else {
+			$unregistered = 'registration_required' === WPZOOM_AI_Catalog::last_error();
+		}
+		if ( $unregistered ) {
+			return new WP_Error(
+				'registration_required',
+				__( 'The section catalog needs this site connected to WPZOOM AI first (free). Offer the user to connect: call wpzoom/connect-ai with their email (ask for consent to receive a verification code), then wpzoom/verify-ai-code with the 6-digit code they receive. Inspiro Premium sites are connected through their license. wpzoom/ai-status shows the current state.', 'wpzoom-ai-connect' ),
+				array(
+					'next_step' => 'wpzoom/connect-ai',
+					'then'      => 'wpzoom/verify-ai-code',
+					'status'    => 403,
+				)
+			);
+		}
+		return new WP_Error( 'wpzoom_catalog_unavailable', __( 'The section catalog could not be loaded from ai.wpzoom.com right now. Try again in a few minutes.', 'wpzoom-ai-connect' ), array( 'status' => 503 ) );
+	}
+
+	public static function list_sections( array $in ) {
+		$index = self::catalog_index();
+		if ( is_wp_error( $index ) ) {
+			if ( 'registration_required' === $index->get_error_code() ) {
+				// Nothing is known about the catalog before the first fetch; say what unlocks it.
+				return array(
+					'count'     => 0,
+					'roles'     => array(),
+					'site_has'  => self::ai_available() ? array_values( (array) self::builder()->site_has() ) : WPZOOM_AI_Sections::site_has(),
+					'licensed'  => false,
+					'connected' => false,
+					'sections'  => array(),
+					'next_step' => 'wpzoom/connect-ai',
+					'how'       => $index->get_error_message(),
+				);
+			}
+			return $index;
+		}
+		$sections = $index['sections'];
+		$search   = isset( $in['search'] ) ? strtolower( trim( (string) $in['search'] ) ) : '';
+		$role     = isset( $in['role'] ) ? sanitize_key( (string) $in['role'] ) : '';
+		$out      = array();
 		foreach ( $sections as $section ) {
 			if ( $role && $role !== $section['role'] ) {
 				continue;
@@ -263,17 +339,21 @@ class WPZOOM_AI_Starter_Sites {
 		}
 		$roles = array_count_values( array_column( $sections, 'role' ) );
 		ksort( $roles );
+		$how = self::ai_available()
+			? __( 'wpzoom/insert-sections adds sections with the demo\'s example copy instantly (no AI). wpzoom/plan-page and wpzoom/build-page write the copy with AI for the user\'s business. Locked sections need Inspiro Premium.', 'wpzoom-ai-connect' )
+			: __( 'wpzoom/insert-sections adds sections with the demo\'s example copy instantly (no AI); then adapt the text with the page tools. Locked sections need Inspiro Premium; sections with available: false name what the site lacks in needs. AI-written pages (wpzoom/plan-page, wpzoom/build-page) need the Inspiro Starter Sites plugin.', 'wpzoom-ai-connect' );
 		return array(
 			'count'     => count( $out ),
 			'roles'     => $roles,
-			'site_has'  => $builder->site_has(),
-			'licensed'  => '' !== (string) \Inspiro\Starter_Sites\Ai\AiProxyClient::premium_license(),
+			'site_has'  => $index['site_has'],
+			'licensed'  => $index['licensed'],
+			'connected' => $index['licensed'] || self::connected(),
 			'sections'  => $out,
-			'how'       => __( 'wpzoom/insert-sections adds sections with the demo\'s example copy instantly (no AI). wpzoom/plan-page and wpzoom/build-page write the copy with AI for the user\'s business. Locked sections need Inspiro Premium.', 'wpzoom-ai-connect' ),
+			'how'       => $how,
 		);
 	}
 
-	/** Creates or extends a page with block markup and marks it so the builder's CSS loads. */
+	/** Creates or extends a page with block markup and marks it so the sections' stylesheet loads. */
 	private static function place_markup( array $in, string $markup, string $default_title ) {
 		$page_id = isset( $in['page_id'] ) ? (int) $in['page_id'] : 0;
 		$created = false;
@@ -295,7 +375,7 @@ class WPZOOM_AI_Starter_Sites {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		self::builder()->mark_page( $page_id );
+		WPZOOM_AI_Sections::mark_page( $page_id );
 		$post = get_post( $page_id );
 		return array(
 			'page_id'     => $page_id,
@@ -307,10 +387,57 @@ class WPZOOM_AI_Starter_Sites {
 		);
 	}
 
-	public static function insert_sections( array $in ) {
+	/**
+	 * Renders the sections through Starter Sites' builder (when active) or the plugin's own code, and explains
+	 * every id that did not render.
+	 *
+	 * @return array|WP_Error { markup: id => html, skipped: id => reason, placeholders: ids, site_media: ids }
+	 */
+	private static function render_sections( array $ids, array $headlines ) {
 		if ( ! self::ai_available() ) {
-			return self::unavailable( 'Inserting catalog sections' );
+			$index = self::catalog_index();
+			if ( is_wp_error( $index ) ) {
+				return $index;
+			}
+			return WPZOOM_AI_Sections::render( $ids, $headlines );
 		}
+		$index = self::catalog_index();
+		if ( is_wp_error( $index ) ) {
+			return $index;
+		}
+		$meta = array();
+		foreach ( $index['sections'] as $section ) {
+			$meta[ $section['id'] ] = $section;
+		}
+		$rendered = (array) self::builder()->preview_markup( $ids, $headlines );
+		$out      = array(
+			'markup'       => array(),
+			'skipped'      => array(),
+			'placeholders' => array(),
+			'site_media'   => array(),
+		);
+		foreach ( $ids as $id ) {
+			if ( isset( $rendered[ $id ] ) && '' !== trim( (string) $rendered[ $id ] ) ) {
+				$out['markup'][ $id ] = (string) $rendered[ $id ];
+				if ( false !== strpos( $out['markup'][ $id ], 'picsum.photos' ) ) {
+					$out['placeholders'][] = $id;
+				}
+				continue;
+			}
+			if ( ! isset( $meta[ $id ] ) ) {
+				$out['skipped'][ $id ] = 'unknown section id (not in wpzoom/list-sections)';
+			} elseif ( ! empty( $meta[ $id ]['locked'] ) ) {
+				$out['skipped'][ $id ] = 'a premium section: it needs an active Inspiro Premium license on this site';
+			} elseif ( ! empty( $meta[ $id ]['needs'] ) && array_diff( (array) $meta[ $id ]['needs'], $index['site_has'] ) ) {
+				$out['skipped'][ $id ] = 'needs ' . implode( '; ', array_map( array( 'WPZOOM_AI_Sections', 'describe_need' ), array_diff( (array) $meta[ $id ]['needs'], $index['site_has'] ) ) );
+			} else {
+				$out['skipped'][ $id ] = 'the section could not be fetched from ai.wpzoom.com right now';
+			}
+		}
+		return $out;
+	}
+
+	public static function insert_sections( array $in ) {
 		$ids       = array();
 		$headlines = array();
 		foreach ( (array) ( $in['sections'] ?? array() ) as $item ) {
@@ -324,27 +451,49 @@ class WPZOOM_AI_Starter_Sites {
 				$headlines[ $id ] = sanitize_text_field( (string) $item['headline'] );
 			}
 		}
+		$ids = array_values( array_unique( $ids ) );
 		if ( ! $ids ) {
 			return new WP_Error( 'wpzoom_no_sections', 'Send at least one section id from wpzoom/list-sections.' );
 		}
-		$rendered = self::builder()->preview_markup( $ids, $headlines );
-		$missing  = array_values( array_diff( $ids, array_keys( (array) $rendered ) ) );
-		if ( ! $rendered ) {
-			return new WP_Error( 'wpzoom_sections_unavailable', sprintf( 'None of these sections could be rendered: %s. They may be locked (Premium) or unknown.', implode( ', ', $ids ) ) );
+		$rendered = self::render_sections( $ids, $headlines );
+		if ( is_wp_error( $rendered ) ) {
+			return $rendered;
+		}
+		if ( ! $rendered['markup'] ) {
+			$reasons = array();
+			foreach ( $rendered['skipped'] as $id => $reason ) {
+				$reasons[] = $id . ': ' . $reason;
+			}
+			return new WP_Error( 'wpzoom_sections_unavailable', sprintf( 'None of these sections could be inserted. %s', implode( '. ', $reasons ) ), array( 'skipped_reasons' => $rendered['skipped'] ) );
 		}
 		$markup = array();
 		foreach ( $ids as $id ) {
-			if ( isset( $rendered[ $id ] ) ) {
-				$markup[] = trim( (string) $rendered[ $id ] );
+			if ( isset( $rendered['markup'][ $id ] ) ) {
+				$markup[] = trim( (string) $rendered['markup'][ $id ] );
 			}
 		}
 		$placed = self::place_markup( $in, implode( "\n\n", $markup ), 'New page' );
 		if ( is_wp_error( $placed ) ) {
 			return $placed;
 		}
-		$placed['sections_added'] = array_values( array_intersect( $ids, array_keys( $rendered ) ) );
-		$placed['sections_skipped'] = $missing;
-		$placed['note'] = __( 'The sections carry the demo\'s example copy and stock photos. Edit the text for the user\'s business, or use wpzoom/build-page to have the AI write it.', 'wpzoom-ai-connect' );
+		$placed['sections_added']   = array_values( array_intersect( $ids, array_keys( $rendered['markup'] ) ) );
+		$placed['sections_skipped'] = array_values( array_keys( $rendered['skipped'] ) );
+		$placed['skipped_reasons']  = $rendered['skipped'];
+		$placed['placeholders']     = array_values( $rendered['placeholders'] );
+		$note                       = __( 'The sections carry the demo\'s example copy: rewrite the text for the user\'s business with the page tools.', 'wpzoom-ai-connect' );
+		if ( $rendered['placeholders'] ) {
+			$note .= ' ' . sprintf(
+				/* translators: %s: section ids. */
+				__( 'The photos in %s are neutral placeholder images (the site had no photos of that shape): ask the user for their own photos, or search stock photos, and swap them in the editor.', 'wpzoom-ai-connect' ),
+				implode( ', ', $rendered['placeholders'] )
+			);
+		} elseif ( ! empty( $rendered['site_media'] ) ) {
+			$note .= ' ' . __( 'The photos were taken from the site\'s own Media Library (the newest ones): check they fit, and swap any that do not.', 'wpzoom-ai-connect' );
+		}
+		if ( self::ai_available() ) {
+			$note .= ' ' . __( 'wpzoom/build-page can write the copy with AI instead.', 'wpzoom-ai-connect' );
+		}
+		$placed['note'] = $note;
 		return $placed;
 	}
 
