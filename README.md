@@ -88,7 +88,7 @@ Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom
 - `includes/class-wpzoom-ai-updates.php`: available updates, read only and filtered by `update_themes` / `update_plugins`. Nothing is installed or updated (WordPress.org guideline on remote administration).
 - `includes/class-wpzoom-ai-css.php`: Additional CSS in labelled blocks (Customizer `custom_css` post, or the block theme's global styles), validated like the Customizer; option `wpzoom_ai_connect_allow_css` (default on) lets the owner stop the connection writing it.
 - `includes/class-wpzoom-ai-post-types.php`: the owner's choice per custom post type (option `wpzoom_ai_connect_post_types`: none, read or edit; closed by default except WPZOOM's own types), enforced for the connection through its REST routes and per-post capabilities.
-- `includes/abilities-site.php`: registers the Additional CSS, Theme Options, recipe, available-updates, cache, Elementor, custom post type list and SEO abilities.
+- `includes/abilities-site.php`: registers the Additional CSS, Theme Options, recipe, available-updates, cache, Elementor, custom post type list, SEO and site title/tagline abilities.
 - `readme.txt`: wordpress.org readme.
 
 ## Releases

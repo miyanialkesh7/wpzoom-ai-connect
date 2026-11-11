@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page.
+* Change the site title and tagline. The other Settings stay read-only for the connection.
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
 * List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). Updates are installed by you, in Dashboard → Updates.
 
@@ -101,6 +102,9 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.11.0 =
+* New: change the site title and tagline through the connection (the AI asks for it often). The other Settings screens stay read-only for the connection, as before.
 
 = 0.10.0 =
 * New: read and set the Yoast SEO or Rank Math title, meta description, focus keyword and noindex flag of a post or page. Template variables are kept, titles over 60 characters and descriptions over 160 are flagged, and fields that were not passed are left alone. Canonical URLs, social previews and schema are not covered.

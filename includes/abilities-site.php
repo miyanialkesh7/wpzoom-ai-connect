@@ -1,8 +1,8 @@
 <?php
 /**
  * Registers the third wave of wpzoom/* abilities, picked from what WPZOOM support answers most:
- * Additional CSS, the older Theme Options panel, available updates, editing existing Recipe Card recipes, and the
- * Yoast SEO or Rank Math fields of a post.
+ * Additional CSS, the older Theme Options panel, available updates, editing existing Recipe Card recipes, the
+ * Yoast SEO or Rank Math fields of a post, and the site title and tagline.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -289,6 +289,50 @@ function wpzoom_ai_connect_register_site_abilities() {
 		},
 		'permission_callback' => $can_edit_post,
 		'meta'                => $meta( false, true, true ),
+	) );
+
+	/* ----- site title and tagline ----- */
+
+	wp_register_ability( 'wpzoom/update-site-identity', array(
+		'label'               => 'Change the site title or tagline',
+		'description'         => 'Sets the site title and the tagline (Settings → General). Pass only what changes; the title cannot be empty. Live at once on every page and in search results, so confirm with the user first. Returns the previous and new values. The other Settings (homepage, posts per page, time zone, formats, admin email) stay read-only for the connection: the site owner changes them in Settings → General or Reading.',
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'title'   => $str( 'Site title, e.g. "Heart of Gippsland"', array( 'maxLength' => 200 ) ),
+				'tagline' => $str( 'Tagline, shown under the title by most themes; an empty string removes it', array( 'maxLength' => 300 ) ),
+			)
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			$options = array( 'title' => 'blogname', 'tagline' => 'blogdescription' );
+			$given   = array_intersect_key( is_array( $in ) ? $in : array(), $options );
+			if ( ! $given ) {
+				return new WP_Error( 'wpzoom_nothing_to_change', 'Nothing to change: pass title, tagline or both.', array( 'status' => 400 ) );
+			}
+			$values = array();
+			foreach ( $given as $field => $value ) {
+				$values[ $field ] = sanitize_text_field( (string) $value );
+			}
+			if ( isset( $values['title'] ) && '' === $values['title'] ) {
+				return new WP_Error( 'wpzoom_empty_title', 'The site title cannot be empty. Nothing was changed.', array( 'status' => 400 ) );
+			}
+			$changed = array();
+			foreach ( $values as $field => $value ) {
+				$before = (string) get_option( $options[ $field ] );
+				if ( $before !== $value ) {
+					update_option( $options[ $field ], $value );
+				}
+				$changed[ $field ] = array( 'from' => $before, 'to' => (string) get_option( $options[ $field ] ) );
+			}
+			return array(
+				'changed' => $changed,
+				'link'    => home_url( '/' ),
+				'note'    => 'Saved and live. A page cache may need a purge before visitors see it.',
+			);
+		},
+		'permission_callback' => $can( 'edit_theme_options' ),
+		'meta'                => $meta( false, true ),
 	) );
 
 	/* ----- caches ----- */
