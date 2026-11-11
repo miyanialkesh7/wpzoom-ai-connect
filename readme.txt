@@ -105,7 +105,7 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 == Changelog ==
 
 = 0.12.0 =
-* New: check a published page for common accessibility problems: missing alt text, empty or unclear links, skipped headings, unlabelled fields, missing page language, untitled embeds, and low contrast in the theme's own color settings and in colors set on blocks. Each finding says where it is, how to fix it and which tool makes the change; the check itself changes nothing. An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet.
+* New: check a published page for common accessibility problems: missing alt text, empty or unclear links, skipped headings, unlabelled fields, missing page language, untitled embeds, and low contrast in the theme's own color settings, in colors set on blocks and in Elementor widgets. Each finding says where it is, how to fix it and which tool makes the change; the check itself changes nothing. An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet.
 
 = 0.11.0 =
 * New: change the site title and tagline through the connection (the AI asks for it often). The other Settings screens stay read-only for the connection, as before.

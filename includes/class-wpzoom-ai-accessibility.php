@@ -8,7 +8,8 @@
  * link_text, heading_order, form_labels, page_language, iframe_title, and color_contrast, which compares the theme's
  * own text and background color settings (WPZOOM framework Customizer settings, or block-theme global styles) and the
  * colors set on blocks in the page content (has-…-color classes and inline colors, resolved through the palette the
- * page itself prints), rather than guessing from the theme's CSS. Keyboard traps, focus order, ARIA misuse, captions and anything needing a browser are out of
+ * page itself prints) and, on pages built with Elementor, its widgets' colors read from Elementor's own data
+ * (WPZOOM_AI_Elementor::color_pairs()), rather than guessing from CSS. Keyboard traps, focus order, ARIA misuse, captions and anything needing a browser are out of
  * scope; every result says an automated check does not cover everything.
  *
  * analyze() takes HTML and returns findings, so the checks are tested with fixture HTML; check() fetches the page.
@@ -449,14 +450,29 @@ class WPZOOM_AI_Accessibility {
 		}
 
 		list( $content, $unknown ) = self::content_pairs( $xpath, $root );
-		// Elementor keeps widget colors in its own settings and CSS files, not in the page markup: say so rather than
-		// let an Elementor page look clean.
-		$elementor = $xpath->query( '//*[@data-elementor-type="wp-page" or @data-elementor-type="wp-post" or contains(concat(" ", normalize-space(@class), " "), " elementor-widget ")]' )->length > 0;
-		$not_seen  = $elementor ? ' Colors set in Elementor widgets are kept in Elementor\'s settings, not in the page, so they were not compared; check them in the Elementor editor (each widget\'s Style tab).' : '';
+
+		// Elementor keeps widget colors in its own settings and CSS files, not in the page markup. For a page built
+		// with Elementor they are read from Elementor's data; otherwise (HTML alone, templates) the result says so
+		// rather than let the page look clean.
+		$post      = self::$context['post'] ?? null;
+		$elementor = $post instanceof WP_Post && class_exists( 'WPZOOM_AI_Elementor' ) ? WPZOOM_AI_Elementor::color_pairs( $post->ID, $root ) : null;
+		$builder   = $xpath->query( '//*[@data-elementor-type="wp-page" or @data-elementor-type="wp-post" or contains(concat(" ", normalize-space(@class), " "), " elementor-widget ")]' )->length > 0;
+		$templates = $xpath->query( '//*[@data-elementor-type="header" or @data-elementor-type="footer" or @data-elementor-type="single-page" or @data-elementor-type="single-post" or @data-elementor-type="section"]' )->length > 0;
+		$not_seen  = '';
+		if ( null === $elementor && $builder ) {
+			$not_seen = ' Colors set in Elementor widgets are kept in Elementor\'s settings, not in the page, so they were not compared; check them in the Elementor editor (each widget\'s Style tab).';
+		} elseif ( $templates ) {
+			$not_seen = ' Elementor headers, footers and other templates are separate documents, so their widget colors were not compared.';
+		}
+		$elementor_items = array();
+		if ( null !== $elementor ) {
+			$elementor_items = self::elementor_items( $elementor['pairs'], $unknown );
+			$content         = $content ?: ( $elementor['pairs'] ? array( true ) : array() );
+		}
 		if ( null === $pairs && ! $content && ! $unknown ) {
 			return array( 'skip' => 'The theme does not expose its colors as settings, and no block in the page content sets its own colors.' . $not_seen );
 		}
-		$items = self::content_items( $content, $unknown );
+		$items = array_merge( $elementor_items, self::content_items( array_filter( $content, 'is_array' ), $unknown ) );
 		$out   = array( 'items' => $items );
 		if ( null !== $pairs ) {
 			$theme        = self::evaluate_pairs( $pairs, $tool );
@@ -526,6 +542,65 @@ class WPZOOM_AI_Accessibility {
 			);
 		}
 		return array( $pairs, $unknown );
+	}
+
+	/**
+	 * Elementor pairs under their threshold, as items. These are fixed in the Elementor editor: the Elementor tool
+	 * changes content, not colors, so edit_with is report.
+	 */
+	private static function elementor_items( array $pairs, array &$unknown ): array {
+		$items = array();
+		foreach ( $pairs as $pair ) {
+			$where = sprintf( '.elementor-element-%s', $pair['element_id'] );
+			if ( 'image' === $pair['background']['value'] ) {
+				$unknown[] = sprintf( 'text on %s at the %s widget (Elementor element %s)', $pair['background']['label'], $pair['widget'], $pair['element_id'] );
+				continue;
+			}
+			$text = self::parse_color( $pair['text']['value'] );
+			$back = self::parse_color( $pair['background']['value'] );
+			if ( ! $text || ! $back ) {
+				$unknown[] = sprintf( '%s on %s at the %s widget (Elementor element %s)', $pair['text']['value'], $pair['background']['value'], $pair['widget'], $pair['element_id'] );
+				continue;
+			}
+			$threshold = $pair['large'] ? self::RATIO_LARGE : self::RATIO_TEXT;
+			$ratio     = self::ratio_of( $text, $back );
+			if ( $ratio >= $threshold ) {
+				continue;
+			}
+			$globals = array();
+			if ( '' !== $pair['text']['global'] ) {
+				$globals[] = sprintf( 'the text uses the global color "%s"', $pair['text']['global'] );
+			}
+			if ( '' !== ( $pair['background']['global'] ?? '' ) ) {
+				$globals[] = sprintf( 'the background uses the global color "%s"', $pair['background']['global'] );
+			}
+			$items[] = array(
+				'where'      => $where,
+				'snippet'    => sprintf( '<div data-id="%s" data-element_type="widget">', $pair['element_id'] ),
+				'element_id' => $pair['element_id'],
+				'widget'     => $pair['widget'],
+				'settings'   => array_filter( array( 'text' => $pair['text']['setting'], 'background' => $pair['background']['setting'] ?? ( '' !== $pair['background']['from'] ? 'element ' . $pair['background']['from'] : '' ) ) ),
+				'colors'     => sprintf( '%s on %s', $pair['text']['value'], $pair['background']['value'] ),
+				'ratio'      => self::format_ratio( $ratio ),
+				'needs'      => self::format_ratio( $threshold ),
+				'in_content' => false,
+				'edit_with'  => 'report',
+				'fix'        => sprintf(
+					'%s (%s) on %s is %s; %s needs %s. In the Elementor editor, select the %s widget (element %s) and choose %s in its Style tab, keeping to the brand\'s range, and run it past the user.%s wpzoom_update_elementor_page changes texts, links and images, not colors, so the user makes this change.',
+					ucfirst( $pair['text']['label'] ),
+					$pair['text']['value'],
+					$pair['background']['label'],
+					self::format_ratio( $ratio ),
+					self::RATIO_LARGE === $threshold ? 'heading-size text' : 'text',
+					self::format_ratio( $threshold ),
+					$pair['widget'],
+					$pair['element_id'],
+					self::luminance( $text ) < self::luminance( $back ) ? 'a darker text color or a lighter background' : 'a lighter text color or a darker background',
+					$globals ? ' ' . ucfirst( implode( ', and ', $globals ) ) . ': changing a global color in Site Settings → Global Colors changes it everywhere it is used.' : ''
+				),
+			);
+		}
+		return $items;
 	}
 
 	/** The content pairs under their threshold, as items; pairs with colors that are not plain go to $unknown. */

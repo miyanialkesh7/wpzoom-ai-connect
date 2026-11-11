@@ -200,6 +200,288 @@ class WPZOOM_AI_Elementor {
 		}
 	}
 
+	/* ----- colors, for the accessibility check ----- */
+
+	/**
+	 * Text and background color pairs of a page built with Elementor, read from Elementor's own data rather than its
+	 * CSS. Each widget's color controls count: a value set on the widget, a global color, or the control's default
+	 * global color while Elementor's default colors are on (a heading's Primary, a text's Text, a button's Accent).
+	 * Elementor's selectors say whether a control is a text color or a background. A text color is paired with the
+	 * background of the same part of the widget, else the widget's own background, else the nearest container,
+	 * section or column background, else Site Settings' background, else the page's. Hover states are left out; a
+	 * background image, gradient, video or slideshow is returned as "image" so it is listed, not guessed.
+	 *
+	 * @param int   $post_id The page.
+	 * @param array $root    The page's text and background colors, for what Elementor's Site Settings leave unset.
+	 * @return array|null { pairs, unknown }, or null when the page is not built with Elementor (or Elementor is off).
+	 */
+	public static function color_pairs( int $post_id, array $root ): ?array {
+		if ( ! self::available() ) {
+			return null;
+		}
+		$document = \Elementor\Plugin::$instance->documents->get( $post_id, false );
+		if ( ! $document || ! $document->is_built_with_elementor() ) {
+			return null;
+		}
+		$kits     = \Elementor\Plugin::$instance->kits_manager;
+		$defaults = ! method_exists( $kits, 'is_custom_colors_enabled' ) || $kits->is_custom_colors_enabled();
+		$globals  = self::global_colors();
+		$kit      = self::kit_colors( $globals );
+		$context  = array(
+			'globals'  => $globals,
+			'defaults' => $defaults,
+			'root'     => array(
+				'text'       => '' !== $kit['text'] ? $kit['text'] : (string) ( $root['text'] ?? '' ),
+				'background' => '' !== $kit['background'] ? $kit['background'] : (string) ( $root['background'] ?? '#ffffff' ),
+			),
+		);
+		$background = array(
+			'value' => $context['root']['background'],
+			'label' => '' !== $kit['background'] ? 'the Site Settings background' : 'the page background',
+			'from'  => '',
+		);
+		$out = array( 'pairs' => array(), 'unknown' => array() );
+		// On the front end Elementor keeps style controls (colors among them) aside to load pages faster; its own CSS
+		// generator switches them on like this while it reads widgets, and so does this.
+		$performance = '\Elementor\Core\Frontend\Performance';
+		$switch      = class_exists( $performance ) && method_exists( $performance, 'set_use_style_controls' );
+		$was         = $switch && method_exists( $performance, 'is_use_style_controls' ) ? $performance::is_use_style_controls() : false;
+		if ( $switch ) {
+			$performance::set_use_style_controls( true );
+		}
+		try {
+			self::walk_colors( (array) $document->get_elements_data(), $background, $context, $out );
+		} finally {
+			if ( $switch ) {
+				$performance::set_use_style_controls( $was );
+			}
+		}
+		return $out;
+	}
+
+	/** The kit's global colors (Site Settings → Global Colors): id => [ color, title ]. */
+	private static function global_colors(): array {
+		$out = array();
+		try {
+			$kit = \Elementor\Plugin::$instance->kits_manager->get_active_kit_for_frontend();
+			foreach ( array( 'system_colors', 'custom_colors' ) as $key ) {
+				foreach ( (array) $kit->get_settings_for_display( $key ) as $color ) {
+					if ( is_array( $color ) && isset( $color['_id'], $color['color'] ) ) {
+						$out[ (string) $color['_id'] ] = array( 'color' => (string) $color['color'], 'title' => (string) ( $color['title'] ?? $color['_id'] ) );
+					}
+				}
+			}
+		} catch ( \Throwable $e ) {
+			// no kit: colors set on widgets are still read
+		}
+		return $out;
+	}
+
+	/** The body text and background colors from Site Settings, when set. */
+	private static function kit_colors( array $globals ): array {
+		$out = array( 'text' => '', 'background' => '' );
+		try {
+			$kit      = \Elementor\Plugin::$instance->kits_manager->get_active_kit_for_frontend();
+			$settings = (array) $kit->get_settings();
+			$refs     = (array) ( $settings['__globals__'] ?? array() );
+			$pick     = static function ( string $name ) use ( $settings, $refs, $globals ) {
+				if ( ! empty( $refs[ $name ] ) ) {
+					return self::global_value( (string) $refs[ $name ], $globals )['color'] ?? '';
+				}
+				return is_string( $settings[ $name ] ?? null ) ? (string) $settings[ $name ] : '';
+			};
+			$out['text'] = $pick( 'body_color' );
+			if ( 'classic' === ( $settings['body_background_background'] ?? '' ) && empty( $settings['body_background_image']['url'] ) ) {
+				$out['background'] = $pick( 'body_background_color' );
+			}
+		} catch ( \Throwable $e ) {
+			// no kit
+		}
+		return $out;
+	}
+
+	/** A global color reference (globals/colors?id=primary) as [ color, title ], or null. */
+	private static function global_value( string $ref, array $globals ): ?array {
+		if ( ! preg_match( '/[?&]id=([a-z0-9_-]+)/i', $ref, $m ) ) {
+			return null;
+		}
+		return $globals[ $m[1] ] ?? null;
+	}
+
+	/**
+	 * A color control's value: [ value, global ] (global: the global color's title, or ''), or null when it inherits.
+	 */
+	private static function color_value( array $controls, array $settings, string $name, array $context ): ?array {
+		$refs = (array) ( $settings['__globals__'] ?? array() );
+		if ( ! empty( $refs[ $name ] ) ) {
+			$global = self::global_value( (string) $refs[ $name ], $context['globals'] );
+			return $global ? array( 'value' => $global['color'], 'global' => $global['title'] ) : null;
+		}
+		$value = $settings[ $name ] ?? '';
+		if ( is_string( $value ) && '' !== trim( $value ) ) {
+			return array( 'value' => trim( $value ), 'global' => '' );
+		}
+		// The control's own default global color applies until the user picks something (and the default colors are on).
+		$default = $controls[ $name ]['global']['default'] ?? '';
+		if ( $context['defaults'] && ! array_key_exists( $name, $refs ) && is_string( $default ) && '' !== $default ) {
+			$global = self::global_value( $default, $context['globals'] );
+			return $global ? array( 'value' => $global['color'], 'global' => $global['title'] ) : null;
+		}
+		return null;
+	}
+
+	/**
+	 * The background an element sets for what is inside it (a container's, or a widget's Advanced-tab background):
+	 * [ value, label, from ], "image" as the value for an image, gradient, video or slideshow, or null for none.
+	 */
+	private static function own_background( array $element, $instance, array $settings, array $context, string $prefix ): ?array {
+		$type = (string) ( $settings[ $prefix . 'background_background' ] ?? '' );
+		$id   = (string) $element['id'];
+		if ( in_array( $type, array( 'gradient', 'video', 'slideshow' ), true ) || ( 'classic' === $type && ! empty( $settings[ $prefix . 'background_image' ]['url'] ) ) ) {
+			return array( 'value' => 'image', 'label' => 'a background image, gradient or video', 'from' => $id );
+		}
+		if ( 'classic' !== $type ) {
+			return null;
+		}
+		$color = self::color_value( $instance->get_controls(), $settings, $prefix . 'background_color', $context );
+		if ( ! $color ) {
+			return null;
+		}
+		return array(
+			'value'  => $color['value'],
+			'label'  => sprintf( 'the %s background (element %s)', self::label( $instance, $element ), $id ),
+			'from'   => $id,
+			'global' => $color['global'],
+		);
+	}
+
+	private static function walk_colors( array $elements, array $background, array $context, array &$out ): void {
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) || empty( $element['id'] ) || self::is_atomic( $element ) ) {
+				continue;
+			}
+			$instance = self::instance( $element );
+			if ( ! $instance ) {
+				continue;
+			}
+			$settings  = (array) $instance->get_settings();
+			$is_widget = 'widget' === ( $element['elType'] ?? '' );
+			$own       = self::own_background( $element, $instance, $settings, $context, $is_widget ? '_' : '' );
+			$here      = $own ?: $background;
+			if ( $is_widget ) {
+				self::widget_colors( $element, $instance, $settings, $here, $context, $out );
+			}
+			if ( ! empty( $element['elements'] ) ) {
+				self::walk_colors( (array) $element['elements'], $here, $context, $out );
+			}
+		}
+	}
+
+	/** The text color pairs of one widget. */
+	private static function widget_colors( array $element, $instance, array $settings, array $background, array $context, array &$out ): void {
+		$controls = (array) $instance->get_controls();
+		$texts    = array();
+		$backs    = array();
+		foreach ( $controls as $name => $control ) {
+			$name = (string) $name;
+			if ( 'color' !== ( $control['type'] ?? '' ) || '_' === substr( $name, 0, 1 ) || preg_match( '/hover|active|focus|overlay|_b$|_tablet$|_mobile$/', $name ) ) {
+				continue;
+			}
+			if ( ( ! empty( $control['responsive'] ) && isset( $control['parent'] ) ) || ! $instance->is_control_visible( $control, $settings ) ) {
+				continue;
+			}
+			foreach ( (array) ( $control['selectors'] ?? array() ) as $selector => $css ) {
+				if ( ! preg_match_all( '/(?:^|;)\s*([a-z-]+)\s*:\s*\{\{VALUE\}\}/', (string) $css, $m ) ) {
+					continue;
+				}
+				$where = trim( str_replace( '{{WRAPPER}}', '', explode( ',', (string) $selector )[0] ) );
+				if ( in_array( 'color', $m[1], true ) ) {
+					$texts[ $name ] = $where;
+				} elseif ( array_intersect( array( 'background-color', 'background' ), $m[1] ) ) {
+					$backs[ $name ] = $where;
+				}
+				break;
+			}
+		}
+
+		$widget   = self::label( $instance, $element );
+		$id       = (string) $element['id'];
+		$heading  = 'heading' === ( $element['widgetType'] ?? '' );
+		$found    = false;
+		foreach ( $texts as $name => $where ) {
+			$text = self::color_value( $controls, $settings, $name, $context );
+			if ( ! $text && 'button_text_color' === $name ) {
+				$text = array( 'value' => '#ffffff', 'global' => '' ); // Elementor's own button style
+			}
+			if ( ! $text ) {
+				continue; // inherits: covered by the widget-level pair below
+			}
+			$found = true;
+			// The background of the same part of the widget, the most specific one that contains it.
+			$back = null;
+			$best = -1;
+			foreach ( $backs as $back_name => $back_where ) {
+				$contains = '' === $back_where || $back_where === $where || 0 === strpos( $where, $back_where . ' ' );
+				if ( ! $contains || strlen( $back_where ) <= $best ) {
+					continue;
+				}
+				$type_key = substr( $back_name, 0, -strlen( '_color' ) ) . '_background';
+				$type     = (string) ( $settings[ $type_key ] ?? 'classic' );
+				if ( '' === $type ) {
+					continue; // that background is off
+				}
+				if ( 'classic' !== $type ) {
+					$back = array( 'value' => 'image', 'label' => 'a gradient', 'from' => $id );
+					$best = strlen( $back_where );
+					continue;
+				}
+				$color = self::color_value( $controls, $settings, $back_name, $context );
+				if ( $color ) {
+					$back = array( 'value' => $color['value'], 'label' => self::control_label( $controls, $back_name ), 'from' => $id, 'global' => $color['global'], 'setting' => $back_name );
+					$best = strlen( $back_where );
+				}
+			}
+			if ( ! $back && 'button_text_color' === $name ) {
+				$back = array( 'value' => '#69727d', 'label' => 'Elementor\'s default button background', 'from' => $id ); // Elementor's own button style
+			}
+			$back = $back ?: $background;
+			$size = $heading ? strtolower( (string) ( $settings['header_size'] ?? 'h2' ) ) : '';
+			$out['pairs'][] = array(
+				'element_id' => $id,
+				'widget'     => $widget,
+				'text'       => array( 'value' => $text['value'], 'setting' => $name, 'label' => self::control_label( $controls, $name ), 'global' => $text['global'] ),
+				'background' => $back,
+				'large'      => in_array( $size, array( 'h1', 'h2', 'h3' ), true ) || ( ! $heading && false !== strpos( $name, 'title' ) ),
+			);
+		}
+		// A widget with text that sets no text color of its own inherits the page's, which matters on a background
+		// an Elementor element sets.
+		if ( ! $found && '' !== $background['from'] && self::has_text( $controls, $settings ) && '' !== $context['root']['text'] ) {
+			$out['pairs'][] = array(
+				'element_id' => $id,
+				'widget'     => $widget,
+				'text'       => array( 'value' => $context['root']['text'], 'setting' => '', 'label' => 'the page\'s text color', 'global' => '' ),
+				'background' => $background,
+				'large'      => $heading,
+			);
+		}
+	}
+
+	private static function control_label( array $controls, string $name ): string {
+		$label = (string) ( $controls[ $name ]['label'] ?? '' );
+		return '' !== $label ? wp_strip_all_tags( $label ) : $name;
+	}
+
+	/** Whether a widget shows text: a filled text, textarea or editor field. */
+	private static function has_text( array $controls, array $settings ): bool {
+		foreach ( $controls as $name => $control ) {
+			if ( in_array( $control['type'] ?? '', array( 'text', 'textarea', 'wysiwyg' ), true ) && '_' !== substr( (string) $name, 0, 1 ) && is_string( $settings[ $name ] ?? null ) && '' !== trim( wp_strip_all_tags( $settings[ $name ] ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/* ----- abilities ----- */
 
 	/** Posts, pages and Elementor templates (headers, footers, popups...) built with Elementor. */
