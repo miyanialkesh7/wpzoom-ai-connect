@@ -110,6 +110,8 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 * New: wpzoom/connect-ai, wpzoom/verify-ai-code and wpzoom/ai-status work without Inspiro Starter Sites too (the connection is shared with it). The first catalog request on an unconnected site answers with the next step instead of an error.
 * Changed: with Inspiro Starter Sites active, the catalog abilities keep using its code, cache and stylesheet.
 * New: check a published page for common accessibility problems: missing alt text, empty or unclear links, skipped headings, unlabelled fields, missing page language, untitled embeds, and low contrast in the theme's own color settings, in colors set on blocks and in Elementor widgets. Each finding says where it is, how to fix it and which tool makes the change; the check itself changes nothing. An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet.
+* Improved: theme settings on GeneratePress, Astra, Kadence, Blocksy, OceanWP, Neve, Hello Elementor, Twenty Twenty-Five and other themes: range sliders (logo width, sizes) are described as numbers with their limits, and a theme's cached stylesheet is refreshed after a change, so the front end shows it at once. The README lists what works on each theme.
+* Fixed: theme settings whose ids contain brackets (GeneratePress, Astra, OceanWP) can now be changed through the connection; the abilities routed as DELETE read their input from the request body as well as the URL.
 
 = 0.11.0 =
 * New: change the site title and tagline through the connection (the AI asks for it often). The other Settings screens stay read-only for the connection, as before.
