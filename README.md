@@ -6,7 +6,8 @@ Every MCP client that discovers abilities sees them as tools: the WPZOOM connect
 the official MCP Adapter and the core AI client. The plugin ships no transport, no OAuth and no tokens: it registers
 abilities, and the connectors do the rest. Everything runs as the WordPress user the assistant connects as.
 
-Version 0.2.0 (2026-10-29): 20 abilities. Verified on WordPress 7.1 with Inspiro Premium, Inspiro Lite and Eclipse.
+Version 0.2.0 (2026-10-29): 20 abilities. Verified on WordPress 7.1 with Inspiro Premium, Inspiro Lite and Eclipse;
+see [Theme coverage](#theme-coverage) for Foodica, Tribune, Indigo, Academica, Astra, GeneratePress and Twenty Twenty-Five.
 
 ## Abilities
 
@@ -15,8 +16,8 @@ Version 0.2.0 (2026-10-29): 20 abilities. Verified on WordPress 7.1 with Inspiro
 | `wpzoom/site-overview` | Theme, palette and header state, WPZOOM plugins, content counts, what to call next | | `edit_theme_options` or `edit_pages` |
 | `wpzoom/list-theme-settings` | Every Customizer setting the user may change, grouped by section: id, label, type, choices, default, value. Filters `section`, `search` | any theme | `edit_theme_options` |
 | `wpzoom/update-theme-settings` | Change several settings at once; validates ids and values first, runs the setting's own sanitizer, returns before/after | any theme | `edit_theme_options` |
-| `wpzoom/list-patterns` | The theme's block patterns (`wpzoom/*`, category `inspiro`) | WPZOOM theme | `edit_pages` |
-| `wpzoom/insert-pattern` | Append/prepend a pattern to a page, or create a draft page from it | WPZOOM theme | `edit_post` / `edit_pages` |
+| `wpzoom/list-patterns` | The active theme's block patterns (its `patterns/` folder and its own slug prefix, whatever the prefix) plus WPZOOM pattern plugins; template parts and full-page templates are left out | theme with patterns | `edit_pages` |
+| `wpzoom/insert-pattern` | Append/prepend a pattern to a page, or create a draft page from it | theme with patterns | `edit_post` / `edit_pages` |
 | `wpzoom/list-demos` | Starter sites with id, builder, categories, preview, required plugins; which is imported | Inspiro Starter Sites | `import` |
 | `wpzoom/import-demo` | Background import of a starter site (plugins, content, media, widgets, settings, homepage). Requires `confirm: true` | Inspiro Starter Sites | `import` |
 | `wpzoom/job-status` | Progress and result of a background job | | `edit_pages` |
@@ -35,8 +36,18 @@ Version 0.2.0 (2026-10-29): 20 abilities. Verified on WordPress 7.1 with Inspiro
 **Theme settings** come from the Customizer itself: a `WP_Customize_Manager` is bootstrapped and every registered
 control with a setting the user may edit is listed (Inspiro Lite: 81 settings in 11 sections). WPZOOM framework
 themes register their controls only on the Customizer screen, so their `wpzoom_customizer_data` definition is merged
-in as a second source (Inspiro Premium: 302 settings). Checkboxes take booleans and are stored the way each theme
-expects; choices accept the value or its label; unknown ids come back with suggestions and nothing is written.
+in as a second source (Inspiro Premium: 302 settings); their font-family selects, whose choices the Customizer builds
+in JavaScript, get the standard and popular Google fonts as choices and accept any Google Font name. Astra builds
+most of its controls in JavaScript from PHP configuration arrays, so its colors, selects, toggles, sliders, text
+and HTML controls are read from those (responsive, spacing, typography-group and builder controls are not). Neve and
+Blocksy register their Customizer options only when the manager global exists at theme load, so the plugin boots them
+first; Blocksy's React-only settings are described from its option tree, OceanWP's from the type its "headless"
+controls keep in their JSON data.
+Checkboxes take booleans and are stored the way each theme expects; choices accept the value or its label; colors
+take hex, rgba/hsla, a CSS variable such as `var(--accent)` or a keyword; settings whose default is an array
+(responsive sizes, color objects) are type `object` and take an object with the same keys; unknown ids come back with
+suggestions and nothing is written, and an id the current user may not change says which capability it needs. `base[key]` settings (GeneratePress, Astra) are read back from the stored array, because a
+Customizer setting snapshots the array when it is built.
 
 **Background jobs** (`includes/class-wpzoom-ai-jobs.php`): demo imports and AI page builds are queued in an option
 and run by WP-Cron, spawned at once; `wpzoom/job-status` reports phase, percent, messages and the result. A job
@@ -55,7 +66,9 @@ route rule. The user's own sessions and other application passwords are untouche
 
 ## Trying it
 
-Core REST with an application password (read-only abilities are GET with `?input[...]`, the others POST):
+Core REST with an application password (read-only abilities are GET with `?input[...]`, the others POST; abilities
+annotated `destructive`, such as `wpzoom/update-theme-settings` and `wpzoom/update-theme-options`, must be sent as
+DELETE or core answers 405, with the input in the query string: `?input[settings][color-link]=%23ff0000`):
 
 ```bash
 curl -u admin:APP_PASSWORD "https://example.com/wp-json/wp-abilities/v1/abilities/wpzoom/diagnose/run"
@@ -69,6 +82,61 @@ Through **WPVibe**: its Worker reads `GET /wp-json/wpvibe/v1/abilities` and runs
 Through the **WPZOOM connector**: pair the site; the abilities appear as `wpzoom_*` tools.
 
 **AI Connect** (top-level admin menu, also where activation lands) is the welcome screen for site owners: pick your AI (Claude, ChatGPT, Cursor and others, each with a short guide), connect this site in one click (opens `https://mcp.wpzoom.com/connect?site_url=…&return=…`, which signs the user in, runs the WordPress approval and sends them back), prompts to try that match what the site has, what your AI can do here, checkups worth fixing, and a collapsed "For developers" section with endpoints and the ability list. Connections are the application passwords named "WPZOOM AI Connect" and can be removed from the page. The admin design system is `assets/admin/wpzoom-ai.css` (blue #3496FF and dark #242628 on light grey, from the WPZOOM dashboard Figma); `assets/admin/style-guide.html` shows every element.
+
+## Theme coverage
+
+Tested on 2026-11-11 on WordPress 7.1.4 / PHP 8.4, as an administrator, through `wp eval` and through REST with an
+application password named "WPZOOM AI Connect" (so the connection's permission ceiling applied). Every write was
+checked against the stored theme mod or option and, for colors, against the front-end CSS, then set back.
+"Sections" is `wpzoom/list-patterns` + `wpzoom/insert-pattern` (insert into a new draft page, read back, delete).
+
+| Theme | Site overview | Theme settings list | Theme settings write | Theme Options | Sections | Diagnose |
+|---|---|---|---|---|---|---|
+| Foodica PRO 5.2.4 | works | works: 255 settings in 43 sections (palette, colors, header, slider, fonts) | works (link color, body font) | works: 112 options in 6 tabs | works: 43 patterns listed and inserted | works, 13 checks |
+| Tribune 4.3.4 | works | works: 183 settings in 33 sections | works (link color, body font) | works: 62 options in 4 tabs | works: 1 pattern (homepage template) | works, 13 checks |
+| Indigo 1.1.1 | works | works: 209 settings in 38 sections | works (color scheme) | works: 72 options in 4 tabs | n/a: the theme ships no block patterns | works, 13 checks |
+| Academica Pro 3.2.0 | works | works: 171 settings in 35 sections | works (link color) | works: 35 options in 3 tabs | n/a: no block patterns | works, 13 checks |
+| Eclipse 1.0.14 (Theme Options theme) | works | works: 131 settings in 28 sections | works (link color) | works: 57 options in 4 tabs | n/a: no block patterns | works, 13 checks |
+| Astra 4.14.2 | works (not a WPZOOM theme) | partial: 405 settings in 72 sections (colors, layout choices, toggles, sliders, text, copyright HTML); responsive, spacing, typography-group, border, background and header/footer builder controls are not listed | works (accent color) | n/a | n/a: no block patterns | works, 11 checks |
+| GeneratePress 3.6.1 | works (not a WPZOOM theme) | works: 142 settings in 16 sections (76 colors, typography, layout) | works (link color) | n/a | n/a: no block patterns | works, 11 checks |
+| Twenty Twenty-Five 1.5 | works, says it is a block theme | partial: 6 core settings (site identity, front page); the design lives in the Site Editor's Styles, which no ability reads or writes yet | works (tagline) | n/a | works: 57 of its 98 patterns (template parts and full-page templates are left out) | works, 10 checks |
+| OceanWP 4.2.8 | works (not a WPZOOM theme) | works: 2,195 settings in 16 sections (412 colors with hover variants, 178 layout choices, per-device sizes and units); dividers, notes and upsells are left out | works (primary color) | n/a | n/a: no block patterns | works, 11 checks |
+| Neve 4.2.19 | works (not a WPZOOM theme) | works: 167 settings in 19 sections (21 colors, 27 typography, 49 choices); responsive values are JSON strings, described as such | works (cover text color) | n/a | works: 11 patterns listed and inserted | works, 11 checks |
+| Blocksy 2.1.57 | works (not a WPZOOM theme) | works: 1,297 settings in 41 sections (315 choices, 134 numbers, 77 switches, 612 structured objects such as color sets and spacing, 132 typography) | works (base text color object, hover-effect switch) | n/a | works: 12 patterns listed and inserted | works, 11 checks |
+| Kadence 1.6.0 | works (not a WPZOOM theme) | works: 966 settings in 99 sections (colors, layout, header/footer builder parts, typography); 359 are structured objects (responsive sizes, color objects, borders) typed `object` | works as administrator (layout choice, color object); **no through the connection**: Kadence requires `manage_options` for every setting, which the connection has for reading only, and the error says so | n/a | n/a: Kadence's patterns come from the Kadence Blocks plugin, not the theme | works, 11 checks |
+
+- **Foodica, Tribune, Indigo, Academica, Eclipse**: the WPZOOM framework builds these themes' Customizer controls
+  only on the Customizer screen, so settings come from the `wpzoom_customizer_data` definition. Writes use the
+  definition's sanitizer. The homepage, banner and feed options live in WPZOOM → Theme Options and are reachable
+  through `wpzoom/list-theme-options` / `wpzoom/update-theme-options`; code fields (ad codes, scripts) are left out.
+  Framework builds after November 2026 ship their own `components/abilities` module, which registers the same four
+  abilities first; on such a build the theme's copy answers, and it has to be kept in step with the plugin's classes.
+- **Astra**: settings are read from Astra's JavaScript control configurations and written to the `astra-settings`
+  option, with Astra's own sanitizers. Global colors appear as `var(--ast-global-color-0)`…`8` and are accepted as
+  values. If Astra is set to load its CSS from a file, a write may need Astra's cache refreshed before it shows.
+- **GeneratePress**: colors default to its global palette (`var(--accent)` and the like); those values are accepted.
+  Writing one setting persists the whole `generate_settings` array with GeneratePress's defaults, as the Customizer
+  does. The `global_colors` palette is listed as a color setting but holds an array; change the individual colors.
+- **OceanWP**: its React controls are registered as "headless" controls whose real type and choices sit in the
+  control's JSON data; the plugin reads them from there. A color control carries two settings (normal and hover),
+  listed separately. Decorative controls (dividers, titles, notes, links, upsells) are skipped.
+- **Neve**: registers its Customizer modules only when the manager global exists while the theme loads, so the
+  plugin boots its loader before `customize_register`. Responsive values (`neve_container_width`, spacing) are JSON
+  strings and are listed as text with their keys. Headings, tabs and upsells are skipped.
+- **Blocksy**: loads its whole Customizer file only when the manager global exists while the theme loads; the plugin
+  includes it, then describes the settings from Blocksy's option tree (its controls are React). Colors are objects
+  (`{"default": {"color": "#…"}}`, hover under `hover`), switches store `yes`/`no`, sections follow Blocksy's panels.
+- **Kadence**: settings are real Customizer controls, so reads are complete; radio-icon choices are taken from the
+  control's `input_attrs`. Most values are objects (`{"size": {"desktop": 200}, "unit": {"desktop": "px"}}`,
+  `{"color": "palette3"}`), listed as type `object` with their keys; a plain color or number is refused. Kadence sets
+  no sanitizer on most settings, so the plugin's key check is the only validation. Through the WPZOOM AI Connect
+  connection every Kadence setting is read-only (see the `manage_options` note above).
+- **Twenty Twenty-Five and other block themes**: `wpzoom/list-theme-settings` only has site identity and front page.
+  Colors, fonts and layout are Global Styles; until an ability covers them, style changes go through
+  `wpzoom/add-custom-css`. The theme's patterns work as on any theme.
+- **Section catalog** (`wpzoom/list-sections`, `wpzoom/insert-sections`, from ai.wpzoom.com): works on Inspiro
+  Premium through its license. On every other theme it needs the WPZOOM AI email registration (`wpzoom/connect-ai`,
+  `wpzoom/verify-ai-code`); the abilities say so instead of reporting the catalog as down.
 
 ## Files
 
@@ -116,5 +184,7 @@ gh release create v0.7.4 --title 0.7.4 --notes-from-tag
 
 ## Not yet
 
-AI demo generation (the Starter Sites generator is admin-ajax only), Eclipse-style Theme Options (not Customizer),
-Foodica-specific settings beyond the Customizer, per-ability metering, an audit log of what assistants changed.
+AI demo generation (the Starter Sites generator is admin-ajax only), Global Styles of block themes (Twenty
+Twenty-Five and the like: colors, fonts, layout), Hello Elementor's kit settings, Astra's responsive and grouped
+controls, Kadence writes through the connection (its settings need `manage_options`), per-ability metering, an audit
+log of what assistants changed.

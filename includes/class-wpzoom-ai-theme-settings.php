@@ -51,6 +51,7 @@ class WPZOOM_AI_Theme_Settings {
 		ob_start();
 		try {
 			$manager->register_controls();
+			self::boot_theme_customizer();
 			do_action( 'customize_register', $manager ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's hook, fired so the theme registers its Customizer controls.
 		} catch ( Throwable $e ) {
 			// A theme control that cannot be built outside the Customizer screen: continue with what registered.
@@ -58,6 +59,34 @@ class WPZOOM_AI_Theme_Settings {
 		ob_end_clean();
 		restore_error_handler();
 		return $manager;
+	}
+
+	/**
+	 * Themes that hook their Customizer modules only when the manager global already exists while the theme
+	 * loads (Neve) never register outside the Customizer screen: boot them now that the global is set.
+	 */
+	private static function boot_theme_customizer(): void {
+		if ( did_action( 'customize_register' ) ) {
+			return;
+		}
+		if ( class_exists( '\Neve\Customizer\Loader' ) ) {
+			( new \Neve\Customizer\Loader() )->init();
+		}
+		$blocksy = get_template_directory() . '/inc/customizer/init.php';
+		if ( function_exists( 'blocksy_get_options' ) && ! function_exists( 'blocksy_sync_single_post_container' ) && is_readable( $blocksy ) ) {
+			require $blocksy; // Blocksy includes it only when $wp_customize exists while the theme loads.
+		}
+	}
+
+	/** Control types that only decorate the Customizer (OceanWP and Neve dividers, titles, notes, upsells, tabs). */
+	const DECORATIVE_TYPES = array( 'ocean-divider', 'ocean-title', 'ocean-content', 'ocean-spacer', 'ocean-upsell', 'ocean-links', 'customizer-heading', 'neve_customizer_heading', 'nv_simple_upsell', 'interface-tabs' );
+
+	/** The control's real type: OceanWP replaces it with "ocean-headless" and keeps the original in its JSON data. */
+	private static function control_type( WP_Customize_Control $control ): string {
+		if ( 'ocean-headless' === $control->type && is_array( $control->json ) && ! empty( $control->json['oceanControlType'] ) ) {
+			return (string) $control->json['oceanControlType'];
+		}
+		return (string) $control->type;
 	}
 
 	/** The WPZOOM framework definition, when the theme has one: id => option definition. */
@@ -91,24 +120,30 @@ class WPZOOM_AI_Theme_Settings {
 		$framework     = self::framework_options();
 
 		foreach ( $manager->controls() as $control ) {
-			$setting = $control->setting instanceof WP_Customize_Setting ? $control->setting : null;
-			if ( ! $setting || ! $setting->check_capabilities() ) {
-				continue;
-			}
-			$id = $setting->id;
-			foreach ( self::SKIP_SETTINGS as $skip ) {
-				if ( 0 === strpos( $id, $skip ) || $id === rtrim( $skip, '[' ) ) {
-					continue 2;
+			$settings = array();
+			if ( $control->setting instanceof WP_Customize_Setting ) {
+				$settings[''] = $control->setting;
+			} elseif ( is_array( $control->settings ) ) {
+				foreach ( $control->settings as $key => $linked ) {
+					if ( $linked instanceof WP_Customize_Setting ) {
+						$settings[ (string) $key ] = $linked; // e.g. OceanWP color controls: a normal and a hover setting.
+					}
 				}
 			}
-			if ( preg_match( self::CODE_ID, $id ) || $control instanceof WP_Customize_Code_Editor_Control || 'code_editor' === $control->type ) {
-				continue;
+			foreach ( $settings as $key => $setting ) {
+				$described = self::describe_linked( $control, $setting, $key, $framework, $manager );
+				if ( $described ) {
+					self::$catalog[ $setting->id ] = $described;
+				}
 			}
-			if ( isset( self::$catalog[ $id ] ) || in_array( $control->type, array( 'hidden' ), true ) ) {
-				continue;
+		}
+		foreach ( self::astra_controls( $manager ) as $id => $described ) {
+			if ( ! isset( self::$catalog[ $id ] ) ) {
+				self::$catalog[ $id ] = $described;
 			}
-			$described = self::describe_control( $control, $setting, $framework[ $id ] ?? null, $manager );
-			if ( $described ) {
+		}
+		foreach ( self::blocksy_settings( $manager ) as $id => $described ) {
+			if ( ! isset( self::$catalog[ $id ] ) ) {
 				self::$catalog[ $id ] = $described;
 			}
 		}
@@ -128,6 +163,37 @@ class WPZOOM_AI_Theme_Settings {
 			}
 		}
 		return self::$catalog;
+	}
+
+	/**
+	 * One setting linked to a control (most controls have one, under the "default" key), or null when it is not
+	 * for an AI: hidden, decorative, code, or outside the user's capabilities.
+	 */
+	private static function describe_linked( WP_Customize_Control $control, WP_Customize_Setting $setting, string $key, array $framework, WP_Customize_Manager $manager ): ?array {
+		if ( ! $setting->check_capabilities() ) {
+			return null;
+		}
+		$id = $setting->id;
+		foreach ( self::SKIP_SETTINGS as $skip ) {
+			if ( 0 === strpos( $id, $skip ) || $id === rtrim( $skip, '[' ) ) {
+				return null;
+			}
+		}
+		if ( preg_match( self::CODE_ID, $id ) || $control instanceof WP_Customize_Code_Editor_Control || 'code_editor' === $control->type ) {
+			return null;
+		}
+		if ( isset( self::$catalog[ $id ] ) || in_array( $control->type, array( 'hidden' ), true ) || in_array( self::control_type( $control ), self::DECORATIVE_TYPES, true ) ) {
+			return null;
+		}
+		$described = self::describe_control( $control, $setting, $framework[ $id ] ?? null, $manager );
+		if ( $described && '' !== $key && 'default' !== $key && $key !== $id ) {
+			$described['label'] = trim( $described['label'] . ' (' . self::humanize( $key ) . ')' );
+			if ( 'choice' === $described['type'] && is_numeric( $setting->default ) ) {
+				$described['type'] = 'number'; // A numeric companion of a radio control (WooCommerce thumbnail cropping width).
+				unset( $described['choices'] );
+			}
+		}
+		return $described;
 	}
 
 	/** Describes an option from the WPZOOM framework's definition array (no control object available). */
@@ -164,6 +230,12 @@ class WPZOOM_AI_Theme_Settings {
 			$kind = 'text';
 		}
 
+		$font = self::is_font_family( $id, $setting['sanitize_callback'] ?? null );
+		if ( $font ) {
+			$kind    = 'choice';
+			$choices = self::font_choices();
+		}
+
 		$described = array(
 			'id'            => $id,
 			'label'         => self::text( $control['label'] ?? '' ) ?: self::humanize( $id ),
@@ -177,6 +249,10 @@ class WPZOOM_AI_Theme_Settings {
 		);
 		if ( null !== $choices ) {
 			$described['choices'] = $choices;
+		}
+		if ( $font ) {
+			$described['choices_open'] = true;
+			$described['description']  = trim( $described['description'] . ' ' . self::FONT_NOTE );
 		}
 		if ( 'number' === $kind ) {
 			foreach ( array( 'min', 'max', 'step' ) as $key ) {
@@ -210,7 +286,7 @@ class WPZOOM_AI_Theme_Settings {
 
 	private static function kind_from_control( WP_Customize_Control $control, ?array $framework = null ): array {
 		$class   = get_class( $control );
-		$type    = (string) $control->type;
+		$type    = self::control_type( $control );
 		$fw_type = (string) ( $framework['control']['control_type'] ?? '' ) . ' ' . (string) ( $framework['control']['type'] ?? '' );
 		$hay     = strtolower( $class . ' ' . $type . ' ' . $fw_type );
 		$choices = null;
@@ -235,9 +311,21 @@ class WPZOOM_AI_Theme_Settings {
 		} elseif ( ! empty( $control->choices ) && is_array( $control->choices ) ) {
 			$kind    = 'choice';
 			$choices = self::choices( $control->choices );
+		} elseif ( is_array( $control->json ) && ! empty( $control->json['choices'] ) && is_array( $control->json['choices'] ) ) {
+			$kind    = 'choice'; // OceanWP hands the choices to its React controls through the JSON data.
+			$choices = self::choices( $control->json['choices'] );
 		} elseif ( false !== strpos( $hay, 'radio' ) || false !== strpos( $hay, 'select' ) ) {
 			$kind    = 'choice';
 			$choices = self::choices( (array) ( $framework['control']['choices'] ?? array() ) );
+			if ( ! $choices && is_array( $control->input_attrs ) ) {
+				// Kadence keeps a radio icon's options in input_attrs['layout'] (value => tooltip + icon), others in 'options'.
+				foreach ( array( 'layout', 'options', 'choices' ) as $key ) {
+					if ( ! empty( $control->input_attrs[ $key ] ) && is_array( $control->input_attrs[ $key ] ) ) {
+						$choices = self::choices( $control->input_attrs[ $key ] );
+						break;
+					}
+				}
+			}
 		} elseif ( false !== strpos( $hay, 'range' ) || false !== strpos( $hay, 'slider' ) || in_array( $type, array( 'number', 'range' ), true ) ) {
 			$kind = 'number';
 		} elseif ( false !== strpos( $hay, 'image' ) || false !== strpos( $hay, 'media' ) || false !== strpos( $hay, 'upload' ) || false !== strpos( $hay, 'cropped' ) ) {
@@ -254,6 +342,32 @@ class WPZOOM_AI_Theme_Settings {
 
 	private static function describe_control( WP_Customize_Control $control, WP_Customize_Setting $setting, ?array $framework, WP_Customize_Manager $manager ): ?array {
 		list( $kind, $choices ) = self::kind_from_control( $control, $framework );
+		$font = empty( $choices ) && self::is_font_family( $setting->id, $framework['setting']['sanitize_callback'] ?? $setting->sanitize_callback );
+		if ( $font ) {
+			$kind    = 'choice';
+			$choices = self::font_choices();
+		}
+		$default = $setting->default;
+		if ( is_array( $default ) && $default && ! in_array( $kind, array( 'typography', 'gradient' ), true ) && empty( $choices ) ) {
+			// Kadence (and others) store responsive sizes, color objects, borders and shadows as arrays: a plain
+			// color or number would corrupt them.
+			$kind = 'object';
+		}
+		$json_keys = null;
+		if ( is_string( $default ) && '' !== $default && '{' === $default[0] && is_array( json_decode( $default, true ) ) && empty( $choices ) ) {
+			// Neve and OceanWP keep responsive values as JSON strings.
+			$kind      = 'text';
+			$json_keys = array_keys( json_decode( $default, true ) );
+		} elseif ( is_scalar( $default ) && ! is_bool( $default ) && '' !== (string) $default && empty( $choices ) ) {
+			// A scalar linked to a typography or range control (OceanWP's per-device size and unit settings).
+			if ( 'typography' === $kind ) {
+				$kind = is_numeric( $default ) ? 'number' : 'text';
+			} elseif ( 'number' === $kind && ! is_numeric( $default ) ) {
+				$kind = 'text';
+			}
+		} elseif ( 'typography' === $kind && preg_match( '/\[[^\]]+\]$/', $setting->id ) && ! is_array( $default ) ) {
+			$kind = 'text'; // One part of a typography control (font-family, font-size...), stored on its own.
+		}
 		$section   = self::section_info( $manager, (string) $control->section );
 		$label     = self::text( $control->label ?: ( $framework['control']['label'] ?? '' ) );
 		if ( '' === $label ) {
@@ -289,7 +403,296 @@ class WPZOOM_AI_Theme_Settings {
 		if ( 'image' === $kind ) {
 			$described['description'] = trim( $described['description'] . ' ' . __( 'Send an image URL from the Media Library (or an attachment id for cropped-image settings).', 'wpzoom-ai-connect' ) );
 		}
+		if ( $font ) {
+			$described['choices_open'] = true;
+			$described['description']  = trim( $described['description'] . ' ' . self::FONT_NOTE );
+		}
+		if ( $json_keys ) {
+			$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Stored as a JSON string with the keys %s; send the whole string shaped like the current value.', implode( ', ', array_map( 'strval', $json_keys ) ) ) );
+		}
+		if ( 'object' === $kind ) {
+			$keys = implode( ', ', array_map( 'strval', array_keys( $setting->default ) ) );
+			$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or the theme\'s palette slugs.', $keys ) );
+		}
 		return $described;
+	}
+
+	/* ---------- fonts (WPZOOM framework) ---------- */
+
+	const FONT_NOTE = 'The listed fonts are the standard and most popular ones; any Google Font name (e.g. "Playfair Display") is accepted too.';
+
+	/** Whether a WPZOOM framework setting is a font-family select (its choices are built in JavaScript). */
+	private static function is_font_family( string $id, $sanitize ): bool {
+		if ( ! function_exists( 'zoom_customizer_sanitize_font_choice' ) ) {
+			return false;
+		}
+		return 'zoom_customizer_sanitize_font_choice' === $sanitize || (bool) preg_match( '/-font-family$/', $id );
+	}
+
+	/** Standard fonts (with any custom fonts the framework merges in) and the popular Google fonts. */
+	public static function font_choices(): array {
+		static $choices = null;
+		if ( null !== $choices ) {
+			return $choices;
+		}
+		$choices = array();
+		$groups  = array();
+		if ( function_exists( 'zoom_customizer_get_standard_fonts' ) ) {
+			$groups['Standard'] = zoom_customizer_get_standard_fonts();
+		}
+		if ( function_exists( 'zoom_customizer_get_popular_google_fonts' ) ) {
+			$groups['Popular Google Fonts'] = zoom_customizer_get_popular_google_fonts();
+		}
+		foreach ( $groups as $group => $fonts ) {
+			foreach ( (array) $fonts as $name => $font ) {
+				$choices[] = array(
+					'value' => (string) $name,
+					'label' => self::text( is_array( $font ) && isset( $font['label'] ) ? $font['label'] : $name ),
+					'group' => $group,
+				);
+			}
+		}
+		return $choices;
+	}
+
+	/* ---------- Astra ---------- */
+
+	/**
+	 * Astra builds most of its Customizer controls in JavaScript from PHP configuration arrays, so the
+	 * manager has settings for only a handful of them. Describe the simple ones (colors, selects, toggles,
+	 * sliders, text, fonts) from those configurations; grouped/responsive controls stay out.
+	 *
+	 * @return array<string, array>
+	 */
+	private static function astra_controls( WP_Customize_Manager $manager ): array {
+		if ( ! class_exists( 'Astra_Customizer' ) || ! method_exists( 'Astra_Customizer', 'get_js_configs' ) ) {
+			return array();
+		}
+		$kinds = array(
+			'ast-color'          => 'color',
+			'ast-selector'       => 'choice',
+			'ast-select'         => 'choice',
+			'ast-radio-image'    => 'choice',
+			'ast-toggle-control' => 'checkbox',
+			'ast-slider'         => 'number',
+			'ast-number'         => 'number',
+			'ast-text-input'     => 'text',
+			'ast-font'           => 'text',
+			'ast-html-editor'    => 'html',
+		);
+		$out = array();
+		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		ob_start();
+		try {
+			$configs = Astra_Customizer::get_js_configs();
+			if ( empty( $configs['controls'] ) ) {
+				// Outside the Customizer screen Astra loads no configurations: do what it does there.
+				$astra = Astra_Customizer::get_instance();
+				if ( ! class_exists( 'Astra_Site_Layout_Configs' ) && method_exists( $astra, 'include_configurations' ) ) {
+					$astra->include_configurations();
+				}
+				if ( method_exists( $astra, 'prepare_customizer_javascript_configs' ) ) {
+					$astra->prepare_customizer_javascript_configs();
+				}
+				$configs = Astra_Customizer::get_js_configs();
+			}
+			$lists = array_values( (array) ( $configs['controls'] ?? array() ) );
+			foreach ( (array) ( $configs['sub_controls'] ?? array() ) as $sub ) {
+				$lists[] = $sub;
+			}
+			foreach ( $lists as $controls ) {
+				foreach ( (array) $controls as $config ) {
+					$id   = (string) ( $config['name'] ?? '' );
+					$type = (string) ( $config['type'] ?? $config['control'] ?? '' );
+					if ( '' === $id || ! isset( $kinds[ $type ] ) || ! empty( $config['responsive'] ) || false !== strpos( $id, 'ast-callback-notice' ) ) {
+						continue;
+					}
+					if ( ! empty( $config['capability'] ) && ! current_user_can( (string) $config['capability'] ) ) {
+						continue;
+					}
+					$kind       = $kinds[ $type ];
+					$section_id = (string) ( $config['section'] ?? '' );
+					$section    = $configs['sections'][ $section_id ] ?? null;
+					$title      = is_array( $section ) ? self::text( $section['title'] ?? $section_id ) : '';
+					if ( '' === $title ) {
+						$title = self::section_info( $manager, $section_id )['title'];
+					}
+					$panel = is_array( $section ) && ! empty( $section['panel'] ) && isset( $configs['panels'][ $section['panel'] ] ) ? self::text( $configs['panels'][ $section['panel'] ]['title'] ?? '' ) : '';
+					$sanitize = $config['sanitize_callback'] ?? null;
+					if ( ! $sanitize && class_exists( 'Astra_Customizer_Control_Base' ) && method_exists( 'Astra_Customizer_Control_Base', 'get_sanitize_call' ) ) {
+						$sanitize = Astra_Customizer_Control_Base::get_sanitize_call( $type ); // What Astra itself runs when the Customizer saves this control.
+					}
+					$described = array(
+						'id'            => $id,
+						'label'         => self::text( $config['label'] ?? $config['title'] ?? '' ) ?: self::humanize( $id ),
+						'description'   => self::text( $config['description'] ?? '' ),
+						'section'       => $section_id,
+						'section_title' => trim( ( $panel ? $panel . ' › ' : '' ) . $title ),
+						'type'          => $kind,
+						'storage'       => ( isset( $config['datastore_type'] ) && 'theme_mod' === $config['datastore_type'] ) ? 'theme_mod' : 'option',
+						'default'       => $config['default'] ?? '',
+						'sanitize'      => $sanitize && is_callable( $sanitize ) ? $sanitize : null,
+					);
+					if ( 'choice' === $kind ) {
+						$described['choices'] = self::choices( $config['choices'] ?? array() );
+						if ( ! $described['choices'] ) {
+							continue;
+						}
+					}
+					if ( 'number' === $kind ) {
+						$attrs = isset( $config['input_attrs'] ) && is_array( $config['input_attrs'] ) ? $config['input_attrs'] : array();
+						foreach ( array( 'min', 'max', 'step' ) as $key ) {
+							if ( isset( $attrs[ $key ] ) && is_numeric( $attrs[ $key ] ) ) {
+								$described[ $key ] = $attrs[ $key ] + 0;
+							}
+						}
+						if ( ! empty( $config['suffix'] ) && is_scalar( $config['suffix'] ) ) {
+							$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Unit: %s.', (string) $config['suffix'] ) );
+						}
+					}
+					if ( 'checkbox' === $kind ) {
+						$described['description'] = trim( $described['description'] . ' ' . __( 'Send true or false.', 'wpzoom-ai-connect' ) );
+					}
+					if ( 'color' === $kind ) {
+						$described['description'] = trim( $described['description'] . ' ' . __( 'Send a hex color like #1e73be, or an empty string to reset.', 'wpzoom-ai-connect' ) . ' Astra global colors are accepted as var(--ast-global-color-0) … var(--ast-global-color-8).' );
+					}
+					if ( 'ast-font' === $type ) {
+						$described['description'] = trim( $described['description'] . ' Font family as Astra stores it, e.g. \'Inter\', sans-serif, or inherit.' );
+					}
+					$out[ $id ] = $described;
+				}
+			}
+		} catch ( Throwable $e ) {
+			// Astra internals changed: fall back to the manager's controls.
+		}
+		ob_end_clean();
+		restore_error_handler();
+		return $out;
+	}
+
+	/* ---------- Blocksy ---------- */
+
+	/**
+	 * Blocksy registers a Customizer setting for every option of its PHP option tree but renders the controls in
+	 * React, so the manager has settings without controls. Describe the simple ones from the tree.
+	 *
+	 * @return array<string, array>
+	 */
+	private static function blocksy_settings( WP_Customize_Manager $manager ): array {
+		if ( ! function_exists( 'blocksy_get_options' ) || ! function_exists( 'blocksy_collect_options' ) ) {
+			return array();
+		}
+		$kinds = array(
+			'ct-color-picker'   => 'object',
+			'ct-select'         => 'choice',
+			'ct-radio'          => 'choice',
+			'ct-image-picker'   => 'choice',
+			'ct-switch'         => 'checkbox',
+			'ct-slider'         => 'number',
+			'ct-number'         => 'number',
+			'ct-text'           => 'text',
+			'ct-textarea'       => 'html',
+			'ct-typography'     => 'typography',
+			'ct-spacing'        => 'object',
+			'ct-border'         => 'object',
+			'ct-box-shadow'     => 'object',
+			'ct-background'     => 'object',
+			'ct-image-uploader' => 'image',
+		);
+		$out = array();
+		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		ob_start();
+		try {
+			$collected = array();
+			$tree      = blocksy_get_options( 'customizer' );
+			blocksy_collect_options(
+				$collected,
+				$tree,
+				array(
+					'limit_option_types'      => false,
+					'limit_level'             => 0, // Unlimited depth.
+					'include_container_types' => true, // Containers come first, in order: they give each option its panel path.
+					'include_inner_options'   => true, // Panels keep their children under inner-options.
+					'info_wrapper'            => true,
+				)
+			);
+			$stack = array();
+			foreach ( (array) $collected as $item ) {
+				$option = isset( $item['option'] ) && is_array( $item['option'] ) ? $item['option'] : array();
+				$level  = (int) ( $item['level'] ?? 1 );
+				$type   = (string) ( $option['type'] ?? '' );
+				if ( 'container' === ( $item['group'] ?? '' ) ) {
+					foreach ( array_keys( $stack ) as $l ) {
+						if ( $l >= $level ) {
+							unset( $stack[ $l ] );
+						}
+					}
+					$title = self::text( $option['title'] ?? $option['label'] ?? '' );
+					if ( '' !== $title && ! in_array( $type, array( 'tab', 'ct-condition', 'ct-group', 'ct-has-meta-category-button' ), true ) ) {
+						$stack[ $level ] = $title; // Panels and sections; tabs and conditions are not places.
+					}
+					continue;
+				}
+				$id = (string) ( $item['id'] ?? '' );
+				if ( '' === $id || ! isset( $kinds[ $type ] ) ) {
+					continue;
+				}
+				$setting = $manager->get_setting( $id );
+				if ( ! $setting || ! $setting->check_capabilities() || $manager->get_control( $id ) ) {
+					continue;
+				}
+				$kind    = $kinds[ $type ];
+				$default = $option['value'] ?? '';
+				if ( is_array( $default ) && $default && ! in_array( $kind, array( 'typography', 'object' ), true ) ) {
+					$kind = 'object'; // A responsive slider or multi-state value.
+				}
+				$path    = array_values( array_filter( $stack, static function ( $title, $l ) use ( $level ) { return $l < $level && '' !== $title; }, ARRAY_FILTER_USE_BOTH ) );
+				$section = $path ? end( $path ) : 'blocksy';
+				$described = array(
+					'id'            => $id,
+					'label'         => self::text( $option['label'] ?? '' ) ?: self::humanize( $id ),
+					'description'   => self::text( $option['desc'] ?? '' ),
+					'section'       => sanitize_key( (string) $section ),
+					'section_title' => self::text( implode( ' › ', $path ) ) ?: 'Blocksy',
+					'type'          => $kind,
+					'storage'       => 'option' === $setting->type ? 'option' : 'theme_mod',
+					'default'       => $default,
+				);
+				if ( 'choice' === $kind ) {
+					$choices = array();
+					foreach ( (array) ( $option['choices'] ?? array() ) as $key => $label ) {
+						if ( is_array( $label ) && isset( $label['key'] ) ) {
+							$choices[ (string) $label['key'] ] = $label['value'] ?? $label['key'];
+						} else {
+							$choices[ (string) $key ] = $label;
+						}
+					}
+					$described['choices'] = self::choices( $choices );
+					if ( ! $described['choices'] ) {
+						continue;
+					}
+				}
+				if ( 'number' === $kind ) {
+					foreach ( array( 'min', 'max', 'step' ) as $key ) {
+						if ( isset( $option[ $key ] ) && is_numeric( $option[ $key ] ) ) {
+							$described[ $key ] = $option[ $key ] + 0;
+						}
+					}
+				}
+				if ( 'checkbox' === $kind ) {
+					$described['description'] = trim( $described['description'] . ' ' . __( 'Send true or false.', 'wpzoom-ai-connect' ) );
+				}
+				if ( 'object' === $kind && is_array( $default ) && $default ) {
+					$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or Blocksy palette variables like var(--theme-palette-color-1).', implode( ', ', array_map( 'strval', array_keys( $default ) ) ) ) );
+				}
+				$out[ $id ] = $described;
+			}
+		} catch ( Throwable $e ) {
+			// Blocksy internals changed: fall back to the manager's controls.
+		}
+		ob_end_clean();
+		restore_error_handler();
+		return $out;
 	}
 
 	/* ---------- reads ---------- */
@@ -357,13 +760,25 @@ class WPZOOM_AI_Theme_Settings {
 
 	/** @return mixed */
 	public static function get_value( array $described ) {
-		$manager = self::manager();
-		$setting = $manager->get_setting( $described['id'] );
-		if ( $setting ) {
-			$value = $setting->value();
-			return $value;
+		$id    = $described['id'];
+		$multi = (bool) preg_match( '/^([^\[]+)\[([^\]]+)\]$/', $id, $m );
+		if ( $multi ) {
+			// A WP_Customize_Setting snapshots the whole `base` array when it is built, so after a write it
+			// would still report the old value: read the stored array itself.
+			$root = 'option' === $described['storage'] ? get_option( $m[1] ) : get_theme_mod( $m[1] );
+			if ( is_array( $root ) && array_key_exists( $m[2], $root ) ) {
+				return $root[ $m[2] ];
+			}
 		}
-		return 'option' === $described['storage'] ? get_option( $described['id'], $described['default'] ) : get_theme_mod( $described['id'], $described['default'] );
+		$manager = self::manager();
+		$setting = $manager->get_setting( $id );
+		if ( $setting ) {
+			return $setting->value();
+		}
+		if ( $multi ) {
+			return $described['default'];
+		}
+		return 'option' === $described['storage'] ? get_option( $id, $described['default'] ) : get_theme_mod( $id, $described['default'] );
 	}
 
 	/* ---------- writes ---------- */
@@ -383,6 +798,14 @@ class WPZOOM_AI_Theme_Settings {
 		foreach ( $settings as $id => $value ) {
 			$described = self::describe( (string) $id );
 			if ( ! $described ) {
+				$registered = self::manager()->get_setting( (string) $id );
+				if ( $registered && ! $registered->check_capabilities() ) {
+					// Kadence gives every setting manage_options, which the WPZOOM AI Connect connection holds for reads only.
+					return new WP_Error(
+						'wpzoom_setting_forbidden',
+						sprintf( __( '"%1$s" exists but needs the "%2$s" capability, which this connection has for reading only. Nothing was changed; the site owner can change it in Appearance → Customize.', 'wpzoom-ai-connect' ), $id, (string) $registered->capability )
+					);
+				}
 				$unknown[ $id ] = self::suggest( (string) $id );
 				continue;
 			}
@@ -526,6 +949,13 @@ class WPZOOM_AI_Theme_Settings {
 							return $choice['value'];
 						}
 					}
+					if ( ! empty( $described['choices_open'] ) && function_exists( 'zoom_customizer_sanitize_font_choice' ) ) {
+						$font = zoom_customizer_sanitize_font_choice( $value );
+						if ( is_string( $font ) && '' !== $font ) {
+							return $font; // Any font the framework knows (1,900+ Google fonts).
+						}
+						return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s": unknown font "%s". Send a standard font, a Google Font name, or one of: %s.', $id, $value, implode( ', ', array_slice( $keys, 0, 20 ) ) ) );
+					}
 				}
 				return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" must be one of: %s.', $id, implode( ', ', array_slice( $keys, 0, 40 ) ) ) );
 
@@ -533,8 +963,11 @@ class WPZOOM_AI_Theme_Settings {
 				if ( '' === $value || null === $value ) {
 					return '';
 				}
-				if ( is_string( $value ) && preg_match( '/^rgba?\(/i', trim( $value ) ) ) {
+				if ( is_string( $value ) && preg_match( '/^(rgba?|hsla?)\(/i', trim( $value ) ) ) {
 					return trim( $value ); // Some controls store rgba.
+				}
+				if ( is_string( $value ) && preg_match( '/^(var\(--[\w-]+\)|transparent|inherit|initial|currentcolor)$/i', trim( $value ) ) ) {
+					return trim( $value ); // Global color variables (GeneratePress var(--accent), Astra var(--ast-global-color-0)) and CSS keywords.
 				}
 				$hex = is_string( $value ) ? sanitize_hex_color( trim( $value ) ) : null;
 				if ( ! $hex ) {
@@ -561,6 +994,17 @@ class WPZOOM_AI_Theme_Settings {
 				}
 				return $value;
 
+			case 'object':
+				if ( ! is_array( $value ) ) {
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" is a structured setting: send an object shaped like its current value.', $id ) );
+				}
+				$default = is_array( $described['default'] ) ? $described['default'] : array();
+				$unknown = $default ? array_diff( array_keys( $value ), array_keys( $default ) ) : array();
+				if ( $unknown ) {
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s": unknown key(s) %s; the value has the keys %s.', $id, implode( ', ', $unknown ), implode( ', ', array_keys( $default ) ) ) );
+				}
+				return $value;
+
 			case 'image':
 				if ( is_numeric( $value ) ) {
 					return (int) $value;
@@ -580,7 +1024,10 @@ class WPZOOM_AI_Theme_Settings {
 		$out = array();
 		foreach ( (array) $choices as $value => $label ) {
 			if ( is_array( $label ) ) {
-				$label = $label['label'] ?? $label['title'] ?? $label['name'] ?? reset( $label );
+				if ( isset( $label['value'] ) && is_scalar( $label['value'] ) ) {
+					$value = $label['value']; // A list of { value, label } pairs.
+				}
+				$label = $label['label'] ?? $label['title'] ?? $label['name'] ?? $label['tooltip'] ?? reset( $label );
 			}
 			$label = self::text( is_scalar( $label ) ? (string) $label : (string) $value );
 			if ( '' === $label || preg_match( '#^(https?:)?//#i', $label ) || preg_match( '/\.(png|jpe?g|svg|gif|webp)$/i', $label ) ) {

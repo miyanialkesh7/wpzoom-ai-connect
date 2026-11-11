@@ -237,14 +237,26 @@ class WPZOOM_AI_Starter_Sites {
 		return \Inspiro\Starter_Sites\Ai\AiPageBuilder::get_instance();
 	}
 
+	/** The catalog, or the reason it is empty: no WPZOOM AI account on a non-Inspiro theme, or ai.wpzoom.com down. */
+	private static function catalog() {
+		$sections = self::builder()->catalog_index();
+		if ( $sections ) {
+			return $sections;
+		}
+		if ( '' === (string) \Inspiro\Starter_Sites\Ai\AiProxyClient::premium_license() && ! self::proxy()->is_connected() ) {
+			return new WP_Error( 'wpzoom_ai_not_connected', __( 'The section catalog needs a WPZOOM AI account. Inspiro Premium sites are connected through their license; on any other theme register the user\'s email with wpzoom/connect-ai (ask for their consent first), then wpzoom/verify-ai-code with the 6-digit code they receive. wpzoom/ai-status shows the current state.', 'wpzoom-ai-connect' ) );
+		}
+		return new WP_Error( 'wpzoom_catalog_unavailable', __( 'The section catalog could not be loaded from ai.wpzoom.com right now. Try again in a few minutes.', 'wpzoom-ai-connect' ) );
+	}
+
 	public static function list_sections( array $in ) {
 		if ( ! self::ai_available() ) {
 			return self::unavailable( 'The section catalog' );
 		}
 		$builder  = self::builder();
-		$sections = $builder->catalog_index();
-		if ( ! $sections ) {
-			return new WP_Error( 'wpzoom_catalog_unavailable', __( 'The section catalog could not be loaded from ai.wpzoom.com right now. Try again in a few minutes.', 'wpzoom-ai-connect' ) );
+		$sections = self::catalog();
+		if ( is_wp_error( $sections ) ) {
+			return $sections;
 		}
 		$search = isset( $in['search'] ) ? strtolower( trim( (string) $in['search'] ) ) : '';
 		$role   = isset( $in['role'] ) ? sanitize_key( (string) $in['role'] ) : '';
@@ -326,6 +338,10 @@ class WPZOOM_AI_Starter_Sites {
 		}
 		if ( ! $ids ) {
 			return new WP_Error( 'wpzoom_no_sections', 'Send at least one section id from wpzoom/list-sections.' );
+		}
+		$catalog = self::catalog();
+		if ( is_wp_error( $catalog ) ) {
+			return $catalog;
 		}
 		$rendered = self::builder()->preview_markup( $ids, $headlines );
 		$missing  = array_values( array_diff( $ids, array_keys( (array) $rendered ) ) );
