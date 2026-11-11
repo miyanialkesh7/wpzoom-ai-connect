@@ -122,7 +122,7 @@ class WPZOOM_AI_Accessibility {
 		$response = wp_safe_remote_get(
 			add_query_arg( 'wpzoom-ai-check', '1', get_permalink( $post ) ),
 			array(
-				'timeout'     => 10,
+				'timeout'     => 25, // slow uncached pages still arrive; the ability is read-only and the AI waits anyway
 				'redirection' => 3,
 				'user-agent'  => 'WPZOOM AI Connect/' . WPZOOM_AI_CONNECT_VERSION,
 			)
@@ -147,8 +147,8 @@ class WPZOOM_AI_Accessibility {
 		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the_content filters read the global post; restored below.
 		setup_postdata( $post );
 		$content = (string) apply_filters( 'the_content', $post->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's filter.
-		$GLOBALS['post'] = $backup; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		wp_reset_postdata();
+		$GLOBALS['post'] = $backup; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- after the reset, which sets the global itself.
 		return '<!DOCTYPE html><html><head><title></title></head><body><main><div class="entry-content">' . $content . '</div></main></body></html>';
 	}
 
@@ -193,7 +193,7 @@ class WPZOOM_AI_Accessibility {
 				'check' => $name,
 				'label' => self::LABELS[ $name ],
 				'count' => count( $items ),
-				'items' => array_slice( $items, 0, self::MAX_ITEMS ),
+				'items' => array_slice( self::collapse( $items ), 0, self::MAX_ITEMS ),
 			);
 		}
 		self::$context = array();
@@ -206,6 +206,20 @@ class WPZOOM_AI_Accessibility {
 			'summary'  => self::summary( $findings, $checks, $skipped, (string) ( $context['url'] ?? '' ) ),
 			'note'     => self::NOTE,
 		);
+	}
+
+	/** The same element printed many times (a widget's repeated link) is one item with "repeats", so it does not crowd out the rest. */
+	private static function collapse( array $items ): array {
+		$unique = array();
+		foreach ( $items as $item ) {
+			$key = ( $item['where'] ?? '' ) . '|' . ( $item['snippet'] ?? '' ) . '|' . ( $item['fix'] ?? '' );
+			if ( isset( $unique[ $key ] ) ) {
+				$unique[ $key ]['repeats'] = ( $unique[ $key ]['repeats'] ?? 1 ) + 1;
+				continue;
+			}
+			$unique[ $key ] = $item;
+		}
+		return array_values( $unique );
 	}
 
 	private static function summary( array $findings, array $checks, array $skipped, string $url ): string {
@@ -426,27 +440,33 @@ class WPZOOM_AI_Accessibility {
 
 	/** color_contrast: the theme's own text and background color settings, compared in pairs. */
 	private static function check_color_contrast( DOMXPath $xpath ): array {
+		// The page's own text and background come from the CSS the page prints (theme.json styles, GeneratePress's and
+		// Astra's inline CSS). A stored setting is not used for them: a theme can keep a value it does not render
+		// (Inspiro PRO stores color-background #111 while the page is light), and comparing against it invents findings.
+		// When the page's CSS does not say, text on the page background is listed as not compared.
+		if ( function_exists( 'generate_get_global_colors' ) ) {
+			// GeneratePress may write its dynamic CSS to a file instead of the page, leaving var(--base-2) unresolved:
+			// its global colors by slug fill the gap.
+			foreach ( (array) generate_get_global_colors() as $color ) {
+				if ( is_array( $color ) && isset( $color['slug'], $color['color'] ) && is_string( $color['color'] ) ) {
+					self::$page_colors['palette'][ strtolower( (string) $color['slug'] ) ] = $color['color'];
+				}
+			}
+		}
+		$root  = array(
+			'text'       => self::resolve_preset( self::$page_colors['text'], self::$page_colors['palette'] ),
+			'background' => self::resolve_preset( self::$page_colors['background'], self::$page_colors['palette'] ),
+		);
 		$pairs = null;
 		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() && function_exists( 'wp_get_global_styles' ) ) {
 			$pairs = self::block_theme_pairs( (array) wp_get_global_styles(), self::palette() );
 			$tool  = 'global_styles';
-		} elseif ( class_exists( 'WPZOOM_AI_Theme_Settings' ) && function_exists( 'apply_filters' ) && apply_filters( 'wpzoom_customizer_data', array() ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the WPZOOM framework's own filter.
-			$pairs = self::framework_pairs( WPZOOM_AI_Theme_Settings::colors(), self::site_background() );
-			$tool  = 'theme_settings';
-		}
-
-		// The page's own text and background: from its CSS, else the theme's settings, else the browser's white.
-		$root = array( 'text' => self::$page_colors['text'], 'background' => self::$page_colors['background'] );
-		foreach ( (array) $pairs as $pair ) {
-			if ( '' === $root['text'] && in_array( $pair['text']['id'], array( 'styles.color.text', 'color-single-content', 'color-body-text' ), true ) ) {
-				$root['text'] = $pair['text']['value'];
+		} elseif ( class_exists( 'WPZOOM_AI_Theme_Settings' ) ) {
+			$colors = WPZOOM_AI_Theme_Settings::colors(); // the Customizer's color settings on any theme that has them
+			if ( $colors ) {
+				$pairs = self::framework_pairs( $colors, $root['background'] );
+				$tool  = 'theme_settings';
 			}
-			if ( '' === $root['background'] && in_array( $pair['background']['id'], array( 'styles.color.background', 'color-background', 'background_color' ), true ) ) {
-				$root['background'] = $pair['background']['value'];
-			}
-		}
-		if ( '' === $root['background'] ) {
-			$root['background'] = '#ffffff';
 		}
 
 		list( $content, $unknown ) = self::content_pairs( $xpath, $root );
@@ -465,14 +485,14 @@ class WPZOOM_AI_Accessibility {
 			$not_seen = ' Elementor headers, footers and other templates are separate documents, so their widget colors were not compared.';
 		}
 		$elementor_items = array();
+		$has_elementor   = null !== $elementor && $elementor['pairs'];
 		if ( null !== $elementor ) {
 			$elementor_items = self::elementor_items( $elementor['pairs'], $unknown );
-			$content         = $content ?: ( $elementor['pairs'] ? array( true ) : array() );
 		}
-		if ( null === $pairs && ! $content && ! $unknown ) {
+		if ( null === $pairs && ! $content && ! $unknown && ! $has_elementor ) {
 			return array( 'skip' => 'The theme does not expose its colors as settings, and no block in the page content sets its own colors.' . $not_seen );
 		}
-		$items = array_merge( $elementor_items, self::content_items( array_filter( $content, 'is_array' ), $unknown ) );
+		$items = array_merge( $elementor_items, self::content_items( $content, $unknown ) );
 		$out   = array( 'items' => $items );
 		if ( null !== $pairs ) {
 			$theme        = self::evaluate_pairs( $pairs, $tool );
@@ -482,6 +502,9 @@ class WPZOOM_AI_Accessibility {
 		$reasons = $not_seen ? array( trim( $not_seen ) ) : array();
 		if ( null === $pairs ) {
 			$reasons[] = 'The theme does not expose its colors as settings, so only colors set on blocks in the page content were compared.';
+		}
+		if ( '' === $root['background'] ) {
+			$reasons[] = 'The page does not print its background color in its CSS, so text that sits on the page background was not compared.';
 		}
 		if ( $unknown ) {
 			$reasons[] = 'These use colors that are not plain (semi-transparent, a gradient, a CSS variable) or text over an image or gradient, so they were not compared.';
@@ -530,6 +553,10 @@ class WPZOOM_AI_Accessibility {
 				$unknown[] = 'the theme\'s text color (not known here) at ' . self::where( $el );
 				continue;
 			}
+			if ( '' === $back_value ) {
+				$unknown[] = 'text on the page background (not known here) at ' . self::where( $el );
+				continue;
+			}
 			$tag     = strtolower( $el->tagName );
 			$large   = in_array( $tag, array( 'h1', 'h2', 'h3' ), true ) || preg_match( '/(^|\s)has-(x-large|xx-large|huge|larger)-font-size(\s|$)/', $el->getAttribute( 'class' ) );
 			$pairs[] = array(
@@ -556,8 +583,8 @@ class WPZOOM_AI_Accessibility {
 				$unknown[] = sprintf( 'text on %s at the %s widget (Elementor element %s)', $pair['background']['label'], $pair['widget'], $pair['element_id'] );
 				continue;
 			}
-			$text = self::parse_color( $pair['text']['value'] );
-			$back = self::parse_color( $pair['background']['value'] );
+			$text = self::parse_color( self::resolve_preset( $pair['text']['value'], self::$page_colors['palette'] ) );
+			$back = self::parse_color( self::resolve_preset( $pair['background']['value'], self::$page_colors['palette'] ) );
 			if ( ! $text || ! $back ) {
 				$unknown[] = sprintf( '%s on %s at the %s widget (Elementor element %s)', $pair['text']['value'], $pair['background']['value'], $pair['widget'], $pair['element_id'] );
 				continue;
@@ -697,13 +724,22 @@ class WPZOOM_AI_Accessibility {
 	 */
 	public static function colors_from_css( string $css ): array {
 		$palette = array();
+		// Every custom property that holds a color, by its full name (GeneratePress's --base-2, Astra's
+		// --ast-global-color-0), and the WordPress presets by their slug as well, for has-{slug}-color classes.
+		if ( preg_match_all( '/--([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\)|white|black)\s*[;}]/i', $css, $found, PREG_SET_ORDER ) ) {
+			foreach ( $found as $match ) {
+				$palette[ strtolower( $match[1] ) ] = trim( $match[2] );
+			}
+		}
 		if ( preg_match_all( '/--wp--preset--color--([a-z0-9-]+)\s*:\s*([^;}]+)/i', $css, $found, PREG_SET_ORDER ) ) {
 			foreach ( $found as $match ) {
 				$palette[ strtolower( $match[1] ) ] = trim( $match[2] );
 			}
 		}
 		$body = array( 'color' => '', 'background-color' => '' );
-		if ( preg_match_all( '/(?:^|[}\s,>(])body\)?\s*\{([^}]*)\}/i', $css, $rules ) ) {
+		// Only a rule for body itself (body, html body, body.custom-background, :where(body)): not ".dark body" or a rule
+		// inside @media, whose "{" precedes the selector, so a dark-mode or print rule does not become the page's colors.
+		if ( preg_match_all( '/(?:^|[};\n])\s*(?::where\(\s*)?(?:html\s+)?body(?:\.[\w-]+)*\)?\s*\{([^}]*)\}/i', $css, $rules ) ) {
 			foreach ( $rules[1] as $declarations ) {
 				foreach ( array_keys( $body ) as $property ) {
 					if ( preg_match( '/(?:^|;)\s*' . $property . '\s*:\s*([^;]+)/i', $declarations, $d ) ) {
@@ -719,10 +755,15 @@ class WPZOOM_AI_Accessibility {
 		);
 	}
 
-	/** A palette reference (var(--wp--preset--color--x) or var:preset|color|x) as its color; other values as they are. */
+	/** A palette reference (var:preset|color|x, var(--wp--preset--color--x) or any var(--x) the page defines) as its color; other values as they are. */
 	private static function resolve_preset( string $value, array $palette ): string {
-		if ( preg_match( '/^var:preset\|color\|([a-z0-9-]+)$/i', $value, $m ) || preg_match( '/^var\(\s*--wp--preset--color--([a-z0-9-]+)\s*\)$/i', $value, $m ) ) {
+		if ( preg_match( '/^var:preset\|color\|([a-z0-9-]+)$/i', $value, $m ) ) {
 			return $palette[ strtolower( $m[1] ) ] ?? $value;
+		}
+		if ( preg_match( '/^var\(\s*--([a-z0-9-]+)\s*(?:,\s*([^)]+))?\)$/i', $value, $m ) ) {
+			$name = strtolower( $m[1] );
+			$found = $palette[ $name ] ?? $palette[ (string) preg_replace( '/^wp--preset--color--/', '', $name ) ] ?? trim( $m[2] ?? '' );
+			return '' !== $found && $found !== $value ? self::resolve_preset( $found, $palette ) : $value;
 		}
 		return $value;
 	}
@@ -740,8 +781,8 @@ class WPZOOM_AI_Accessibility {
 		$items   = array();
 		$unknown = array();
 		foreach ( $pairs as $pair ) {
-			$text  = self::parse_color( $pair['text']['value'] );
-			$back  = self::parse_color( $pair['background']['value'] );
+			$text  = self::parse_color( self::resolve_preset( $pair['text']['value'], self::$page_colors['palette'] ) );
+			$back  = self::parse_color( self::resolve_preset( $pair['background']['value'], self::$page_colors['palette'] ) );
 			$names = sprintf( '%s (%s) on %s (%s)', $pair['text']['id'], $pair['text']['value'], $pair['background']['id'], $pair['background']['value'] );
 			if ( ! $text || ! $back ) {
 				$unknown[] = $names;
@@ -803,15 +844,16 @@ class WPZOOM_AI_Accessibility {
 	const LARGE = '/title|heading|headings|logo|(^|[-_])h[1-3]([-_]|$)/i';
 
 	/**
-	 * Text and background pairs from the WPZOOM framework's color settings. Within a Customizer section a text color
+	 * Text and background pairs from the theme's Customizer color settings. Within a Customizer section a text color
 	 * goes with the background whose name it contains (footer-text-color with footer-background-color); with no such
-	 * background, the section's plain background, else the page background, but only for areas that do not have a
-	 * backdrop of their own (header, footer, slides, menus...). Icons, borders and hover states are left out.
+	 * background, the page background as the page renders it, but only for areas that do not have a backdrop of their
+	 * own (header, footer, slides, menus...). A generic "background" setting is not taken as the page background: a
+	 * theme can store one it does not render. Icons, borders and hover states are left out.
 	 *
 	 * @param array  $colors  WPZOOM_AI_Theme_Settings::colors(): id, label, section, section_title, value.
-	 * @param string $site_bg The page background when no setting gives one.
+	 * @param string $page_bg The page background read from the page's CSS; '' when unknown (those pairs are skipped).
 	 */
-	public static function framework_pairs( array $colors, string $site_bg = '#ffffff' ): array {
+	public static function framework_pairs( array $colors, string $page_bg = '' ): array {
 		$sections = array();
 		foreach ( $colors as $color ) {
 			$hay = $color['id'] . ' ' . $color['label'];
@@ -822,25 +864,10 @@ class WPZOOM_AI_Accessibility {
 			$kind            = preg_match( self::BACKGROUND, $hay ) ? 'backgrounds' : 'texts';
 			$sections[ $color['section'] ][ $kind ][] = $color;
 		}
-		// The page background: a plain background setting ("color-background"), else the site background.
-		$page = array( 'id' => 'background_color', 'label' => 'Page background', 'value' => $site_bg );
-		foreach ( $sections as $section ) {
-			foreach ( $section['backgrounds'] ?? array() as $bg ) {
-				if ( ! $bg['tokens'] && self::parse_color( $bg['value'] ) ) {
-					$page = $bg;
-					break 2;
-				}
-			}
-		}
+		$page = '' !== $page_bg ? array( 'id' => 'page', 'label' => 'the page background', 'value' => $page_bg ) : null;
 
 		$pairs = array();
 		foreach ( $sections as $section ) {
-			$plain = null;
-			foreach ( $section['backgrounds'] ?? array() as $bg ) {
-				if ( ! $bg['tokens'] && '' !== trim( $bg['value'] ) ) {
-					$plain = $bg;
-				}
-			}
 			foreach ( $section['texts'] ?? array() as $text ) {
 				if ( '' === trim( $text['value'] ) ) {
 					continue; // the theme's CSS default, not known here
@@ -858,7 +885,7 @@ class WPZOOM_AI_Accessibility {
 					$best = null; // a background left empty shows what is behind it
 				}
 				$own = preg_match( self::OWN_BACKDROP, $text['id'] . ' ' . $text['label'] . ' ' . $text['section_title'] );
-				$bg  = $best ?: $plain ?: ( $own ? null : $page );
+				$bg  = $best ?: ( $own ? null : $page );
 				if ( ! $bg ) {
 					continue;
 				}
@@ -936,12 +963,6 @@ class WPZOOM_AI_Accessibility {
 			}
 		}
 		return $out;
-	}
-
-	/** The site background from the Customizer (stored without "#"), else white. */
-	private static function site_background(): string {
-		$mod = function_exists( 'get_theme_mod' ) ? trim( (string) get_theme_mod( 'background_color', '' ) ) : '';
-		return preg_match( '/^[0-9a-f]{3}([0-9a-f]{3})?$/i', $mod ) ? '#' . $mod : '#ffffff';
 	}
 
 	/**

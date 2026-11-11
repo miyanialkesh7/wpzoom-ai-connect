@@ -232,12 +232,12 @@ class WPZOOM_AI_Elementor {
 			'defaults' => $defaults,
 			'root'     => array(
 				'text'       => '' !== $kit['text'] ? $kit['text'] : (string) ( $root['text'] ?? '' ),
-				'background' => '' !== $kit['background'] ? $kit['background'] : (string) ( $root['background'] ?? '#ffffff' ),
+				'background' => '' !== $kit['background'] ? $kit['background'] : (string) ( $root['background'] ?? '' ), // '' when the page does not say
 			),
 		);
 		$background = array(
 			'value' => $context['root']['background'],
-			'label' => '' !== $kit['background'] ? 'the Site Settings background' : 'the page background',
+			'label' => '' !== $kit['background'] ? 'the Site Settings background' : ( '' !== $context['root']['background'] ? 'the page background' : 'the page background (not known here)' ),
 			'from'  => '',
 		);
 		$out = array( 'pairs' => array(), 'unknown' => array() );
@@ -445,6 +445,9 @@ class WPZOOM_AI_Elementor {
 				$back = array( 'value' => '#69727d', 'label' => 'Elementor\'s default button background', 'from' => $id ); // Elementor's own button style
 			}
 			$back = $back ?: $background;
+			if ( '' === $back['value'] ) {
+				continue; // on the page background, which the page does not declare: nothing to compare against
+			}
 			$size = $heading ? strtolower( (string) ( $settings['header_size'] ?? 'h2' ) ) : '';
 			$out['pairs'][] = array(
 				'element_id' => $id,
@@ -469,7 +472,8 @@ class WPZOOM_AI_Elementor {
 
 	private static function control_label( array $controls, string $name ): string {
 		$label = (string) ( $controls[ $name ]['label'] ?? '' );
-		return '' !== $label ? wp_strip_all_tags( $label ) : $name;
+		// Elementor drops control labels on the front end, so the name is made readable: grid_title_style_color → Grid title style.
+		return '' !== $label ? wp_strip_all_tags( $label ) : ucfirst( str_replace( '_', ' ', (string) preg_replace( '/_color$/', '', $name ) ) );
 	}
 
 	/** Whether a widget shows text: a filled text, textarea or editor field. */
