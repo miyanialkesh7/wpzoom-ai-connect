@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <title>Accessibility check fixture</title>
 <!-- Every defect once, next to a correct example of each. Expected counts: image_alt 1, link_text 2,
-     heading_order 2, form_labels 1, page_language 1 (no lang below), iframe_title 1. -->
+     heading_order 2, form_labels 1, page_language 1 (no lang below), iframe_title 1, and color_contrast 2 from colors
+     set on blocks (the theme's own color settings come from the site, not from this file). -->
 <script>var notCounted = '<img src="inside-a-script.jpg">';</script>
 <style>.notcounted { background: url("x.png"); }</style>
+<style id="global-styles-inline-css">:root{--wp--preset--color--base:#FFFFFF;--wp--preset--color--contrast:#111111;--wp--preset--color--accent-1:#FFEE58;--wp--preset--color--accent-3:#503AA8;}body{background-color:var(--wp--preset--color--base);color:var(--wp--preset--color--contrast);}</style>
 </head>
 <body>
 <header class="site-header">
@@ -46,6 +48,13 @@
 			<!-- iframe_title: one without a title (counted), one with -->
 			<iframe src="https://www.youtube.com/embed/abc123def45" width="560" height="315"></iframe>
 			<iframe src="https://player.vimeo.com/video/123456789" width="560" height="315" title="Studio tour video"></iframe>
+
+			<!-- color_contrast, colors set on blocks: yellow text on the white page and the page's dark text on a dark
+			     purple background (counted); dark text on white passes; text on a Cover image is not compared -->
+			<p class="has-accent-1-color has-text-color">Yellow text on the white page.</p>
+			<p class="has-accent-3-background-color has-background">The page's dark text on a dark purple background.</p>
+			<p class="has-contrast-color has-base-background-color has-text-color has-background">Dark text on white.</p>
+			<div class="wp-block-cover"><img class="wp-block-cover__image-background" src="/wp-content/uploads/cover.jpg" alt=""><div class="wp-block-cover__inner-container"><p class="has-text-color" style="color:#777777">Text on a photo.</p></div></div>
 
 			<!-- heading_order: a second h1 (counted) -->
 			<h1>A second h1</h1>

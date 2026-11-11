@@ -6,8 +6,9 @@
  *
  * Seven checks, chosen because they are cheap to find in HTML and an existing tool can fix them: image_alt,
  * link_text, heading_order, form_labels, page_language, iframe_title, and color_contrast, which compares the theme's
- * own text and background color settings (WPZOOM framework Customizer settings, or block-theme global styles) rather
- * than guessing from CSS. Keyboard traps, focus order, ARIA misuse, captions and anything needing a browser are out of
+ * own text and background color settings (WPZOOM framework Customizer settings, or block-theme global styles) and the
+ * colors set on blocks in the page content (has-…-color classes and inline colors, resolved through the palette the
+ * page itself prints), rather than guessing from the theme's CSS. Keyboard traps, focus order, ARIA misuse, captions and anything needing a browser are out of
  * scope; every result says an automated check does not cover everything.
  *
  * analyze() takes HTML and returns findings, so the checks are tested with fixture HTML; check() fetches the page.
@@ -41,7 +42,7 @@ class WPZOOM_AI_Accessibility {
 		'form_labels'    => array( '%d form field without a label', '%d form fields without a label' ),
 		'page_language'  => array( 'no valid page language', 'no valid page language' ),
 		'iframe_title'   => array( '%d embed without a title', '%d embeds without a title' ),
-		'color_contrast' => array( '%d theme color pair with low contrast', '%d theme color pairs with low contrast' ),
+		'color_contrast' => array( '%d text and background color pair with low contrast', '%d text and background color pairs with low contrast' ),
 	);
 
 	const NOTE = 'An automated check finds common problems; it does not cover everything a person with a screen reader or keyboard would meet.';
@@ -61,6 +62,12 @@ class WPZOOM_AI_Accessibility {
 
 	/** What the checks know besides the HTML: post, partial. Empty when analyze() is given HTML alone. */
 	private static $context = array();
+
+	/** Colors the page itself declares (palette slugs, the body's text and background), read from its CSS. */
+	private static $page_colors = array( 'palette' => array(), 'text' => '', 'background' => '' );
+
+	/** Text elements whose colors may be set on their block or a parent block. */
+	const TEXT_ELEMENTS = './/p | .//h1 | .//h2 | .//h3 | .//h4 | .//h5 | .//h6 | .//li | .//blockquote | .//figcaption | .//td | .//th | .//dt | .//dd | .//pre | .//cite | .//a[contains(concat(" ", normalize-space(@class), " "), " wp-block-button__link ")]';
 
 	/* ---------- the ability ---------- */
 
@@ -203,7 +210,10 @@ class WPZOOM_AI_Accessibility {
 	private static function summary( array $findings, array $checks, array $skipped, string $url ): string {
 		$on = '' !== $url ? ' on ' . $url : '';
 		if ( ! $findings ) {
-			$ran = count( $checks ) - count( array_unique( array_column( array_filter( $skipped, static function ( $s ) { return ! isset( $s['pairs'] ); } ), 'check' ) ) );
+			$ran = count( $checks ) - count( array_unique( array_column( array_filter( $skipped, static function ( $s ) { return ! isset( $s['part'] ); } ), 'check' ) ) );
+			if ( 0 === $ran ) {
+				return 'No check could run' . $on . '; skipped says why.';
+			}
 			$which = count( self::CHECKS ) === $ran ? 'these seven checks' : ( 1 === $ran ? 'this check' : sprintf( 'these %d checks', $ran ) );
 			return 'No problems found by ' . $which . $on . '.';
 		}
@@ -224,6 +234,11 @@ class WPZOOM_AI_Accessibility {
 		libxml_clear_errors();
 		libxml_use_internal_errors( $previous );
 		$xpath = new DOMXPath( $document );
+		$css   = '';
+		foreach ( $xpath->query( '//style' ) as $style ) {
+			$css .= $style->textContent . "\n";
+		}
+		self::$page_colors = self::colors_from_css( $css );
 		foreach ( iterator_to_array( $xpath->query( '//script|//style|//noscript|//template' ) ) as $node ) {
 			$node->parentNode->removeChild( $node );
 		}
@@ -410,16 +425,231 @@ class WPZOOM_AI_Accessibility {
 
 	/** color_contrast: the theme's own text and background color settings, compared in pairs. */
 	private static function check_color_contrast( DOMXPath $xpath ): array {
+		$pairs = null;
 		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() && function_exists( 'wp_get_global_styles' ) ) {
 			$pairs = self::block_theme_pairs( (array) wp_get_global_styles(), self::palette() );
 			$tool  = 'global_styles';
-		} elseif ( class_exists( 'WPZOOM_AI_Theme_Settings' ) && apply_filters( 'wpzoom_customizer_data', array() ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the WPZOOM framework's own filter.
+		} elseif ( class_exists( 'WPZOOM_AI_Theme_Settings' ) && function_exists( 'apply_filters' ) && apply_filters( 'wpzoom_customizer_data', array() ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the WPZOOM framework's own filter.
 			$pairs = self::framework_pairs( WPZOOM_AI_Theme_Settings::colors(), self::site_background() );
 			$tool  = 'theme_settings';
-		} else {
-			return array( 'skip' => 'The theme does not expose its colors as settings.' );
 		}
-		return self::evaluate_pairs( $pairs, $tool );
+
+		// The page's own text and background: from its CSS, else the theme's settings, else the browser's white.
+		$root = array( 'text' => self::$page_colors['text'], 'background' => self::$page_colors['background'] );
+		foreach ( (array) $pairs as $pair ) {
+			if ( '' === $root['text'] && in_array( $pair['text']['id'], array( 'styles.color.text', 'color-single-content', 'color-body-text' ), true ) ) {
+				$root['text'] = $pair['text']['value'];
+			}
+			if ( '' === $root['background'] && in_array( $pair['background']['id'], array( 'styles.color.background', 'color-background', 'background_color' ), true ) ) {
+				$root['background'] = $pair['background']['value'];
+			}
+		}
+		if ( '' === $root['background'] ) {
+			$root['background'] = '#ffffff';
+		}
+
+		list( $content, $unknown ) = self::content_pairs( $xpath, $root );
+		// Elementor keeps widget colors in its own settings and CSS files, not in the page markup: say so rather than
+		// let an Elementor page look clean.
+		$elementor = $xpath->query( '//*[@data-elementor-type="wp-page" or @data-elementor-type="wp-post" or contains(concat(" ", normalize-space(@class), " "), " elementor-widget ")]' )->length > 0;
+		$not_seen  = $elementor ? ' Colors set in Elementor widgets are kept in Elementor\'s settings, not in the page, so they were not compared; check them in the Elementor editor (each widget\'s Style tab).' : '';
+		if ( null === $pairs && ! $content && ! $unknown ) {
+			return array( 'skip' => 'The theme does not expose its colors as settings, and no block in the page content sets its own colors.' . $not_seen );
+		}
+		$items = self::content_items( $content, $unknown );
+		$out   = array( 'items' => $items );
+		if ( null !== $pairs ) {
+			$theme        = self::evaluate_pairs( $pairs, $tool );
+			$out['items'] = array_merge( $items, $theme['items'] );
+			$unknown      = array_merge( $unknown, $theme['skipped']['pairs'] ?? array() );
+		}
+		$reasons = $not_seen ? array( trim( $not_seen ) ) : array();
+		if ( null === $pairs ) {
+			$reasons[] = 'The theme does not expose its colors as settings, so only colors set on blocks in the page content were compared.';
+		}
+		if ( $unknown ) {
+			$reasons[] = 'These use colors that are not plain (semi-transparent, a gradient, a CSS variable) or text over an image or gradient, so they were not compared.';
+		}
+		if ( $reasons ) {
+			$out['skipped'] = array( 'part' => true, 'reason' => implode( ' ', $reasons ) ) + ( $unknown ? array( 'pairs' => array_slice( $unknown, 0, 10 ) ) : array() );
+		}
+		return $out;
+	}
+
+	/**
+	 * Text in the page content whose color or background is set on its block or a parent block (has-…-color classes or
+	 * inline styles), with the colors it ends up with. Text that only uses the page's own colors is left to the theme
+	 * pairs. Text over an image or gradient (a Cover block, a background image) is listed as not compared.
+	 *
+	 * @param array $root The page's text and background colors.
+	 * @return array [ pairs, not compared ]
+	 */
+	private static function content_pairs( DOMXPath $xpath, array $root ): array {
+		$scope   = self::scope( $xpath );
+		$palette = self::$page_colors['palette'];
+		$pairs   = array();
+		$unknown = array();
+		$seen    = array();
+		foreach ( $xpath->query( self::TEXT_ELEMENTS, $scope ) as $el ) {
+			if ( self::hidden( $el ) || ! self::has_own_text( $el ) ) {
+				continue;
+			}
+			$text = self::color_from( $el, $scope, 'text' );
+			$back = self::color_from( $el, $scope, 'background' );
+			if ( ! $text['node'] && ! $back['node'] ) {
+				continue; // the page's own colors: the theme pairs cover them
+			}
+			$key = ( $text['node'] ? spl_object_id( $text['node'] ) : 0 ) . '-' . ( $back['node'] ? spl_object_id( $back['node'] ) : 0 );
+			if ( isset( $seen[ $key ] ) ) {
+				continue; // the same colored block again (list items, table cells)
+			}
+			$seen[ $key ] = true;
+			if ( 'image' === $back['value'] ) {
+				$unknown[] = 'text over an image or gradient at ' . self::where( $el );
+				continue;
+			}
+			$text_value = $text['node'] ? self::resolve_preset( $text['value'], $palette ) : $root['text'];
+			$back_value = $back['node'] ? self::resolve_preset( $back['value'], $palette ) : $root['background'];
+			if ( '' === $text_value ) {
+				$unknown[] = 'the theme\'s text color (not known here) at ' . self::where( $el );
+				continue;
+			}
+			$tag     = strtolower( $el->tagName );
+			$large   = in_array( $tag, array( 'h1', 'h2', 'h3' ), true ) || preg_match( '/(^|\s)has-(x-large|xx-large|huge|larger)-font-size(\s|$)/', $el->getAttribute( 'class' ) );
+			$pairs[] = array(
+				'element'    => $el,
+				'source'     => $text['node'] ?: $back['node'],
+				'text'       => $text_value,
+				'background' => $back_value,
+				'needles'    => array_filter( array( $text['label'], $back['label'] ) ),
+				'threshold'  => $large ? self::RATIO_LARGE : self::RATIO_TEXT,
+			);
+		}
+		return array( $pairs, $unknown );
+	}
+
+	/** The content pairs under their threshold, as items; pairs with colors that are not plain go to $unknown. */
+	private static function content_items( array $pairs, array &$unknown ): array {
+		$items = array();
+		foreach ( $pairs as $pair ) {
+			$text = self::parse_color( $pair['text'] );
+			$back = self::parse_color( $pair['background'] );
+			if ( ! $text || ! $back ) {
+				$unknown[] = sprintf( '%s on %s at %s', $pair['text'], $pair['background'], self::where( $pair['element'] ) );
+				continue;
+			}
+			$ratio = self::ratio_of( $text, $back );
+			if ( $ratio >= $pair['threshold'] ) {
+				continue;
+			}
+			$place           = self::placement( $pair['source'], $pair['needles'] );
+			$item            = self::item( $pair['element'], $place );
+			$item['snippet'] = self::snippet( $pair['source'] );
+			$item['colors']  = sprintf( '%s on %s', $pair['text'], $pair['background'] );
+			$item['ratio']   = self::format_ratio( $ratio );
+			$item['needs']   = self::format_ratio( $pair['threshold'] );
+			$item['fix']     = sprintf(
+				'This text is %s on %s, %s; %s needs %s. In the block\'s Color settings choose %s, keeping to the brand\'s range, and run it past the user. %s',
+				$pair['text'],
+				$pair['background'],
+				$item['ratio'],
+				self::RATIO_LARGE === $pair['threshold'] ? 'heading-size text' : 'text',
+				$item['needs'],
+				self::luminance( $text ) < self::luminance( $back ) ? 'a darker text color or a lighter background' : 'a lighter text color or a darker background',
+				self::how( $place['edit_with'], 'changing the color in the block comment ("textColor", "backgroundColor" or "style":{"color":…}) together with the matching has-…-color class or style attribute' )
+			);
+			$items[] = $item;
+		}
+		return $items;
+	}
+
+	/**
+	 * The color an element ends up with from its own block or the nearest parent block inside the content: an inline
+	 * style, else a has-{slug}-color / has-{slug}-background-color class. "image" for a background image or gradient.
+	 *
+	 * @param string $kind text or background.
+	 * @return array value, node (the element that sets it, null for the page's own), label (what to find in the content).
+	 */
+	private static function color_from( DOMElement $el, DOMNode $scope, string $kind ): array {
+		for ( $node = $el; $node instanceof DOMElement; $node = $node->parentNode ) {
+			$style = strtolower( $node->getAttribute( 'style' ) );
+			$class = ' ' . preg_replace( '/\s+/', ' ', $node->getAttribute( 'class' ) ) . ' ';
+			if ( 'background' === $kind ) {
+				if ( preg_match( '/background-image\s*:|background\s*:[^;]*(url\(|gradient)/', $style ) || preg_match( '/ (has-[a-z0-9-]*gradient-background|has-background-gradient|wp-block-cover|wp-block-cover-image) /', $class ) ) {
+					return array( 'value' => 'image', 'node' => $node, 'label' => '' );
+				}
+				if ( preg_match( '/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/', $style, $m ) ) {
+					return array( 'value' => trim( $m[1] ), 'node' => $node, 'label' => trim( $m[1] ) );
+				}
+				if ( preg_match( '/ has-([a-z0-9-]+)-background-color /', $class, $m ) ) {
+					return array( 'value' => 'var:preset|color|' . $m[1], 'node' => $node, 'label' => 'has-' . $m[1] . '-background-color' );
+				}
+			} else {
+				if ( preg_match( '/(?:^|;)\s*color\s*:\s*([^;]+)/', $style, $m ) ) {
+					return array( 'value' => trim( $m[1] ), 'node' => $node, 'label' => trim( $m[1] ) );
+				}
+				if ( preg_match_all( '/ has-([a-z0-9-]+)-color /', $class, $all ) ) {
+					foreach ( $all[1] as $slug ) {
+						if ( ! preg_match( '/(^|-)(background|border|text|link)$/', $slug ) ) {
+							return array( 'value' => 'var:preset|color|' . $slug, 'node' => $node, 'label' => 'has-' . $slug . '-color' );
+						}
+					}
+				}
+			}
+			if ( $node->isSameNode( $scope ) ) {
+				break;
+			}
+		}
+		return array( 'value' => '', 'node' => null, 'label' => '' );
+	}
+
+	/** Whether an element holds text of its own (not only through child blocks that are checked themselves). */
+	private static function has_own_text( DOMElement $el ): bool {
+		foreach ( $el->childNodes as $child ) {
+			if ( XML_TEXT_NODE === $child->nodeType && '' !== trim( $child->nodeValue ) ) {
+				return true;
+			}
+			if ( $child instanceof DOMElement && in_array( strtolower( $child->tagName ), array( 'a', 'strong', 'em', 'b', 'i', 'span', 'mark', 'code', 'small', 'sup', 'sub' ), true ) && '' !== self::text_of( $child ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The palette (--wp--preset--color--slug: value) and the body's text and background colors from the page's CSS,
+	 * which WordPress prints from theme.json on block themes and on classic themes that have one.
+	 */
+	public static function colors_from_css( string $css ): array {
+		$palette = array();
+		if ( preg_match_all( '/--wp--preset--color--([a-z0-9-]+)\s*:\s*([^;}]+)/i', $css, $found, PREG_SET_ORDER ) ) {
+			foreach ( $found as $match ) {
+				$palette[ strtolower( $match[1] ) ] = trim( $match[2] );
+			}
+		}
+		$body = array( 'color' => '', 'background-color' => '' );
+		if ( preg_match_all( '/(?:^|[}\s,>(])body\)?\s*\{([^}]*)\}/i', $css, $rules ) ) {
+			foreach ( $rules[1] as $declarations ) {
+				foreach ( array_keys( $body ) as $property ) {
+					if ( preg_match( '/(?:^|;)\s*' . $property . '\s*:\s*([^;]+)/i', $declarations, $d ) ) {
+						$body[ $property ] = trim( str_ireplace( '!important', '', $d[1] ) );
+					}
+				}
+			}
+		}
+		return array(
+			'palette'    => $palette,
+			'text'       => self::resolve_preset( $body['color'], $palette ),
+			'background' => self::resolve_preset( $body['background-color'], $palette ),
+		);
+	}
+
+	/** A palette reference (var(--wp--preset--color--x) or var:preset|color|x) as its color; other values as they are. */
+	private static function resolve_preset( string $value, array $palette ): string {
+		if ( preg_match( '/^var:preset\|color\|([a-z0-9-]+)$/i', $value, $m ) || preg_match( '/^var\(\s*--wp--preset--color--([a-z0-9-]+)\s*\)$/i', $value, $m ) ) {
+			return $palette[ strtolower( $m[1] ) ] ?? $value;
+		}
+		return $value;
 	}
 
 	/* ---------- contrast ---------- */
@@ -472,6 +702,7 @@ class WPZOOM_AI_Accessibility {
 		$out = array( 'items' => $items );
 		if ( $unknown ) {
 			$out['skipped'] = array(
+				'part'   => true,
 				'reason' => 'These pairs use colors that are not plain (semi-transparent, a gradient or a CSS variable), so they were not compared.',
 				'pairs'  => array_slice( $unknown, 0, 10 ),
 			);
@@ -818,7 +1049,8 @@ class WPZOOM_AI_Accessibility {
 	private static function snippet( DOMElement $el ): string {
 		$tag = '<' . strtolower( $el->tagName );
 		foreach ( $el->attributes as $attr ) {
-			if ( in_array( $attr->name, array( 'srcset', 'sizes', 'decoding', 'loading', 'fetchpriority', 'style' ), true ) ) {
+			// A style attribute is only kept when it sets a color, which a contrast finding needs to show.
+			if ( in_array( $attr->name, array( 'srcset', 'sizes', 'decoding', 'loading', 'fetchpriority' ), true ) || ( 'style' === $attr->name && false === stripos( $attr->value, 'color' ) ) ) {
 				continue;
 			}
 			$value = $attr->value;
