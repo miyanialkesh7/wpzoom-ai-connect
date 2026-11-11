@@ -895,7 +895,36 @@ class WPZOOM_AI_Theme_Settings {
 				'after'   => self::get_value( $described ),
 			);
 		}
+		if ( $updated ) {
+			self::after_write();
+		}
 		return array( 'updated' => $updated, 'preview_url' => home_url( '/' ) );
+	}
+
+	/**
+	 * What the Customizer does after it saves. Themes that cache their generated CSS rebuild it on
+	 * `customize_save_after` (GeneratePress, Blocksy) or on their own hooks (Astra); a direct option write skips
+	 * that, so the Customizer preview showed the new value while the front end kept serving the old stylesheet.
+	 */
+	private static function after_write(): void {
+		try {
+			do_action( 'customize_save_after', self::manager() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's hook, fired so themes refresh their caches as after a Customizer save.
+		} catch ( Throwable $e ) {
+			// A listener that needs the real Customizer request; the writes stand.
+		}
+		if ( defined( 'GENERATE_VERSION' ) ) {
+			delete_option( 'generate_dynamic_css_cached_version' ); // GeneratePress rebuilds its cached CSS on the next page load.
+		}
+		if ( class_exists( 'Astra_Theme_Options' ) && method_exists( 'Astra_Theme_Options', 'refresh' ) ) {
+			Astra_Theme_Options::refresh();
+			do_action( 'astra_customizer_save' ); // Astra's own after-save hook; its Customizer hooks are not registered on REST requests.
+		}
+		/**
+		 * Fires after WPZOOM AI Connect changed theme settings, for anything that caches derived data.
+		 *
+		 * @since 0.12.0
+		 */
+		do_action( 'wpzoom_ai_connect_theme_settings_updated' );
 	}
 
 	/** Writes a theme_mod or option, including one level of `base[key]` ids. */
