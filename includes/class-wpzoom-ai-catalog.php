@@ -40,7 +40,7 @@ class WPZOOM_AI_Catalog {
 	 * The shared proxy access token, the same value Inspiro Starter Sites sends (AiProxyClient::token()). Empty
 	 * until it is filled in before a release; WPZOOM_AI_CONNECT_AI_TOKEN in wp-config.php overrides it.
 	 */
-	const PROXY_TOKEN = '';
+	const PROXY_TOKEN = 'OSDM0o2HIDRM1wlMVa4wasK11dZ1OIdl';
 
 	/** Blocks some sections need that only recent WordPress versions register. */
 	const VERSIONED_BLOCKS = array( 'core/accordion', 'core/icon' );
