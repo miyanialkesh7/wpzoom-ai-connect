@@ -28,6 +28,13 @@ class WPZOOM_AI_Post_Types {
 	/** Types with dedicated WPZOOM tools, open until the owner closes them. */
 	const OPEN_BY_DEFAULT = array( 'portfolio_item', 'slider', 'wpzoom_rcb', 'wpzf-form', 'elementor_library' );
 
+	/**
+	 * Types readable until the owner decides: WooCommerce products are the public catalog, and the first store owners
+	 * asked their AI about them within minutes. Orders, coupons and the rest stay closed; editing products needs the
+	 * owner's choice on the AI Connect screen.
+	 */
+	const READ_BY_DEFAULT = array( 'product' );
+
 	/** Per-post capabilities that only look at a post. */
 	const READ_CAPS  = array( 'read_post', 'read_page' );
 	const WRITE_CAPS = array( 'edit_post', 'edit_page', 'delete_post', 'delete_page', 'publish_post' );
@@ -48,7 +55,10 @@ class WPZOOM_AI_Post_Types {
 		if ( in_array( $mode, array( self::NONE, self::READ, self::EDIT ), true ) ) {
 			return $mode;
 		}
-		return in_array( $post_type, self::OPEN_BY_DEFAULT, true ) ? self::EDIT : self::NONE;
+		if ( in_array( $post_type, self::OPEN_BY_DEFAULT, true ) ) {
+			return self::EDIT;
+		}
+		return in_array( $post_type, self::READ_BY_DEFAULT, true ) ? self::READ : self::NONE;
 	}
 
 	/** Whether an access mode allows a read or a write. */

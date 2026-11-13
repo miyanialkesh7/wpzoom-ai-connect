@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.12.0
+Stable tag: 0.12.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,6 +104,9 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.12.1 =
+* Changed: WooCommerce products are readable through the connection by default (they are the public catalog), so an AI can list, search and discuss them right away; editing them still needs your choice on the AI Connect screen, and orders, coupons and other store data stay closed. Close products there if you prefer.
 
 = 0.12.0 =
 * New: the WPZOOM section catalog works on every theme. wpzoom/list-sections and wpzoom/insert-sections no longer need the Inspiro Starter Sites plugin: the plugin fetches the catalog from ai.wpzoom.com itself and renders the sections, with the site's colors (from theme.json on block themes), the theme's own buttons on block themes, photos from the site's Media Library and a neutral placeholder image when it has none (named in the result, so your AI asks you for photos). Premium sections still need an Inspiro Premium license; sections that need a plugin or published posts say so.

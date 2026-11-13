@@ -621,7 +621,7 @@ class WPZOOM_AI_Admin {
 						<section class="wzai-section" id="wzai-post-types">
 							<div class="wzai-section__head">
 								<h2><?php esc_html_e( 'Custom post types your AI can use', 'wpzoom-ai-connect' ); ?></h2>
-								<p><?php esc_html_e( 'Choose what your AI may do with each type. Posts and pages are always available. New types stay closed until you open them, because some hold private data such as form entries or orders.', 'wpzoom-ai-connect' ); ?></p>
+								<p><?php esc_html_e( 'Choose what your AI may do with each type. Posts and pages are always available. New types stay closed until you open them, because some hold private data such as form entries or orders; WooCommerce products, the public catalog, start as read-only.', 'wpzoom-ai-connect' ); ?></p>
 							</div>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<?php wp_nonce_field( 'wpzoom_ai_post_types' ); ?>
