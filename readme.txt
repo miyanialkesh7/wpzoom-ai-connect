@@ -105,6 +105,9 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 
 == Changelog ==
 
+= 0.12.2 =
+* Fixed: "Clear the page cache" and "Change Theme Options" were always refused through the connection, because they check the Settings permission, which the connection only has for reading. They work now; Settings themselves stay read-only.
+
 = 0.12.1 =
 * Security: WooCommerce's own AI abilities (query orders, update an order's status, add order notes, create, update and delete products) now follow your choice on the AI Connect screen. Before, they answered the connection even while orders were closed, because they check permissions in their own way. Orders stay closed unless you open them; Orders can now be set on the AI Connect screen too.
 * Changed: WooCommerce products are readable through the connection by default (they are the public catalog), so an AI can list, search and discuss them right away; editing them still needs your choice on the AI Connect screen, and orders, coupons and customer data stay closed. Close products there if you prefer.

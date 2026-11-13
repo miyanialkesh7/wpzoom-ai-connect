@@ -77,8 +77,18 @@ class WPZOOM_AI_Scope {
 	/** Capabilities the connection has for reading only (GET and HEAD): the plugin list and the Settings values. */
 	const READ_ONLY_CAPS = array( 'activate_plugins', 'manage_options' );
 
+	/**
+	 * Abilities the connection may run although they check manage_options to make a change: clearing the page cache,
+	 * and the WPZOOM → Theme Options panel (the plugin's ability and the themes' own). Only while one of them runs,
+	 * the connection keeps manage_options for writes; Settings and every other admin write stay read-only.
+	 */
+	const OPTIONS_WRITE_ABILITIES = array( 'wpzoom/clear-cache', 'wpzoom/update-theme-options' );
+
 	/** Whether the current request was authenticated with the connection (remembered once it is known). */
 	private static $active = false;
+
+	/** Whether the current request runs one of OPTIONS_WRITE_ABILITIES (set in pre_dispatch). */
+	private static $options_ability = false;
 
 	public static function init() {
 		add_filter( 'map_meta_cap', array( __CLASS__, 'map_meta_cap' ), 10, 4 );
@@ -143,7 +153,8 @@ class WPZOOM_AI_Scope {
 		}
 		$denied = in_array( $cap, self::DENIED_CAPS, true ) || in_array( $cap, self::DENIED_USER_CAPS, true ) || array_intersect( $caps, self::DENIED_CAPS );
 		if ( ! $denied && ! self::is_read_request() ) {
-			$denied = in_array( $cap, self::READ_ONLY_CAPS, true ) || array_intersect( $caps, self::READ_ONLY_CAPS );
+			$read_only = self::$options_ability ? array_diff( self::READ_ONLY_CAPS, array( 'manage_options' ) ) : self::READ_ONLY_CAPS;
+			$denied    = in_array( $cap, $read_only, true ) || array_intersect( $caps, $read_only );
 		}
 		if ( ! $denied ) {
 			$denied = WPZOOM_AI_Post_Types::denies_cap( $cap, (array) $args, self::is_read_request() );
@@ -200,6 +211,8 @@ class WPZOOM_AI_Scope {
 			return $result;
 		}
 		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
+			self::$options_ability = (bool) preg_match( '#^/wp-abilities/v1/abilities/(.+)/run$#', '/' . ltrim( $request->get_route(), '/' ), $m )
+				&& in_array( $m[1], self::OPTIONS_WRITE_ABILITIES, true );
 			return $result;
 		}
 		if ( null !== WPZOOM_AI_Post_Types::mode_for_route( '/' . ltrim( $request->get_route(), '/' ) ) ) {
