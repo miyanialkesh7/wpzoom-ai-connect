@@ -35,6 +35,22 @@ class WPZOOM_AI_Post_Types {
 	 */
 	const READ_BY_DEFAULT = array( 'product' );
 
+	/**
+	 * Other plugins' abilities that read or change a post type's items without going through its REST routes or
+	 * per-post capabilities, so the owner's choice is enforced on them here: ability => [ post type, is a read ].
+	 * WooCommerce's order abilities, for one, check type-level capabilities, and with HPOS an order is not a post.
+	 */
+	const ABILITY_TYPES = array(
+		'woocommerce/orders-query'        => array( 'shop_order', true ),
+		'woocommerce/order-notes-query'   => array( 'shop_order', true ),
+		'woocommerce/order-add-note'      => array( 'shop_order', false ),
+		'woocommerce/order-update-status' => array( 'shop_order', false ),
+		'woocommerce/products-query'      => array( 'product', true ),
+		'woocommerce/product-create'      => array( 'product', false ),
+		'woocommerce/product-update'      => array( 'product', false ),
+		'woocommerce/product-delete'      => array( 'product', false ),
+	);
+
 	/** Per-post capabilities that only look at a post. */
 	const READ_CAPS  = array( 'read_post', 'read_page' );
 	const WRITE_CAPS = array( 'edit_post', 'edit_page', 'delete_post', 'delete_page', 'publish_post' );
@@ -45,8 +61,15 @@ class WPZOOM_AI_Post_Types {
 		return $type && ! $type->_builtin;
 	}
 
+	/**
+	 * Types that follow another type's choice: WooCommerce keeps a placeholder post for each order stored in its own
+	 * tables (HPOS), and refunds are orders too.
+	 */
+	const TYPE_ALIASES = array( 'shop_order_placehold' => 'shop_order', 'shop_order_refund' => 'shop_order' );
+
 	/** The access a post type has through the connection. */
 	public static function mode( string $post_type ): string {
+		$post_type = self::TYPE_ALIASES[ $post_type ] ?? $post_type;
 		if ( ! self::governed( $post_type ) ) {
 			return self::EDIT;
 		}
@@ -113,7 +136,7 @@ class WPZOOM_AI_Post_Types {
 				'type'      => $type->name,
 				'label'     => $type->labels->name,
 				'mode'      => self::mode( $type->name ),
-				'available' => $type->show_in_rest || in_array( $type->name, self::OPEN_BY_DEFAULT, true ),
+				'available' => $type->show_in_rest || in_array( $type->name, self::OPEN_BY_DEFAULT, true ) || in_array( $type->name, array_column( self::ability_types(), 0 ), true ),
 			);
 		}
 		usort( $out, static function ( $a, $b ) { return strcasecmp( $a['label'], $b['label'] ); } );
@@ -135,6 +158,85 @@ class WPZOOM_AI_Post_Types {
 			}
 		}
 		update_option( self::OPTION, $saved, false );
+	}
+
+	/* ----- other plugins' abilities ----- */
+
+	/** ABILITY_TYPES, extendable by other plugins. */
+	public static function ability_types(): array {
+		/**
+		 * Filters which abilities read or change which post type, so the AI Connect screen's choice governs them.
+		 *
+		 * @since 0.12.1
+		 *
+		 * @param array $map Ability name => array( post type, true for a read ).
+		 */
+		return (array) apply_filters( 'wpzoom_ai_connect_ability_post_types', self::ABILITY_TYPES );
+	}
+
+	/**
+	 * The post type an ability works on and whether it only reads, or null when the choice does not govern it.
+	 * WooCommerce abilities not in the map are placed by their name, so a new one is not open before it is known:
+	 * orders and refunds, coupons, products; anything else (customers...) maps to a type that is always closed.
+	 */
+	private static function ability_target( string $name ): ?array {
+		$map = self::ability_types();
+		if ( isset( $map[ $name ] ) && is_array( $map[ $name ] ) ) {
+			return array( (string) $map[ $name ][0], (bool) $map[ $name ][1] );
+		}
+		if ( 0 !== strpos( $name, 'woocommerce/' ) ) {
+			return null;
+		}
+		$read = (bool) preg_match( '/-(query|get|list|search|read)$/', $name );
+		foreach ( array( '/order|refund/' => 'shop_order', '/coupon/' => 'shop_coupon', '/product|variation/' => 'product' ) as $pattern => $type ) {
+			if ( preg_match( $pattern, $name ) ) {
+				return array( $type, $read );
+			}
+		}
+		return array( '', $read );
+	}
+
+	/**
+	 * wp_register_ability_args: wraps the permission check of the abilities ability_target() places, so the owner's
+	 * choice applies however the ability is run (REST, MCP adapter, PHP). Other callers are not limited here.
+	 */
+	public static function gate_ability_args( $args, $name ) {
+		if ( ! is_array( $args ) || ! is_string( $name ) || null === self::ability_target( $name ) || ! isset( $args['permission_callback'] ) || ! is_callable( $args['permission_callback'] ) ) {
+			return $args;
+		}
+		$original                    = $args['permission_callback'];
+		$args['permission_callback'] = static function ( ...$params ) use ( $original, $name ) {
+			$refusal = self::ability_refusal( $name );
+			return $refusal ? $refusal : call_user_func_array( $original, $params );
+		};
+		return $args;
+	}
+
+	/** Why the connection may not run an ability, or null when it may. */
+	public static function ability_refusal( string $name ): ?WP_Error {
+		$target = self::ability_target( $name );
+		if ( null === $target || ! WPZOOM_AI_Scope::is_connector_request() ) {
+			return null;
+		}
+		list( $type, $read ) = $target;
+		$object = '' !== $type ? get_post_type_object( $type ) : null;
+		$mode   = $object ? self::mode( $type ) : self::NONE;
+		if ( self::mode_allows( $mode, $read ) ) {
+			return null;
+		}
+		$what = $object ? $object->labels->name : __( 'This store data', 'wpzoom-ai-connect' );
+		return new WP_Error(
+			'wpzoom_ai_type_closed',
+			$object
+				? sprintf(
+					/* translators: 1: post type name such as Orders, 2: closed or read-only */
+					__( '%1$s are %2$s for this AI connection. The site owner chooses what the AI may do with them on the AI Connect screen in WordPress (AI Connect in the admin menu).', 'wpzoom-ai-connect' ),
+					$what,
+					self::READ === $mode ? __( 'read-only', 'wpzoom-ai-connect' ) : __( 'closed', 'wpzoom-ai-connect' )
+				)
+				: __( 'This store data is closed to the AI connection.', 'wpzoom-ai-connect' ),
+			array( 'status' => 403 )
+		);
 	}
 
 	/** The custom post types open through the REST API, as the generic content tools need them. */

@@ -106,7 +106,8 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 == Changelog ==
 
 = 0.12.1 =
-* Changed: WooCommerce products are readable through the connection by default (they are the public catalog), so an AI can list, search and discuss them right away; editing them still needs your choice on the AI Connect screen, and orders, coupons and other store data stay closed. Close products there if you prefer.
+* Security: WooCommerce's own AI abilities (query orders, update an order's status, add order notes, create, update and delete products) now follow your choice on the AI Connect screen. Before, they answered the connection even while orders were closed, because they check permissions in their own way. Orders stay closed unless you open them; Orders can now be set on the AI Connect screen too.
+* Changed: WooCommerce products are readable through the connection by default (they are the public catalog), so an AI can list, search and discuss them right away; editing them still needs your choice on the AI Connect screen, and orders, coupons and customer data stay closed. Close products there if you prefer.
 
 = 0.12.0 =
 * New: the WPZOOM section catalog works on every theme. wpzoom/list-sections and wpzoom/insert-sections no longer need the Inspiro Starter Sites plugin: the plugin fetches the catalog from ai.wpzoom.com itself and renders the sections, with the site's colors (from theme.json on block themes), the theme's own buttons on block themes, photos from the site's Media Library and a neutral placeholder image when it has none (named in the result, so your AI asks you for photos). Premium sections still need an Inspiro Premium license; sections that need a plugin or published posts say so.

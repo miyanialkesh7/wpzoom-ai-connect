@@ -83,6 +83,8 @@ class WPZOOM_AI_Scope {
 	public static function init() {
 		add_filter( 'map_meta_cap', array( __CLASS__, 'map_meta_cap' ), 10, 4 );
 		add_filter( 'rest_pre_dispatch', array( __CLASS__, 'pre_dispatch' ), 10, 3 );
+		// Other plugins' abilities on store data (WooCommerce orders, products) follow the AI Connect screen's choice.
+		add_filter( 'wp_register_ability_args', array( 'WPZOOM_AI_Post_Types', 'gate_ability_args' ), 20, 2 );
 		add_action( 'wp_authenticate_application_password_errors', array( __CLASS__, 'refuse_xmlrpc' ), 10, 3 );
 	}
 
