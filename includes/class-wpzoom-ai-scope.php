@@ -90,6 +90,9 @@ class WPZOOM_AI_Scope {
 	/** Whether the current request runs one of OPTIONS_WRITE_ABILITIES (set in pre_dispatch). */
 	private static $options_ability = false;
 
+	/** When an AI last used the connection (epoch seconds), for the AI Connect screen's "waiting for your AI" state. */
+	const LAST_AI_CALL_OPTION = 'wpzoom_ai_connect_last_ai_call';
+
 	public static function init() {
 		add_filter( 'map_meta_cap', array( __CLASS__, 'map_meta_cap' ), 10, 4 );
 		add_filter( 'rest_pre_dispatch', array( __CLASS__, 'pre_dispatch' ), 10, 3 );
@@ -205,12 +208,44 @@ class WPZOOM_AI_Scope {
 		return (bool) apply_filters( 'wpzoom_ai_connect_allowed_route', $allowed, $route, $method );
 	}
 
+	/**
+	 * Notes that an AI used the connection. Pairing only reads the index and the connected user (to check the new
+	 * password), so those two do not count. Written at most every five minutes.
+	 */
+	private static function note_ai_call( string $route ): void {
+		$route = '/' . trim( $route, '/' );
+		if ( '/' === $route || '/wp/v2/users/me' === $route ) {
+			return;
+		}
+		if ( time() - (int) get_option( self::LAST_AI_CALL_OPTION, 0 ) > 300 ) {
+			update_option( self::LAST_AI_CALL_OPTION, time(), false );
+		}
+	}
+
+	/**
+	 * When an AI last used the connection, 0 if never. Connections made before 0.12.2 count as used when their
+	 * password was used on a later day than it was created (WordPress records that at most once a day).
+	 */
+	public static function last_ai_call( array $connections ): int {
+		$last = (int) get_option( self::LAST_AI_CALL_OPTION, 0 );
+		if ( $last ) {
+			return $last;
+		}
+		foreach ( $connections as $c ) {
+			if ( $c['last_used'] && $c['last_used'] - $c['created'] > DAY_IN_SECONDS ) {
+				return (int) $c['last_used'];
+			}
+		}
+		return 0;
+	}
+
 	/** Refuses routes outside the connection's scope before any handler runs. */
 	public static function pre_dispatch( $result, $server, $request ) {
 		if ( null !== $result || ! ( $request instanceof WP_REST_Request ) || ! self::is_connector_request() ) {
 			return $result;
 		}
 		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
+			self::note_ai_call( $request->get_route() );
 			self::$options_ability = (bool) preg_match( '#^/wp-abilities/v1/abilities/(.+)/run$#', '/' . ltrim( $request->get_route(), '/' ), $m )
 				&& in_array( $m[1], self::OPTIONS_WRITE_ABILITIES, true );
 			return $result;

@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.12.1
+Stable tag: 0.12.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -106,6 +106,8 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 == Changelog ==
 
 = 0.12.2 =
+* Improved: after you connect your site, the AI Connect screen says whether an AI has used it yet. Until one does, it shows the one remaining step: adding WPZOOM to Claude, ChatGPT or another AI app.
+* Fixed: installing the plugin from another plugin's or a theme's setup screen (such as Inspiro Starter Sites) no longer jumps to the AI Connect welcome screen in the middle of that setup.
 * Fixed: "Clear the page cache" and "Change Theme Options" were always refused through the connection, because they check the Settings permission, which the connection only has for reading. They work now; Settings themselves stay read-only.
 
 = 0.12.1 =

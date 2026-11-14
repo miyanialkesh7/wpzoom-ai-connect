@@ -3,7 +3,7 @@
  * Plugin Name: WPZOOM AI Connect – Manage Your Site with Claude & ChatGPT
  * Plugin URI: https://www.wpzoom.com/ai-connect/
  * Description: Lets AI assistants (Claude, ChatGPT, Cursor and any MCP client) understand and change your WPZOOM theme: theme settings, color palettes, design patterns and pages, through the WordPress Abilities API.
- * Version: 0.12.1
+ * Version: 0.12.2
  * Requires at least: 6.9
  * Requires PHP: 7.4
  * Author: WPZOOM
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPZOOM_AI_CONNECT_VERSION', '0.12.1' );
+define( 'WPZOOM_AI_CONNECT_VERSION', '0.12.2' );
 define( 'WPZOOM_AI_CONNECT_FILE', __FILE__ );
 define( 'WPZOOM_AI_CONNECT_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -60,9 +60,52 @@ if ( is_admin() ) {
 	WPZOOM_AI_Admin::init();
 }
 
-/** Send the person who activated the plugin to the welcome screen once. */
+/**
+ * Remembers where the plugin was installed from, and sends the person who activated it to the welcome screen once.
+ * Not when another plugin or the theme activated it over AJAX (Inspiro Starter Sites' plugin step, the theme's
+ * plugin page), WP-CLI or cron: the redirect would land on that installer's next request and break it.
+ */
 function wpzoom_ai_connect_activate() {
-	set_transient( 'wpzoom_ai_connect_activated', 1, 60 );
+	if ( false === get_option( WPZOOM_AI_CONNECT_SOURCE_OPTION, false ) ) {
+		add_option( WPZOOM_AI_CONNECT_SOURCE_OPTION, wpzoom_ai_connect_install_source(), '', false );
+	}
+	if ( ! wp_doing_ajax() && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+		set_transient( 'wpzoom_ai_connect_activated', 1, 60 );
+	}
+}
+
+/** The option holding where this install came from; sent along with "Connect this site" so channels can be compared. */
+const WPZOOM_AI_CONNECT_SOURCE_OPTION = 'wpzoom_ai_connect_source';
+
+/** Where the plugin is being activated from: a known installer's AJAX action, or the WordPress screens. */
+function wpzoom_ai_connect_install_source(): string {
+	$source = 'wordpress';
+	if ( wp_doing_ajax() ) {
+		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$known  = array(
+			'inspiro_starter_sites_install_plugin' => 'inspiro-starter-sites',
+			'inspiro_install_plugin'               => 'inspiro-theme',
+			'wpzoom_install_plugin'                => 'wpzoom-theme-plugins',
+			'wpzoom_required_plugins'              => 'wpzoom-theme-onboarding',
+			'wpzoom_connect_install_ai_connect'    => 'social-icons',
+		);
+		$source = $known[ $action ] ?? 'ajax';
+	} elseif ( defined( 'WP_CLI' ) && WP_CLI ) {
+		$source = 'wp-cli';
+	}
+	/**
+	 * Filters where this install of WPZOOM AI Connect came from, e.g. "inspiro-starter-sites".
+	 *
+	 * @since 0.12.2
+	 *
+	 * @param string $source Lowercase letters, digits and dashes.
+	 */
+	return wpzoom_ai_connect_clean_source( (string) apply_filters( 'wpzoom_ai_connect_install_source', $source ) );
+}
+
+/** A source label as the connector accepts it: lowercase letters, digits and dashes, at most 40 characters. */
+function wpzoom_ai_connect_clean_source( string $source ): string {
+	return substr( preg_replace( '/[^a-z0-9-]/', '', strtolower( $source ) ), 0, 40 );
 }
 register_activation_hook( __FILE__, 'wpzoom_ai_connect_activate' );
 

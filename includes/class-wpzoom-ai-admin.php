@@ -54,6 +54,10 @@ class WPZOOM_AI_Admin {
 	/** Old Settings-menu links and the post-activation redirect both land on the welcome screen. */
 	public static function maybe_redirect(): void {
 		global $pagenow;
+		if ( wp_doing_ajax() ) {
+			return;
+		}
+		self::remember_source();
 		if ( 'options-general.php' === $pagenow && isset( $_GET['page'] ) && self::PAGE === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			wp_safe_redirect( self::url() );
 			exit;
@@ -64,6 +68,20 @@ class WPZOOM_AI_Admin {
 				wp_safe_redirect( self::url( array( 'welcome' => 1 ) ) );
 				exit;
 			}
+		}
+	}
+
+	/**
+	 * A link to this screen from Inspiro Starter Sites or the theme says where the user came from (?ref=…). That
+	 * last touch replaces the install source, and goes along with "Connect this site".
+	 */
+	private static function remember_source(): void {
+		if ( ! isset( $_GET['page'], $_GET['ref'] ) || self::PAGE !== $_GET['page'] || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$ref = wpzoom_ai_connect_clean_source( sanitize_key( wp_unslash( $_GET['ref'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' !== $ref && get_option( WPZOOM_AI_CONNECT_SOURCE_OPTION ) !== $ref ) {
+			update_option( WPZOOM_AI_CONNECT_SOURCE_OPTION, $ref, false );
 		}
 	}
 
@@ -229,6 +247,13 @@ class WPZOOM_AI_Admin {
 			}
 		}
 
+		$connections = self::connections();
+		$source      = wpzoom_ai_connect_clean_source( (string) get_option( WPZOOM_AI_CONNECT_SOURCE_OPTION, '' ) );
+		$connect     = array( 'site_url' => untrailingslashit( home_url() ), 'return' => self::url() );
+		if ( '' !== $source ) {
+			$connect['ref'] = $source;
+		}
+
 		return array(
 			'has_api'        => function_exists( 'wp_register_ability' ),
 			'https'          => $https,
@@ -245,10 +270,11 @@ class WPZOOM_AI_Admin {
 			'content'        => $content,
 			'diagnosis'      => $diagnosis,
 			'other'          => $other,
-			'connections'    => self::connections(),
+			'connections'    => $connections,
+			'last_ai_call'   => WPZOOM_AI_Scope::last_ai_call( $connections ),
 			'abilities'      => self::abilities(),
 			'site_label'     => preg_replace( '#^https?://#', '', untrailingslashit( $home ) ),
-			'connect_url'    => add_query_arg( array( 'site_url' => untrailingslashit( home_url() ), 'return' => self::url() ), self::CONNECTOR_ORIGIN . '/connect' ),
+			'connect_url'    => add_query_arg( array_map( 'rawurlencode', $connect ), self::CONNECTOR_ORIGIN . '/connect' ),
 		);
 	}
 
@@ -376,6 +402,7 @@ class WPZOOM_AI_Admin {
 		}
 		$s          = self::state();
 		$connected  = ! empty( $s['connections'] );
+		$waiting    = $connected && ! $s['last_ai_call']; // the site is connected, but no AI app has used it yet
 		$just_done  = isset( $_GET['wzai_connected'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$just_gone  = isset( $_GET['wzai_disconnected'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$prompts    = self::prompts( $s );
@@ -385,6 +412,8 @@ class WPZOOM_AI_Admin {
 
 		if ( ! $s['has_api'] ) {
 			$badge = array( 'warn', __( 'Needs WordPress 6.9', 'wpzoom-ai-connect' ) );
+		} elseif ( $waiting ) {
+			$badge = array( 'warn', __( 'Connected, waiting for your AI', 'wpzoom-ai-connect' ) );
 		} elseif ( $connected ) {
 			$badge = array( 'ok', sprintf( /* translators: %s: user display name */ __( 'Connected as %s', 'wpzoom-ai-connect' ), $s['connections'][0]['user'] ) );
 		} elseif ( ! $s['can_connect'] ) {
@@ -405,7 +434,11 @@ class WPZOOM_AI_Admin {
 					<hr class="wp-header-end">
 
 					<?php
-					if ( $just_done || ( $connected && isset( $_GET['welcome'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					if ( $waiting ) {
+						self::notice( $just_done ? 'ok' : 'warn', '<strong>' . esc_html( $just_done ? __( 'Site connected. One more step:', 'wpzoom-ai-connect' ) : __( 'One more step:', 'wpzoom-ai-connect' ) ) . '</strong> '
+							. esc_html__( 'add WPZOOM to your AI app (Claude, ChatGPT or another), with the same email you signed in with. It takes a minute and you do it once; the steps are below. Until then your AI cannot reach this site.', 'wpzoom-ai-connect' )
+							. ' <a href="#wzai-guide">' . esc_html__( 'Show me how', 'wpzoom-ai-connect' ) . ' &darr;</a>' );
+					} elseif ( $just_done || ( $connected && isset( $_GET['welcome'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						self::notice( 'ok', '<strong>' . esc_html__( 'Connected.', 'wpzoom-ai-connect' ) . '</strong> ' . esc_html__( 'Go back to your AI and say "show me my site overview" to start.', 'wpzoom-ai-connect' ) );
 					} elseif ( $just_gone ) {
 						self::notice( 'info', esc_html__( 'Disconnected. Your AI can no longer reach this site until you connect again.', 'wpzoom-ai-connect' ) );
@@ -444,7 +477,10 @@ class WPZOOM_AI_Admin {
 						</div>
 						<p><?php esc_html_e( 'Talk to your site the way you would to a designer: change colors and layouts, add pages and sections, adapt a starter site, create forms. Claude, ChatGPT and other AI assistants work with it.', 'wpzoom-ai-connect' ); ?></p>
 						<div class="wzai-hero__actions">
-							<?php if ( $connected ) : ?>
+							<?php if ( $waiting ) : ?>
+								<a class="wzai-btn wzai-btn--primary" href="#wzai-guide"><?php esc_html_e( 'Add WPZOOM to your AI', 'wpzoom-ai-connect' ); ?> &darr;</a>
+								<a class="wzai-btn wzai-btn--secondary" href="#wzai-can"><?php esc_html_e( 'What can it do?', 'wpzoom-ai-connect' ); ?> &rarr;</a>
+							<?php elseif ( $connected ) : ?>
 								<a class="wzai-btn wzai-btn--primary" href="https://claude.ai/new" target="_blank" rel="noopener" data-open-ai><?php esc_html_e( 'Open Claude', 'wpzoom-ai-connect' ); ?></a>
 								<a class="wzai-btn wzai-btn--secondary" href="#wzai-can"><?php esc_html_e( 'What can it do?', 'wpzoom-ai-connect' ); ?> &rarr;</a>
 							<?php elseif ( $can_click ) : ?>
@@ -487,9 +523,9 @@ class WPZOOM_AI_Admin {
 										<?php foreach ( array_slice( $s['connections'], 0, 3 ) as $c ) : ?>
 											<div class="wzai-conn">
 												<div><strong><?php echo esc_html( $c['user'] ); ?></strong><span><?php
-													echo esc_html( $c['last_used']
-														? sprintf( /* translators: %s: human time diff */ __( 'Last used %s ago', 'wpzoom-ai-connect' ), human_time_diff( $c['last_used'] ) )
-														: sprintf( /* translators: %s: human time diff */ __( 'Connected %s ago, not used yet', 'wpzoom-ai-connect' ), human_time_diff( $c['created'] ) ) );
+													echo esc_html( $waiting
+														? sprintf( /* translators: %s: human time diff */ __( 'Connected %s ago, no AI has used it yet', 'wpzoom-ai-connect' ), human_time_diff( $c['created'] ) )
+														: sprintf( /* translators: %s: human time diff */ __( 'Last used %s ago', 'wpzoom-ai-connect' ), human_time_diff( max( $c['last_used'], $s['last_ai_call'] ) ) ) );
 												?></span></div>
 												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Disconnect this AI from the site?', 'wpzoom-ai-connect' ) ); ?>');">
 													<?php wp_nonce_field( 'wpzoom_ai_disconnect' ); ?>
@@ -527,6 +563,9 @@ class WPZOOM_AI_Admin {
 							<div class="wzai-card <?php echo $connected ? 'wzai-card--active' : ''; ?>">
 								<h3 class="wzai-card__title"><span class="wzai-step__num">3</span><?php esc_html_e( 'Say this to your AI', 'wpzoom-ai-connect' ); ?></h3>
 								<div class="wzai-card__about">
+									<?php if ( $waiting ) : ?>
+										<p class="wzai-small"><?php esc_html_e( 'First add WPZOOM to your AI app (steps below). Then try:', 'wpzoom-ai-connect' ); ?></p>
+									<?php endif; ?>
 									<?php foreach ( $prompts as $prompt ) : ?>
 										<div class="wzai-prompt"><span><?php echo esc_html( $prompt ); ?></span><button type="button" data-copy="<?php echo esc_attr( $prompt ); ?>" aria-label="<?php esc_attr_e( 'Copy', 'wpzoom-ai-connect' ); ?>"><?php echo wp_kses( self::icon( 'copy' ), self::allowed_html() ); ?></button></div>
 									<?php endforeach; ?>
