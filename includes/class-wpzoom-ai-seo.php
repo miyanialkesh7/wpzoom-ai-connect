@@ -45,10 +45,10 @@ class WPZOOM_AI_SEO {
 	private static function post( $post_id ) {
 		$post = get_post( (int) $post_id );
 		if ( ! $post || in_array( $post->post_status, array( 'trash', 'auto-draft' ), true ) || 'revision' === $post->post_type ) {
-			return new WP_Error( 'wpzoom_not_found', sprintf( 'No post or page with id %d.', (int) $post_id ), array( 'status' => 404 ) );
+			return new WP_Error( 'wpzoom_not_found', sprintf( /* translators: %d: post ID */ __( 'No post or page with id %d.', 'wpzoom-ai-connect' ), (int) $post_id ), array( 'status' => 404 ) );
 		}
 		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new WP_Error( 'wpzoom_forbidden', 'You cannot edit this post, so its SEO fields cannot be read or changed.', array( 'status' => 403 ) );
+			return new WP_Error( 'wpzoom_forbidden', __( 'You cannot edit this post, so its SEO fields cannot be read or changed.', 'wpzoom-ai-connect' ), array( 'status' => 403 ) );
 		}
 		return $post;
 	}
@@ -217,16 +217,16 @@ class WPZOOM_AI_SEO {
 		$out['edit_url']             = get_edit_post_link( $post->ID, 'raw' );
 		$notes                       = array();
 		if ( 'yoast' === $plugin && defined( 'RANK_MATH_VERSION' ) ) {
-			$notes[] = 'Yoast SEO and Rank Math are both active; these are the Yoast SEO values.';
+			$notes[] = __( 'Yoast SEO and Rank Math are both active; these are the Yoast SEO values.', 'wpzoom-ai-connect' );
 		}
 		if ( $out['title_too_long'] ) {
-			$notes[] = sprintf( 'The title is longer than %d characters, so search results may cut it.', self::TITLE_MAX );
+			$notes[] = sprintf( /* translators: %d: number of characters */ __( 'The title is longer than %d characters, so search results may cut it.', 'wpzoom-ai-connect' ), self::TITLE_MAX );
 		}
 		if ( $out['description_too_long'] ) {
-			$notes[] = sprintf( 'The description is longer than %d characters, so search results may cut it.', self::DESCRIPTION_MAX );
+			$notes[] = sprintf( /* translators: %d: number of characters */ __( 'The description is longer than %d characters, so search results may cut it.', 'wpzoom-ai-connect' ), self::DESCRIPTION_MAX );
 		}
 		if ( '0' === (string) get_option( 'blog_public' ) ) {
-			$notes[] = 'WordPress is set to discourage search engines from indexing the whole site (Settings → Reading).';
+			$notes[] = __( 'WordPress is set to discourage search engines from indexing the whole site (Settings → Reading).', 'wpzoom-ai-connect' );
 		}
 		if ( $notes ) {
 			$out['note'] = implode( ' ', $notes );
@@ -236,8 +236,8 @@ class WPZOOM_AI_SEO {
 
 	/** The noindex flag in plain words. */
 	private static function visibility( bool $noindex, bool $default ): string {
-		$text = $noindex ? 'This page is hidden from search engines (noindex).' : 'Search engines may show this page.';
-		return $default ? $text . ' This is the site default for this post type.' : $text;
+		$text = $noindex ? __( 'This page is hidden from search engines (noindex).', 'wpzoom-ai-connect' ) : __( 'Search engines may show this page.', 'wpzoom-ai-connect' );
+		return $default ? $text . ' ' . __( 'This is the site default for this post type.', 'wpzoom-ai-connect' ) : $text;
 	}
 
 	/* ---------- the abilities ---------- */
@@ -259,9 +259,9 @@ class WPZOOM_AI_SEO {
 			'title'          => self::shown( get_the_title( $post ) ),
 			'description'    => self::shown( get_the_excerpt( $post ) ),
 			'noindex'        => $hidden,
-			'search_engines' => $hidden ? 'WordPress is set to discourage search engines from indexing the whole site (Settings → Reading).' : 'Search engines may show this page.',
+			'search_engines' => $hidden ? __( 'WordPress is set to discourage search engines from indexing the whole site (Settings → Reading).', 'wpzoom-ai-connect' ) : __( 'Search engines may show this page.', 'wpzoom-ai-connect' ),
 			'link'           => get_permalink( $post ),
-			'note'           => 'No SEO plugin is active, so there are no SEO fields. Search engines use the post title and usually a snippet of its text, shown here as title and description (the excerpt). Install Yoast SEO or Rank Math to set them.',
+			'note'           => __( 'No SEO plugin is active, so there are no SEO fields. Search engines use the post title and usually a snippet of its text, shown here as title and description (the excerpt). Install Yoast SEO or Rank Math to set them.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -273,11 +273,11 @@ class WPZOOM_AI_SEO {
 		}
 		$plugin = self::plugin();
 		if ( 'none' === $plugin ) {
-			return new WP_Error( 'wpzoom_no_seo_plugin', 'No SEO plugin is active, so there are no SEO fields to set. Install and activate Yoast SEO or Rank Math (Plugins → Add New), then try again. Until then search engines use the post title and text.', array( 'status' => 400 ) );
+			return new WP_Error( 'wpzoom_no_seo_plugin', __( 'No SEO plugin is active, so there are no SEO fields to set. Install and activate Yoast SEO or Rank Math (Plugins → Add New), then try again. Until then search engines use the post title and text.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
 		}
 		$given = array_intersect_key( $in, array_flip( self::FIELDS ) );
 		if ( ! $given ) {
-			return new WP_Error( 'wpzoom_nothing_to_change', 'Nothing to change: pass at least one of title, description, focus_keyword or noindex.', array( 'status' => 400 ) );
+			return new WP_Error( 'wpzoom_nothing_to_change', __( 'Nothing to change: pass at least one of title, description, focus_keyword or noindex.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
 		}
 
 		$before = self::read( $plugin, $post );
@@ -297,11 +297,12 @@ class WPZOOM_AI_SEO {
 		}
 		$out['changed']  = array_keys( $given );
 		$out['previous'] = $previous;
-		$saved           = 'Saved.';
+		$saved           = __( 'Saved.', 'wpzoom-ai-connect' );
 		if ( array_key_exists( 'noindex', $given ) ) {
-			$saved .= null === $given['noindex']
-				? ' Search engine visibility is back to the site default: ' . lcfirst( $out['search_engines'] )
-				: ( $given['noindex'] ? ' This page is now hidden from search engines; it drops out of search results over the coming days or weeks.' : ' This page may now appear in search results again.' );
+			$saved .= ' ' . ( null === $given['noindex']
+				/* translators: %s: the page's search engine visibility, e.g. "search engines may show this page." */
+				? sprintf( __( 'Search engine visibility is back to the site default: %s', 'wpzoom-ai-connect' ), lcfirst( $out['search_engines'] ) )
+				: ( $given['noindex'] ? __( 'This page is now hidden from search engines; it drops out of search results over the coming days or weeks.', 'wpzoom-ai-connect' ) : __( 'This page may now appear in search results again.', 'wpzoom-ai-connect' ) ) );
 		}
 		$out['note'] = $saved . ( isset( $out['note'] ) ? ' ' . $out['note'] : '' );
 		return $out;

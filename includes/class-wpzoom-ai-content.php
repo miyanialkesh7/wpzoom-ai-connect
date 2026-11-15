@@ -126,11 +126,11 @@ class WPZOOM_AI_Content {
 		}
 		$title = sanitize_text_field( (string) ( $in['title'] ?? '' ) );
 		if ( '' === $title ) {
-			return new WP_Error( 'wpzoom_missing_title', 'A title is required.' );
+			return new WP_Error( 'wpzoom_missing_title', __( 'A title is required.', 'wpzoom-ai-connect' ) );
 		}
 		$status = self::allowed_status( 'portfolio_item', self::status( $in['status'] ?? 'draft' ) );
 		if ( null === $status ) {
-			return new WP_Error( 'wpzoom_forbidden', 'You are not allowed to create portfolio items.', array( 'status' => 403 ) );
+			return new WP_Error( 'wpzoom_forbidden', __( 'You are not allowed to create portfolio items.', 'wpzoom-ai-connect' ), array( 'status' => 403 ) );
 		}
 		$post_id = wp_insert_post(
 			array(
@@ -149,7 +149,7 @@ class WPZOOM_AI_Content {
 		$notes = array();
 		$taxonomy = get_taxonomy( 'portfolio' );
 		if ( ! empty( $in['categories'] ) && is_array( $in['categories'] ) && $taxonomy && ! current_user_can( $taxonomy->cap->assign_terms ) ) {
-			$notes[] = 'Categories were not set: you are not allowed to assign portfolio categories.';
+			$notes[] = __( 'Categories were not set: you are not allowed to assign portfolio categories.', 'wpzoom-ai-connect' );
 		} elseif ( ! empty( $in['categories'] ) && is_array( $in['categories'] ) && $taxonomy ) {
 			$ids = array();
 			foreach ( $in['categories'] as $name ) {
@@ -159,16 +159,16 @@ class WPZOOM_AI_Content {
 				}
 				$term = term_exists( $name, 'portfolio' );
 				if ( ! $term && ! ( current_user_can( $taxonomy->cap->manage_terms ) && current_user_can( $taxonomy->cap->edit_terms ) ) ) {
-					$notes[] = sprintf( 'Category "%s" does not exist and you are not allowed to create categories.', $name );
+					$notes[] = sprintf( /* translators: %s: category name */ __( 'Category "%s" does not exist and you are not allowed to create categories.', 'wpzoom-ai-connect' ), $name );
 					continue;
 				}
 				if ( ! $term ) {
 					$term = wp_insert_term( $name, 'portfolio' );
 					if ( is_wp_error( $term ) ) {
-						$notes[] = sprintf( 'Category "%s" could not be created: %s', $name, $term->get_error_message() );
+						$notes[] = sprintf( /* translators: 1: category name, 2: error message */ __( 'Category "%1$s" could not be created: %2$s', 'wpzoom-ai-connect' ), $name, $term->get_error_message() );
 						continue;
 					}
-					$notes[] = sprintf( 'Created portfolio category "%s".', $name );
+					$notes[] = sprintf( /* translators: %s: category name */ __( 'Created portfolio category "%s".', 'wpzoom-ai-connect' ), $name );
 				}
 				$ids[] = (int) ( is_array( $term ) ? $term['term_id'] : $term );
 			}
@@ -179,7 +179,7 @@ class WPZOOM_AI_Content {
 		if ( ! empty( $in['featured_image_url'] ) ) {
 			$image = self::sideload_image( (string) $in['featured_image_url'], $post_id, $title );
 			if ( is_wp_error( $image ) ) {
-				$notes[] = 'Featured image could not be downloaded: ' . $image->get_error_message();
+				$notes[] = sprintf( /* translators: %s: error message */ __( 'Featured image could not be downloaded: %s', 'wpzoom-ai-connect' ), $image->get_error_message() );
 			} else {
 				set_post_thumbnail( $post_id, $image );
 			}
@@ -191,7 +191,7 @@ class WPZOOM_AI_Content {
 
 		$out          = self::post_links( $post_id );
 		$out['notes'] = $notes;
-		$out['show_on_page'] = 'To list portfolio items on a page insert this block: <!-- wp:wpzoom-blocks/portfolio {"align":"full","amount":6,"columnsAmount":3,"layout":"grid","categories":["-1"],"showCategoryFilter":true} /-->';
+		$out['show_on_page'] = sprintf( /* translators: %s: block markup */ __( 'To list portfolio items on a page insert this block: %s', 'wpzoom-ai-connect' ), '<!-- wp:wpzoom-blocks/portfolio {"align":"full","amount":6,"columnsAmount":3,"layout":"grid","categories":["-1"],"showCategoryFilter":true} /-->' );
 		return $out;
 	}
 
@@ -206,7 +206,7 @@ class WPZOOM_AI_Content {
 		$title  = sanitize_text_field( (string) ( $in['title'] ?? '' ) );
 		$fields = isset( $in['fields'] ) && is_array( $in['fields'] ) ? $in['fields'] : array();
 		if ( '' === $title || ! $fields ) {
-			return new WP_Error( 'wpzoom_form_invalid', 'A title and at least one field are required.' );
+			return new WP_Error( 'wpzoom_form_invalid', __( 'A title and at least one field are required.', 'wpzoom-ai-connect' ) );
 		}
 
 		$schema_fields = array();
@@ -217,7 +217,7 @@ class WPZOOM_AI_Content {
 			}
 			$type = sanitize_key( (string) ( $field['type'] ?? 'text' ) );
 			if ( ! in_array( $type, self::FORM_FIELD_TYPES, true ) ) {
-				return new WP_Error( 'wpzoom_form_invalid', sprintf( 'Unknown field type "%s". Use one of: %s.', $type, implode( ', ', self::FORM_FIELD_TYPES ) ) );
+				return new WP_Error( 'wpzoom_form_invalid', sprintf( /* translators: 1: the field type sent, 2: the field types, comma-separated */ __( 'Unknown field type "%1$s". Use one of: %2$s.', 'wpzoom-ai-connect' ), $type, implode( ', ', self::FORM_FIELD_TYPES ) ) );
 			}
 			$entry = array(
 				'id'          => 'f_' . substr( md5( $title . $i . wp_rand() ), 0, 8 ),
@@ -269,7 +269,7 @@ class WPZOOM_AI_Content {
 		);
 
 		if ( 'publish' !== self::allowed_status( 'wpzf-form', 'publish' ) ) {
-			return new WP_Error( 'wpzoom_forbidden', 'You are not allowed to publish forms.', array( 'status' => 403 ) );
+			return new WP_Error( 'wpzoom_forbidden', __( 'You are not allowed to publish forms.', 'wpzoom-ai-connect' ), array( 'status' => 403 ) );
 		}
 		$form_id = wp_insert_post(
 			array(
@@ -290,9 +290,9 @@ class WPZOOM_AI_Content {
 		update_post_meta( $form_id, '_form_method', 'combined' );
 		$recipient = sanitize_email( (string) ( $in['recipient_email'] ?? '' ) );
 		update_post_meta( $form_id, '_form_email', $recipient ?: get_option( 'admin_email' ) );
-		update_post_meta( $form_id, '_form_subject', sanitize_text_field( (string) ( $in['subject'] ?? sprintf( 'New message from %s', $title ) ) ) );
-		update_post_meta( $form_id, '_form_success_message', sanitize_text_field( (string) ( $in['success_message'] ?? 'Thank you, your message has been sent.' ) ) );
-		update_post_meta( $form_id, '_form_failure_message', 'Something went wrong. Please try again.' );
+		update_post_meta( $form_id, '_form_subject', sanitize_text_field( (string) ( $in['subject'] ?? sprintf( /* translators: %s: form name */ __( 'New message from %s', 'wpzoom-ai-connect' ), $title ) ) ) );
+		update_post_meta( $form_id, '_form_success_message', sanitize_text_field( (string) ( $in['success_message'] ?? __( 'Thank you, your message has been sent.', 'wpzoom-ai-connect' ) ) ) );
+		update_post_meta( $form_id, '_form_failure_message', __( 'Something went wrong. Please try again.', 'wpzoom-ai-connect' ) );
 
 		$embed = sprintf( '<!-- wp:wpzoom-forms/form-block {"formId":"%d","align":"none"} /-->', $form_id );
 		$out   = array(
@@ -311,7 +311,7 @@ class WPZOOM_AI_Content {
 				wp_update_post( array( 'ID' => $page_id, 'post_content' => wp_slash( rtrim( $page->post_content ) . "\n\n" . $embed ) ) );
 				$out['added_to_page'] = self::post_links( $page_id );
 			} else {
-				$out['notes'] = array( sprintf( 'Page %d not found or not editable; the form was created but not embedded.', $page_id ) );
+				$out['notes'] = array( sprintf( /* translators: %d: page ID */ __( 'Page %d not found or not editable; the form was created but not embedded.', 'wpzoom-ai-connect' ), $page_id ) );
 			}
 		}
 		return $out;
@@ -327,13 +327,13 @@ class WPZOOM_AI_Content {
 		$ingredients = isset( $in['ingredients'] ) && is_array( $in['ingredients'] ) ? $in['ingredients'] : array();
 		$steps       = isset( $in['steps'] ) && is_array( $in['steps'] ) ? $in['steps'] : array();
 		if ( '' === $title || ! $ingredients || ! $steps ) {
-			return new WP_Error( 'wpzoom_recipe_invalid', 'A title, ingredients and steps are required.' );
+			return new WP_Error( 'wpzoom_recipe_invalid', __( 'A title, ingredients and steps are required.', 'wpzoom-ai-connect' ) );
 		}
 
 		$post_type = ( isset( $in['post_type'] ) && 'recipe' === $in['post_type'] && post_type_exists( 'wpzoom_rcb' ) ) ? 'wpzoom_rcb' : 'post';
 		$status    = self::allowed_status( $post_type, self::status( $in['status'] ?? 'draft' ) );
 		if ( null === $status ) {
-			return new WP_Error( 'wpzoom_forbidden', 'You are not allowed to create recipes.', array( 'status' => 403 ) );
+			return new WP_Error( 'wpzoom_forbidden', __( 'You are not allowed to create recipes.', 'wpzoom-ai-connect' ), array( 'status' => 403 ) );
 		}
 
 		$post_id = wp_insert_post(
@@ -353,7 +353,7 @@ class WPZOOM_AI_Content {
 		if ( ! empty( $in['image_url'] ) ) {
 			$attachment = self::sideload_image( (string) $in['image_url'], $post_id, $title );
 			if ( is_wp_error( $attachment ) ) {
-				$notes[] = 'Recipe image could not be downloaded: ' . $attachment->get_error_message();
+				$notes[] = sprintf( /* translators: %s: error message */ __( 'Recipe image could not be downloaded: %s', 'wpzoom-ai-connect' ), $attachment->get_error_message() );
 			} else {
 				$image = array( 'id' => $attachment, 'url' => wp_get_attachment_url( $attachment ) );
 				set_post_thumbnail( $post_id, $attachment );

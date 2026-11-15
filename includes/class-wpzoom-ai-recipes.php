@@ -19,7 +19,7 @@ class WPZOOM_AI_Recipes {
 	const BLOCK = 'wpzoom-recipe-card/block-recipe-card';
 
 	private static function unavailable() {
-		return new WP_Error( 'wpzoom_no_recipes', 'Recipe cards are not available: install and activate Recipe Card Blocks by WPZOOM.' );
+		return new WP_Error( 'wpzoom_no_recipes', __( 'Recipe cards are not available: install and activate Recipe Card Blocks by WPZOOM.', 'wpzoom-ai-connect' ) );
 	}
 
 	/** Plain text from a rich-text value: a string, or the editor's nested array of strings and elements. */
@@ -126,10 +126,10 @@ class WPZOOM_AI_Recipes {
 		}
 		$post = get_post( $post_id );
 		if ( ! $post ) {
-			return new WP_Error( 'wpzoom_recipe_not_found', "Post {$post_id} does not exist." );
+			return new WP_Error( 'wpzoom_recipe_not_found', sprintf( /* translators: %d: post ID */ __( 'Post %d does not exist.', 'wpzoom-ai-connect' ), $post_id ) );
 		}
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return new WP_Error( 'wpzoom_recipe_forbidden', 'This WordPress user cannot edit that post.' );
+			return new WP_Error( 'wpzoom_recipe_forbidden', __( 'This WordPress user cannot edit that post.', 'wpzoom-ai-connect' ) );
 		}
 		return array( 'post' => $post, 'blocks' => parse_blocks( $post->post_content ) );
 	}
@@ -143,7 +143,7 @@ class WPZOOM_AI_Recipes {
 		$list = array();
 		self::collect( $found['blocks'], $list );
 		if ( ! isset( $list[ $index ] ) ) {
-			return new WP_Error( 'wpzoom_recipe_not_found', sprintf( 'Post %d has %d recipe card(s); index %d does not exist.', $found['post']->ID, count( $list ), $index ) );
+			return new WP_Error( 'wpzoom_recipe_not_found', sprintf( /* translators: 1: post ID, 2: number of recipe cards, 3: the index sent */ _n( 'Post %1$d has %2$d recipe card; index %3$d does not exist.', 'Post %1$d has %2$d recipe cards; index %3$d does not exist.', count( $list ), 'wpzoom-ai-connect' ), $found['post']->ID, count( $list ), $index ) );
 		}
 		$a       = (array) $list[ $index ]['attrs'];
 		$details = array();
@@ -225,7 +225,7 @@ class WPZOOM_AI_Recipes {
 		$list   = array();
 		self::collect( $blocks, $list );
 		if ( ! isset( $list[ $index ] ) ) {
-			return new WP_Error( 'wpzoom_recipe_not_found', sprintf( 'Post %d has %d recipe card(s); index %d does not exist.', $post_id, count( $list ), $index ) );
+			return new WP_Error( 'wpzoom_recipe_not_found', sprintf( /* translators: 1: post ID, 2: number of recipe cards, 3: the index sent */ _n( 'Post %1$d has %2$d recipe card; index %3$d does not exist.', 'Post %1$d has %2$d recipe cards; index %3$d does not exist.', count( $list ), 'wpzoom-ai-connect' ), $post_id, count( $list ), $index ) );
 		}
 		$block   = &$list[ $index ];
 		$a       = (array) $block['attrs'];
@@ -265,7 +265,7 @@ class WPZOOM_AI_Recipes {
 					}
 				}
 				if ( ! $hit ) {
-					return new WP_Error( 'wpzoom_recipe_detail', sprintf( 'This recipe has no "%s" detail. It has: %s.', $label, implode( ', ', array_filter( wp_list_pluck( (array) ( $a['details'] ?? array() ), 'label' ) ) ) ) );
+					return new WP_Error( 'wpzoom_recipe_detail', sprintf( /* translators: 1: detail label sent, 2: the recipe's detail labels, comma-separated */ __( 'This recipe has no "%1$s" detail. It has: %2$s.', 'wpzoom-ai-connect' ), $label, implode( ', ', array_filter( wp_list_pluck( (array) ( $a['details'] ?? array() ), 'label' ) ) ) ) );
 				}
 				$changed[] = 'details: ' . $label;
 			}
@@ -287,12 +287,12 @@ class WPZOOM_AI_Recipes {
 			$a['ingredients'] = self::replace_in( (array) ( $a['ingredients'] ?? array() ), 'name', 'jsonName', $in['replacements'], $hits );
 			$a['steps']       = self::replace_in( (array) ( $a['steps'] ?? array() ), 'text', 'jsonText', $in['replacements'], $hits );
 			if ( 0 === $hits ) {
-				return new WP_Error( 'wpzoom_recipe_replace', 'None of the "find" texts appear in the ingredients or steps. Read the recipe with wpzoom/get-recipe and quote exactly.' );
+				return new WP_Error( 'wpzoom_recipe_replace', __( 'None of the "find" texts appear in the ingredients or steps. Read the recipe with wpzoom/get-recipe and quote exactly.', 'wpzoom-ai-connect' ) );
 			}
 			$changed[] = "replacements ({$hits} found)";
 		}
 		if ( ! $changed ) {
-			return new WP_Error( 'wpzoom_recipe_empty', 'Nothing to change: pass at least one field.' );
+			return new WP_Error( 'wpzoom_recipe_empty', __( 'Nothing to change: pass at least one field.', 'wpzoom-ai-connect' ) );
 		}
 
 		$block['attrs'] = $a;
@@ -307,7 +307,7 @@ class WPZOOM_AI_Recipes {
 			'changed'  => $changed,
 			'link'     => get_permalink( $post_id ),
 			'edit_url' => get_edit_post_link( $post_id, 'raw' ),
-			'note'     => 'Saved. The previous version is kept as a revision of the post.',
+			'note'     => __( 'Saved. The previous version is kept as a revision of the post.', 'wpzoom-ai-connect' ),
 		);
 	}
 }

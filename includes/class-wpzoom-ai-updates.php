@@ -35,7 +35,7 @@ class WPZOOM_AI_Updates {
 
 	private static function source( string $package ): string {
 		if ( '' === $package ) {
-			return 'no download';
+			return __( 'no download', 'wpzoom-ai-connect' );
 		}
 		$host = (string) wp_parse_url( $package, PHP_URL_HOST );
 		return false !== strpos( $host, 'wordpress.org' ) ? 'WordPress.org' : $host;
@@ -46,20 +46,29 @@ class WPZOOM_AI_Updates {
 		if ( 'theme' === $type && false !== stripos( $author, 'wpzoom' ) && class_exists( 'WPZOOM_AI_Diagnostics' ) ) {
 			$license = WPZOOM_AI_Diagnostics::license_status();
 			if ( empty( $license['license_valid'] ) ) {
-				return sprintf( '%s updates need an active WPZOOM license on this site (status: %s). %s Activate or renew it at %s, then try again.', $name, $license['license'] ?? 'unknown', $license['meaning'] ?? '', $license['manage_url'] ?? 'the theme\'s License page' );
+				return implode(
+					' ',
+					array_filter(
+						array(
+							sprintf( /* translators: 1: theme name, 2: license status */ __( '%1$s updates need an active WPZOOM license on this site (status: %2$s).', 'wpzoom-ai-connect' ), $name, $license['license'] ?? __( 'unknown', 'wpzoom-ai-connect' ) ),
+							(string) ( $license['meaning'] ?? '' ),
+							sprintf( /* translators: %s: where to manage the license, a URL */ __( 'Activate or renew it at %s, then try again.', 'wpzoom-ai-connect' ), $license['manage_url'] ?? __( 'the theme\'s License page', 'wpzoom-ai-connect' ) ),
+						)
+					)
+				);
 			}
 		}
-		return sprintf( 'The update for %s has no download, which usually means its license is missing or expired, or the vendor delivers updates elsewhere. Check Dashboard → Updates or the vendor\'s site.', $name );
+		return sprintf( /* translators: %s: theme or plugin name */ __( 'The update for %s has no download, which usually means its license is missing or expired, or the vendor delivers updates elsewhere. Check Dashboard → Updates or the vendor\'s site.', 'wpzoom-ai-connect' ), $name );
 	}
 
 	/** Problems that block an update before it starts: requirements and file access. */
 	private static function blockers( array $update ): array {
 		$out = array();
 		if ( ! empty( $update['requires_php'] ) && version_compare( PHP_VERSION, (string) $update['requires_php'], '<' ) ) {
-			$out[] = sprintf( 'needs PHP %s, the site runs %s (ask the host to upgrade PHP first)', $update['requires_php'], PHP_VERSION );
+			$out[] = sprintf( /* translators: 1: required PHP version, 2: the site's PHP version */ __( 'needs PHP %1$s, the site runs %2$s (ask the host to upgrade PHP first)', 'wpzoom-ai-connect' ), $update['requires_php'], PHP_VERSION );
 		}
 		if ( ! empty( $update['requires_wp'] ) && version_compare( get_bloginfo( 'version' ), (string) $update['requires_wp'], '<' ) ) {
-			$out[] = sprintf( 'needs WordPress %s, the site runs %s (update WordPress first in Dashboard → Updates)', $update['requires_wp'], get_bloginfo( 'version' ) );
+			$out[] = sprintf( /* translators: 1: required WordPress version, 2: the site's WordPress version */ __( 'needs WordPress %1$s, the site runs %2$s (update WordPress first in Dashboard → Updates)', 'wpzoom-ai-connect' ), $update['requires_wp'], get_bloginfo( 'version' ) );
 		}
 		return $out;
 	}
@@ -153,14 +162,14 @@ class WPZOOM_AI_Updates {
 		}
 		$count = count( array_filter( $pending, static function ( $i ) { return ! empty( $i['update'] ); } ) );
 		return array(
-			'wordpress'       => array( 'version' => get_bloginfo( 'version' ), 'update' => $latest, 'note' => $latest ? 'WordPress itself is updated in Dashboard → Updates.' : 'Up to date.' ),
+			'wordpress'       => array( 'version' => get_bloginfo( 'version' ), 'update' => $latest, 'note' => $latest ? __( 'WordPress itself is updated in Dashboard → Updates.', 'wpzoom-ai-connect' ) : __( 'Up to date.', 'wpzoom-ai-connect' ) ),
 			'php'             => PHP_VERSION,
 			'updates'         => $count,
 			'items'           => $pending,
 			'last_checked'    => ( $t = get_site_transient( 'update_plugins' ) ) && ! empty( $t->last_checked ) ? gmdate( 'Y-m-d H:i', (int) $t->last_checked ) . ' UTC' : 'unknown',
 			'listed'          => array( 'themes' => $can_themes, 'plugins' => $can_plugins ),
 			'update_url'      => self_admin_url( 'update-core.php' ),
-			'note'            => $count ? 'This connector does not install updates. Tell the user what is waiting and send them to Dashboard → Updates (update_url) to install it; items with "blocked" cannot be updated until the reason is fixed.' : 'Everything listed is up to date. Pass refresh: true to ask the update servers again.',
+			'note'            => $count ? __( 'This connector does not install updates. Tell the user what is waiting and send them to Dashboard → Updates (update_url) to install it; items with "blocked" cannot be updated until the reason is fixed.', 'wpzoom-ai-connect' ) : __( 'Everything listed is up to date. Pass refresh: true to ask the update servers again.', 'wpzoom-ai-connect' ),
 		);
 	}
 

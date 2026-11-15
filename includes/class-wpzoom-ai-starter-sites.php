@@ -93,7 +93,7 @@ class WPZOOM_AI_Starter_Sites {
 			return self::premium_demos_error();
 		}
 		if ( ! self::available() ) {
-			return self::unavailable( 'Listing starter sites' );
+			return self::unavailable( __( 'Listing starter sites', 'wpzoom-ai-connect' ) );
 		}
 		$plugins  = self::demo_plugins();
 		$imported = (string) get_option( 'inspiro_starter_sites_imported_demo_id', '' );
@@ -212,7 +212,7 @@ class WPZOOM_AI_Starter_Sites {
 	public static function connect_ai( array $in ) {
 		$email = sanitize_email( (string) ( $in['email'] ?? '' ) );
 		if ( ! is_email( $email ) ) {
-			return new WP_Error( 'wpzoom_invalid_email', 'A valid email is required.' );
+			return new WP_Error( 'wpzoom_invalid_email', __( 'A valid email is required.', 'wpzoom-ai-connect' ) );
 		}
 		$consent = ! empty( $in['consent'] );
 		$result  = self::ai_available() ? self::proxy()->connect( $email, $consent ) : WPZOOM_AI_Catalog::connect( $email, $consent );
@@ -236,7 +236,7 @@ class WPZOOM_AI_Starter_Sites {
 	public static function verify_ai_code( array $in ) {
 		$code = preg_replace( '/\D+/', '', (string) ( $in['code'] ?? '' ) );
 		if ( 6 !== strlen( $code ) ) {
-			return new WP_Error( 'wpzoom_invalid_code', 'The code is 6 digits.' );
+			return new WP_Error( 'wpzoom_invalid_code', __( 'The code is 6 digits.', 'wpzoom-ai-connect' ) );
 		}
 		$result = self::ai_available() ? self::proxy()->verify( $code ) : WPZOOM_AI_Catalog::verify( $code );
 		if ( is_wp_error( $result ) ) {
@@ -360,7 +360,7 @@ class WPZOOM_AI_Starter_Sites {
 		if ( $page_id ) {
 			$post = get_post( $page_id );
 			if ( ! $post || ! current_user_can( 'edit_post', $page_id ) ) {
-				return new WP_Error( 'wpzoom_page_not_found', sprintf( 'No editable page with id %d.', $page_id ) );
+				return new WP_Error( 'wpzoom_page_not_found', sprintf( /* translators: %d: page ID */ __( 'No editable page with id %d.', 'wpzoom-ai-connect' ), $page_id ) );
 			}
 			$existing = trim( (string) $post->post_content );
 			$position = ( isset( $in['position'] ) && 'prepend' === $in['position'] ) ? 'prepend' : 'append';
@@ -425,13 +425,13 @@ class WPZOOM_AI_Starter_Sites {
 				continue;
 			}
 			if ( ! isset( $meta[ $id ] ) ) {
-				$out['skipped'][ $id ] = 'unknown section id (not in wpzoom/list-sections)';
+				$out['skipped'][ $id ] = __( 'unknown section id (not in wpzoom/list-sections)', 'wpzoom-ai-connect' );
 			} elseif ( ! empty( $meta[ $id ]['locked'] ) ) {
-				$out['skipped'][ $id ] = 'a premium section: it needs an active Inspiro Premium license on this site';
+				$out['skipped'][ $id ] = __( 'a premium section: it needs an active Inspiro Premium license on this site', 'wpzoom-ai-connect' );
 			} elseif ( ! empty( $meta[ $id ]['needs'] ) && array_diff( (array) $meta[ $id ]['needs'], $index['site_has'] ) ) {
-				$out['skipped'][ $id ] = 'needs ' . implode( '; ', array_map( array( 'WPZOOM_AI_Sections', 'describe_need' ), array_diff( (array) $meta[ $id ]['needs'], $index['site_has'] ) ) );
+				$out['skipped'][ $id ] = sprintf( /* translators: %s: what the section needs, e.g. "the Icon Block plugin"; several are separated by semicolons */ __( 'needs %s', 'wpzoom-ai-connect' ), implode( '; ', array_map( array( 'WPZOOM_AI_Sections', 'describe_need' ), array_diff( (array) $meta[ $id ]['needs'], $index['site_has'] ) ) ) );
 			} else {
-				$out['skipped'][ $id ] = 'the section could not be fetched from ai.wpzoom.com right now';
+				$out['skipped'][ $id ] = __( 'the section could not be fetched from ai.wpzoom.com right now', 'wpzoom-ai-connect' );
 			}
 		}
 		return $out;
@@ -453,7 +453,7 @@ class WPZOOM_AI_Starter_Sites {
 		}
 		$ids = array_values( array_unique( $ids ) );
 		if ( ! $ids ) {
-			return new WP_Error( 'wpzoom_no_sections', 'Send at least one section id from wpzoom/list-sections.' );
+			return new WP_Error( 'wpzoom_no_sections', __( 'Send at least one section id from wpzoom/list-sections.', 'wpzoom-ai-connect' ) );
 		}
 		$rendered = self::render_sections( $ids, $headlines );
 		if ( is_wp_error( $rendered ) ) {
@@ -464,7 +464,7 @@ class WPZOOM_AI_Starter_Sites {
 			foreach ( $rendered['skipped'] as $id => $reason ) {
 				$reasons[] = $id . ': ' . $reason;
 			}
-			return new WP_Error( 'wpzoom_sections_unavailable', sprintf( 'None of these sections could be inserted. %s', implode( '. ', $reasons ) ), array( 'skipped_reasons' => $rendered['skipped'] ) );
+			return new WP_Error( 'wpzoom_sections_unavailable', sprintf( /* translators: %s: each section id with the reason it was skipped */ __( 'None of these sections could be inserted. %s', 'wpzoom-ai-connect' ), implode( '. ', $reasons ) ), array( 'skipped_reasons' => $rendered['skipped'] ) );
 		}
 		$markup = array();
 		foreach ( $ids as $id ) {
@@ -472,7 +472,7 @@ class WPZOOM_AI_Starter_Sites {
 				$markup[] = trim( (string) $rendered['markup'][ $id ] );
 			}
 		}
-		$placed = self::place_markup( $in, implode( "\n\n", $markup ), 'New page' );
+		$placed = self::place_markup( $in, implode( "\n\n", $markup ), __( 'New page', 'wpzoom-ai-connect' ) );
 		if ( is_wp_error( $placed ) ) {
 			return $placed;
 		}
@@ -506,7 +506,7 @@ class WPZOOM_AI_Starter_Sites {
 
 	public static function plan_page( array $in ) {
 		if ( ! self::ai_available() ) {
-			return self::unavailable( 'AI page planning' );
+			return self::unavailable( __( 'AI page planning', 'wpzoom-ai-connect' ) );
 		}
 		$plan = self::builder()->plan(
 			array(
@@ -529,12 +529,12 @@ class WPZOOM_AI_Starter_Sites {
 
 	public static function build_page( array $in ) {
 		if ( ! self::ai_available() ) {
-			return self::unavailable( 'AI page building' );
+			return self::unavailable( __( 'AI page building', 'wpzoom-ai-connect' ) );
 		}
 		$plan = isset( $in['plan'] ) && is_array( $in['plan'] ) ? $in['plan'] : null;
 		if ( ! $plan ) {
 			if ( empty( $in['description'] ) ) {
-				return new WP_Error( 'wpzoom_missing_plan', 'Send the plan from wpzoom/plan-page, or a description to plan and build in one go.' );
+				return new WP_Error( 'wpzoom_missing_plan', __( 'Send the plan from wpzoom/plan-page, or a description to plan and build in one go.', 'wpzoom-ai-connect' ) );
 			}
 			$planned = self::plan_page( $in );
 			if ( is_wp_error( $planned ) ) {
@@ -543,7 +543,7 @@ class WPZOOM_AI_Starter_Sites {
 			$plan = $planned['plan'];
 		}
 		if ( ! current_user_can( 'edit_pages' ) ) {
-			return new WP_Error( 'wpzoom_forbidden', 'The connected user may not create pages.' );
+			return new WP_Error( 'wpzoom_forbidden', __( 'The connected user may not create pages.', 'wpzoom-ai-connect' ) );
 		}
 		$job = WPZOOM_AI_Jobs::create(
 			self::JOB_BUILD,
@@ -553,7 +553,7 @@ class WPZOOM_AI_Starter_Sites {
 				'new_page_title' => isset( $in['new_page_title'] ) ? sanitize_text_field( (string) $in['new_page_title'] ) : '',
 				'position'       => (string) ( $in['position'] ?? 'append' ),
 			),
-			sprintf( 'Build page "%s" with AI', (string) ( $plan['title'] ?? 'Page' ) )
+			sprintf( /* translators: %s: page title */ __( 'Build page "%s" with AI', 'wpzoom-ai-connect' ), (string) ( $plan['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) ) )
 		);
 		return array(
 			'job'  => WPZOOM_AI_Jobs::describe( $job ),
@@ -565,11 +565,11 @@ class WPZOOM_AI_Starter_Sites {
 	/** Background job: consume quota, build, create the page, refund on failure. */
 	public static function run_build( array $args, callable $progress ) {
 		if ( ! self::ai_available() ) {
-			return self::unavailable( 'AI page building' );
+			return self::unavailable( __( 'AI page building', 'wpzoom-ai-connect' ) );
 		}
 		$proxy   = self::proxy();
 		$feature = \Inspiro\Starter_Sites\Ai\AiPageBuilder::FEATURE;
-		$progress( 'quota', 'Checking the AI quota', 5 );
+		$progress( 'quota', __( 'Checking the AI quota', 'wpzoom-ai-connect' ), 5 );
 		$quota = $proxy->quota( 'consume', $feature );
 		if ( is_wp_error( $quota ) ) {
 			return self::ai_error( $quota );
@@ -579,7 +579,7 @@ class WPZOOM_AI_Starter_Sites {
 			return new WP_Error( 'quota_exhausted', sprintf( __( 'The free AI quota is used up (%1$s of %2$s). Inspiro Premium raises it, and AI Credits top it up at wpzoom.com.', 'wpzoom-ai-connect' ), $quota['used'] ?? '?', $quota['limit'] ?? '?' ) );
 		}
 
-		$progress( 'writing', 'The AI is writing the sections', 20 );
+		$progress( 'writing', __( 'The AI is writing the sections', 'wpzoom-ai-connect' ), 20 );
 		$tick   = static function () use ( $progress ) {
 			$progress( 'writing', '' );
 		};
@@ -589,11 +589,11 @@ class WPZOOM_AI_Starter_Sites {
 			return self::ai_error( $result );
 		}
 
-		$progress( 'page', 'Creating the page', 90 );
+		$progress( 'page', __( 'Creating the page', 'wpzoom-ai-connect' ), 90 );
 		$placed = self::place_markup(
-			array( 'page_id' => $args['page_id'], 'new_page_title' => $args['new_page_title'] ?: ( $result['title'] ?? 'Page' ), 'position' => $args['position'] ),
+			array( 'page_id' => $args['page_id'], 'new_page_title' => $args['new_page_title'] ?: ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) ), 'position' => $args['position'] ),
 			(string) $result['markup'],
-			(string) ( $result['title'] ?? 'Page' )
+			(string) ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) )
 		);
 		if ( is_wp_error( $placed ) ) {
 			return $placed;

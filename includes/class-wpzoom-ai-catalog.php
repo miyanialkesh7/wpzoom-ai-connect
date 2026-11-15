@@ -437,7 +437,7 @@ class WPZOOM_AI_Catalog {
 		$item = (string) apply_filters( 'wpzoom_ai_connect_catalog_license_item', self::LICENSE_ITEM, $license );
 
 		if ( '' === self::token() ) {
-			return new WP_Error( 'wpzoom_catalog_unavailable', 'No access token for ai.wpzoom.com is configured in this build of WPZOOM AI Connect.' );
+			return new WP_Error( 'wpzoom_catalog_unavailable', __( 'No access token for ai.wpzoom.com is configured in this build of WPZOOM AI Connect.', 'wpzoom-ai-connect' ) );
 		}
 
 		$response = wp_remote_post(
@@ -464,7 +464,7 @@ class WPZOOM_AI_Catalog {
 		$status = (int) wp_remote_retrieve_response_code( $response );
 		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 403 === $status && is_array( $data ) && isset( $data['code'] ) && 'registration_required' === $data['code'] ) {
-			return new WP_Error( 'registration_required', isset( $data['message'] ) ? (string) $data['message'] : 'Connect your email first.' );
+			return new WP_Error( 'registration_required', isset( $data['message'] ) ? (string) $data['message'] : __( 'Connect your email first.', 'wpzoom-ai-connect' ) );
 		}
 		if ( 200 !== $status || ! is_array( $data ) || empty( $data['success'] ) || ! isset( $data['sections'] ) || ! is_array( $data['sections'] ) ) {
 			$msg = is_array( $data ) && isset( $data['message'] ) ? (string) $data['message'] : __( 'The section catalog is unavailable. Please try again later.', 'wpzoom-ai-connect' );

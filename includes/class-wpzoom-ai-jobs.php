@@ -113,7 +113,7 @@ class WPZOOM_AI_Jobs {
 		}
 		if ( ! isset( self::$handlers[ $job['type'] ] ) ) {
 			$job['status'] = 'failed';
-			$job['error']  = 'No handler for job type ' . $job['type'];
+			$job['error']  = sprintf( /* translators: %s: job type */ __( 'No handler for job type %s', 'wpzoom-ai-connect' ), $job['type'] );
 			self::save( $job );
 			return;
 		}

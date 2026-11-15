@@ -34,7 +34,7 @@ class WPZOOM_AI_Elementor {
 	}
 
 	private static function unavailable() {
-		return new WP_Error( 'wpzoom_no_elementor', 'Elementor is not active on this site.' );
+		return new WP_Error( 'wpzoom_no_elementor', __( 'Elementor is not active on this site.', 'wpzoom-ai-connect' ) );
 	}
 
 	/** The Elementor document of a post the current user may edit, or an error. */
@@ -44,14 +44,14 @@ class WPZOOM_AI_Elementor {
 		}
 		$post = get_post( $post_id );
 		if ( ! $post || 'trash' === $post->post_status ) {
-			return new WP_Error( 'wpzoom_not_found', "No post with id {$post_id}.", array( 'status' => 404 ) );
+			return new WP_Error( 'wpzoom_not_found', sprintf( /* translators: %d: post ID */ __( 'No post with id %d.', 'wpzoom-ai-connect' ), $post_id ), array( 'status' => 404 ) );
 		}
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return new WP_Error( 'wpzoom_forbidden', 'You cannot edit this page.', array( 'status' => 403 ) );
+			return new WP_Error( 'wpzoom_forbidden', __( 'You cannot edit this page.', 'wpzoom-ai-connect' ), array( 'status' => 403 ) );
 		}
 		$document = \Elementor\Plugin::$instance->documents->get( $post_id, false );
 		if ( ! $document || ! $document->is_built_with_elementor() ) {
-			return new WP_Error( 'wpzoom_not_elementor', "Post {$post_id} is not built with Elementor; edit it with update_content.", array( 'status' => 400 ) );
+			return new WP_Error( 'wpzoom_not_elementor', sprintf( /* translators: %d: post ID */ __( 'Post %d is not built with Elementor; edit it with update_content.', 'wpzoom-ai-connect' ), $post_id ), array( 'status' => 400 ) );
 		}
 		return $document;
 	}
@@ -158,7 +158,7 @@ class WPZOOM_AI_Elementor {
 		}
 		$instance = self::instance( $element );
 		if ( ! $instance ) {
-			return array( 'id' => (string) $element['id'], 'type' => (string) ( $element['widgetType'] ?? $element['elType'] ), 'unknown' => 'Its widget is not registered (a plugin that adds it is inactive), so it cannot be read or changed.' );
+			return array( 'id' => (string) $element['id'], 'type' => (string) ( $element['widgetType'] ?? $element['elType'] ), 'unknown' => __( 'Its widget is not registered (a plugin that adds it is inactive), so it cannot be read or changed.', 'wpzoom-ai-connect' ) );
 		}
 		$settings = $instance->get_settings();
 		$fields   = array();
@@ -237,7 +237,7 @@ class WPZOOM_AI_Elementor {
 		);
 		$background = array(
 			'value' => $context['root']['background'],
-			'label' => '' !== $kit['background'] ? 'the Site Settings background' : ( '' !== $context['root']['background'] ? 'the page background' : 'the page background (not known here)' ),
+			'label' => '' !== $kit['background'] ? __( 'the Site Settings background', 'wpzoom-ai-connect' ) : ( '' !== $context['root']['background'] ? __( 'the page background', 'wpzoom-ai-connect' ) : __( 'the page background (not known here)', 'wpzoom-ai-connect' ) ),
 			'from'  => '',
 		);
 		$out = array( 'pairs' => array(), 'unknown' => array() );
@@ -338,7 +338,7 @@ class WPZOOM_AI_Elementor {
 		$type = (string) ( $settings[ $prefix . 'background_background' ] ?? '' );
 		$id   = (string) $element['id'];
 		if ( in_array( $type, array( 'gradient', 'video', 'slideshow' ), true ) || ( 'classic' === $type && ! empty( $settings[ $prefix . 'background_image' ]['url'] ) ) ) {
-			return array( 'value' => 'image', 'label' => 'a background image, gradient or video', 'from' => $id );
+			return array( 'value' => 'image', 'label' => __( 'a background image, gradient or video', 'wpzoom-ai-connect' ), 'from' => $id );
 		}
 		if ( 'classic' !== $type ) {
 			return null;
@@ -442,7 +442,7 @@ class WPZOOM_AI_Elementor {
 				}
 			}
 			if ( ! $back && 'button_text_color' === $name ) {
-				$back = array( 'value' => '#69727d', 'label' => 'Elementor\'s default button background', 'from' => $id ); // Elementor's own button style
+				$back = array( 'value' => '#69727d', 'label' => __( 'Elementor\'s default button background', 'wpzoom-ai-connect' ), 'from' => $id ); // Elementor's own button style
 			}
 			$back = $back ?: $background;
 			if ( '' === $back['value'] ) {
@@ -463,7 +463,7 @@ class WPZOOM_AI_Elementor {
 			$out['pairs'][] = array(
 				'element_id' => $id,
 				'widget'     => $widget,
-				'text'       => array( 'value' => $context['root']['text'], 'setting' => '', 'label' => 'the page\'s text color', 'global' => '' ),
+				'text'       => array( 'value' => $context['root']['text'], 'setting' => '', 'label' => __( 'the page\'s text color', 'wpzoom-ai-connect' ), 'global' => '' ),
 				'background' => $background,
 				'large'      => $heading,
 			);
@@ -537,7 +537,7 @@ class WPZOOM_AI_Elementor {
 			'page'  => $page,
 			'pages' => (int) $query->max_num_pages,
 			'items' => $items,
-			'note'  => 'Templates (type elementor_library) are Elementor Theme Builder parts such as the header, footer or a popup, used across the site.',
+			'note'  => __( 'Templates (type elementor_library) are Elementor Theme Builder parts such as the header, footer or a popup, used across the site.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -561,10 +561,10 @@ class WPZOOM_AI_Elementor {
 			'elementor_version' => defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '',
 			'sections'          => count( $elements ),
 			'elements'          => $items,
-			'how_to_edit'       => 'Change fields with wpzoom/update-elementor-page: element id, then field name => new value, and pass "modified" as if_unmodified_since. Text fields take plain text (Text Editor "editor" fields take HTML); links take a URL; images take a media id or an image URL; lists (repeaters) take the full new list, keeping each item\'s _id. Only these content fields can be changed here; colors, fonts and spacing are set in Elementor.',
+			'how_to_edit'       => __( 'Change fields with wpzoom/update-elementor-page: element id, then field name => new value, and pass "modified" as if_unmodified_since. Text fields take plain text (Text Editor "editor" fields take HTML); links take a URL; images take a media id or an image URL; lists (repeaters) take the full new list, keeping each item\'s _id. Only these content fields can be changed here; colors, fonts and spacing are set in Elementor.', 'wpzoom-ai-connect' ),
 		);
 		if ( $atomic ) {
-			$out['atomic_note'] = "{$atomic} element(s) use Elementor 4's atomic elements, which this tool lists but does not change. Use Elementor's own abilities (elementor/manage-elements) for those, or the Elementor editor.";
+			$out['atomic_note'] = sprintf( /* translators: %d: number of elements */ _n( '%d element uses Elementor 4\'s atomic elements, which this tool lists but does not change. Use Elementor\'s own abilities (elementor/manage-elements) for those, or the Elementor editor.', '%d elements use Elementor 4\'s atomic elements, which this tool lists but does not change. Use Elementor\'s own abilities (elementor/manage-elements) for those, or the Elementor editor.', $atomic, 'wpzoom-ai-connect' ), $atomic );
 		}
 		return $out;
 	}
@@ -598,12 +598,12 @@ class WPZOOM_AI_Elementor {
 			$value = array( 'url' => $value );
 		}
 		if ( ! is_array( $value ) ) {
-			return new WP_Error( 'wpzoom_bad_value', 'An image is a media id, an image URL, or { "id", "url", "alt" }.' );
+			return new WP_Error( 'wpzoom_bad_value', __( 'An image is a media id, an image URL, or { "id", "url", "alt" }.', 'wpzoom-ai-connect' ) );
 		}
 		$out = array( 'url' => '', 'id' => '', 'alt' => '', 'source' => 'library' );
 		$url = ! empty( $value['id'] ) ? wp_get_attachment_url( (int) $value['id'] ) : false;
 		if ( ! empty( $value['id'] ) && ! $url && empty( $value['url'] ) ) {
-			return new WP_Error( 'wpzoom_bad_value', "No media with id {$value['id']}." );
+			return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: media ID */ __( 'No media with id %s.', 'wpzoom-ai-connect' ), $value['id'] ) );
 		}
 		if ( ! empty( $value['id'] ) && ! $url ) {
 			// An image from imported demo content whose file is not in this Media Library: keep it as it was.
@@ -645,7 +645,7 @@ class WPZOOM_AI_Elementor {
 				return self::media( $value, $old );
 			case 'gallery':
 				if ( ! is_array( $value ) ) {
-					return new WP_Error( 'wpzoom_bad_value', "{$path}: a gallery is a list of media ids or image URLs." );
+					return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: the field's path in the request */ __( '%s: a gallery is a list of media ids or image URLs.', 'wpzoom-ai-connect' ), $path ) );
 				}
 				$items = array();
 				foreach ( $value as $item ) {
@@ -657,12 +657,12 @@ class WPZOOM_AI_Elementor {
 				}
 				return $items;
 			case 'number':
-				return is_numeric( $value ) ? $value + 0 : ( '' === $value || null === $value ? '' : new WP_Error( 'wpzoom_bad_value', "{$path}: expected a number." ) );
+				return is_numeric( $value ) ? $value + 0 : ( '' === $value || null === $value ? '' : new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: the field's path in the request */ __( '%s: expected a number.', 'wpzoom-ai-connect' ), $path ) ) );
 			case 'repeater':
 				return self::repeater( $control, $value, $old, $path );
 			default:
 				if ( ! is_scalar( $value ) && null !== $value ) {
-					return new WP_Error( 'wpzoom_bad_value', "{$path}: expected text." );
+					return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: the field's path in the request */ __( '%s: expected text.', 'wpzoom-ai-connect' ), $path ) );
 				}
 				// Text, textarea and WYSIWYG fields keep the HTML a post may hold (links, emphasis, line breaks)
 				// and nothing else: no scripts, event handlers, iframes or styles.
@@ -673,7 +673,7 @@ class WPZOOM_AI_Elementor {
 	/** The full new list of a repeater: items with an existing _id start from that item, new ones get an id. */
 	private static function repeater( array $control, $value, $old, string $path ) {
 		if ( ! is_array( $value ) || ( $value && array_keys( $value ) !== range( 0, count( $value ) - 1 ) ) ) {
-			return new WP_Error( 'wpzoom_bad_value', "{$path}: a list is the full new list of items, each an object (keep \"_id\" for existing items)." );
+			return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: the field's path in the request */ __( '%s: a list is the full new list of items, each an object (keep "_id" for existing items).', 'wpzoom-ai-connect' ), $path ) );
 		}
 		$by_id  = array();
 		$sample = array();
@@ -693,7 +693,7 @@ class WPZOOM_AI_Elementor {
 		$out = array();
 		foreach ( $value as $index => $item ) {
 			if ( ! is_array( $item ) ) {
-				return new WP_Error( 'wpzoom_bad_value', "{$path}[{$index}]: each item is an object of field => value." );
+				return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: the item's path in the request */ __( '%s: each item is an object of field => value.', 'wpzoom-ai-connect' ), "{$path}[{$index}]" ) );
 			}
 			$id = isset( $item['_id'] ) ? (string) $item['_id'] : '';
 			if ( '' !== $id && ! isset( $by_id[ $id ] ) && isset( $item['_restore'] ) && is_array( $item['_restore'] ) ) {
@@ -702,7 +702,7 @@ class WPZOOM_AI_Elementor {
 				continue;
 			}
 			if ( '' !== $id && ! isset( $by_id[ $id ] ) ) {
-				return new WP_Error( 'wpzoom_bad_value', "{$path}[{$index}]: no item with _id {$id}; leave _id out to add a new item." );
+				return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: 1: the item's path in the request, 2: the _id sent */ __( '%1$s: no item with _id %2$s; leave _id out to add a new item.', 'wpzoom-ai-connect' ), "{$path}[{$index}]", $id ) );
 			}
 			// A new item copies the look of the first existing one (its style settings), then takes the given fields.
 			$base = '' !== $id ? $by_id[ $id ] : array_diff_key( $sample, $fields, array( '_id' => 1 ) );
@@ -712,7 +712,7 @@ class WPZOOM_AI_Elementor {
 					continue;
 				}
 				if ( ! isset( $fields[ $name ] ) ) {
-					return new WP_Error( 'wpzoom_bad_value', "{$path}[{$index}].{$name} cannot be changed here. Fields: " . implode( ', ', array_keys( $fields ) ) . '.' );
+					return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: 1: the field's path in the request, 2: the item's fields, comma-separated */ __( '%1$s cannot be changed here. Fields: %2$s.', 'wpzoom-ai-connect' ), "{$path}[{$index}].{$name}", implode( ', ', array_keys( $fields ) ) ) );
 				}
 				$new = self::value( $fields[ $name ], $field_value, $base[ $name ] ?? null, "{$path}[{$index}].{$name}" );
 				if ( is_wp_error( $new ) ) {
@@ -767,11 +767,11 @@ class WPZOOM_AI_Elementor {
 		}
 		$post = $document->get_post();
 		if ( ! empty( $in['if_unmodified_since'] ) && (string) $in['if_unmodified_since'] !== $post->post_modified ) {
-			return new WP_Error( 'wpzoom_edited_since', "The page was changed since you read it (now modified {$post->post_modified}). Read it again with wpzoom/get-elementor-page and redo the change.", array( 'status' => 409 ) );
+			return new WP_Error( 'wpzoom_edited_since', sprintf( /* translators: %s: the page's modified date */ __( 'The page was changed since you read it (now modified %s). Read it again with wpzoom/get-elementor-page and redo the change.', 'wpzoom-ai-connect' ), $post->post_modified ), array( 'status' => 409 ) );
 		}
 		$changes = (array) ( $in['changes'] ?? array() );
 		if ( ! $changes ) {
-			return new WP_Error( 'wpzoom_nothing', 'Pass "changes": a list of { "element_id", "fields": { field: value } }.', array( 'status' => 400 ) );
+			return new WP_Error( 'wpzoom_nothing', __( 'Pass "changes": a list of { "element_id", "fields": { field: value } }.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
 		}
 
 		$elements = (array) $document->get_elements_data();
@@ -784,16 +784,16 @@ class WPZOOM_AI_Elementor {
 			$element = &self::find( $elements, $id );
 			if ( null === $element ) {
 				unset( $element );
-				return new WP_Error( 'wpzoom_bad_element', "changes[{$n}]: no element with id \"{$id}\" on this page. Ids come from wpzoom/get-elementor-page.", array( 'status' => 400 ) );
+				return new WP_Error( 'wpzoom_bad_element', sprintf( /* translators: 1: the change's path in the request, 2: element ID */ __( '%1$s: no element with id "%2$s" on this page. Ids come from wpzoom/get-elementor-page.', 'wpzoom-ai-connect' ), "changes[{$n}]", $id ), array( 'status' => 400 ) );
 			}
 			if ( self::is_atomic( $element ) ) {
 				unset( $element );
-				return new WP_Error( 'wpzoom_atomic', "Element {$id} is an Elementor 4 atomic element; change it with Elementor's own abilities (elementor/manage-elements) or in the editor.", array( 'status' => 400 ) );
+				return new WP_Error( 'wpzoom_atomic', sprintf( /* translators: %s: element ID */ __( 'Element %s is an Elementor 4 atomic element; change it with Elementor\'s own abilities (elementor/manage-elements) or in the editor.', 'wpzoom-ai-connect' ), $id ), array( 'status' => 400 ) );
 			}
 			$instance = self::instance( $element );
 			if ( ! $instance ) {
 				unset( $element );
-				return new WP_Error( 'wpzoom_unknown_widget', "Element {$id}'s widget is not registered (the plugin that adds it is inactive).", array( 'status' => 400 ) );
+				return new WP_Error( 'wpzoom_unknown_widget', sprintf( /* translators: %s: element ID */ __( 'Element %s\'s widget is not registered (the plugin that adds it is inactive).', 'wpzoom-ai-connect' ), $id ), array( 'status' => 400 ) );
 			}
 			$controls = self::controls( $instance, $element );
 			// Fields whose condition is not met right now are still allowed when the widget has them at all.
@@ -809,7 +809,7 @@ class WPZOOM_AI_Elementor {
 				if ( ! $control ) {
 					$label = self::label( $instance, $element );
 					unset( $element );
-					return new WP_Error( 'wpzoom_bad_field', "changes[{$n}]: \"{$name}\" is not a content field of element {$id} ({$label}): colors, fonts and spacing are changed in Elementor. Fields: " . implode( ', ', array_keys( $controls ) ) . '.', array( 'status' => 400 ) );
+					return new WP_Error( 'wpzoom_bad_field', sprintf( /* translators: 1: the change's path in the request, 2: field name, 3: element ID, 4: widget name, 5: the element's content fields, comma-separated */ __( '%1$s: "%2$s" is not a content field of element %3$s (%4$s): colors, fonts and spacing are changed in Elementor. Fields: %5$s.', 'wpzoom-ai-connect' ), "changes[{$n}]", $name, $id, $label, implode( ', ', array_keys( $controls ) ) ), array( 'status' => 400 ) );
 				}
 				$old = $settings[ $name ] ?? ( $defaults[ $name ] ?? null );
 				$new = self::value( $control, $value, $old, "changes[{$n}].fields.{$name}" );
@@ -836,7 +836,7 @@ class WPZOOM_AI_Elementor {
 
 		$saved = $document->save( array( 'elements' => $elements ) );
 		if ( false === $saved ) {
-			return new WP_Error( 'wpzoom_save_failed', 'Elementor did not save the page (it may be locked by someone editing it, or you lack permission).', array( 'status' => 500 ) );
+			return new WP_Error( 'wpzoom_save_failed', __( 'Elementor did not save the page (it may be locked by someone editing it, or you lack permission).', 'wpzoom-ai-connect' ), array( 'status' => 500 ) );
 		}
 		clean_post_cache( $post_id );
 		$post = get_post( $post_id );
@@ -846,7 +846,7 @@ class WPZOOM_AI_Elementor {
 			'modified' => $post->post_modified,
 			'changed'  => $changed,
 			'previous' => $previous,
-			'note'     => 'Saved through Elementor: a revision was kept and the page\'s CSS is regenerated on the next visit.',
+			'note'     => __( 'Saved through Elementor: a revision was kept and the page\'s CSS is regenerated on the next visit.', 'wpzoom-ai-connect' ),
 		);
 	}
 }

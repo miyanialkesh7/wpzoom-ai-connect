@@ -166,14 +166,14 @@ class WPZOOM_AI_Patterns {
 			$known = array_column( self::all(), 'slug' );
 			return new WP_Error(
 				'wpzoom_unknown_pattern',
-				sprintf( 'Unknown pattern "%s". Available: %s.', $slug, implode( ', ', $known ) )
+				sprintf( /* translators: 1: pattern slug, 2: the available pattern slugs, comma-separated */ __( 'Unknown pattern "%1$s". Available: %2$s.', 'wpzoom-ai-connect' ), $slug, implode( ', ', $known ) )
 			);
 		}
 
 		$position = ( isset( $args['position'] ) && 'prepend' === $args['position'] ) ? 'prepend' : 'append';
 		$content  = trim( (string) $pattern['content'] );
 		if ( '' === $content ) {
-			return new WP_Error( 'wpzoom_empty_pattern', sprintf( 'Pattern "%s" has no content.', $slug ) );
+			return new WP_Error( 'wpzoom_empty_pattern', sprintf( /* translators: %s: pattern slug */ __( 'Pattern "%s" has no content.', 'wpzoom-ai-connect' ), $slug ) );
 		}
 
 		$page_id = isset( $args['page_id'] ) ? (int) $args['page_id'] : 0;
@@ -181,12 +181,12 @@ class WPZOOM_AI_Patterns {
 		if ( $page_id ) {
 			$post = get_post( $page_id );
 			if ( ! $post ) {
-				return new WP_Error( 'wpzoom_page_not_found', sprintf( 'No page or post with id %d.', $page_id ) );
+				return new WP_Error( 'wpzoom_page_not_found', sprintf( /* translators: %d: post ID */ __( 'No page or post with id %d.', 'wpzoom-ai-connect' ), $page_id ) );
 			}
 		} else {
 			$title = isset( $args['new_page_title'] ) ? sanitize_text_field( (string) $args['new_page_title'] ) : '';
 			if ( '' === $title ) {
-				return new WP_Error( 'wpzoom_missing_target', 'Send page_id to add to an existing page, or new_page_title to create a draft page.' );
+				return new WP_Error( 'wpzoom_missing_target', __( 'Send page_id to add to an existing page, or new_page_title to create a draft page.', 'wpzoom-ai-connect' ) );
 			}
 			$page_id = wp_insert_post(
 				array(

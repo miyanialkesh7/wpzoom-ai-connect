@@ -252,7 +252,7 @@ class WPZOOM_AI_Theme_Settings {
 		}
 		if ( $font ) {
 			$described['choices_open'] = true;
-			$described['description']  = trim( $described['description'] . ' ' . self::FONT_NOTE );
+			$described['description']  = trim( $described['description'] . ' ' . self::font_note() );
 		}
 		if ( 'number' === $kind ) {
 			foreach ( array( 'min', 'max', 'step' ) as $key ) {
@@ -401,7 +401,7 @@ class WPZOOM_AI_Theme_Settings {
 			}
 			if ( ! empty( $limits['unit'] ) && is_string( $limits['unit'] ) ) {
 				$described['unit']        = $limits['unit'];
-				$described['description'] = trim( $described['description'] . ' ' . sprintf( __( 'Send a number, in %s.', 'wpzoom-ai-connect' ), $limits['unit'] ) );
+				$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: unit, like px or em */ __( 'Send a number, in %s.', 'wpzoom-ai-connect' ), $limits['unit'] ) );
 			}
 		}
 		if ( 'checkbox' === $kind ) {
@@ -415,21 +415,24 @@ class WPZOOM_AI_Theme_Settings {
 		}
 		if ( $font ) {
 			$described['choices_open'] = true;
-			$described['description']  = trim( $described['description'] . ' ' . self::FONT_NOTE );
+			$described['description']  = trim( $described['description'] . ' ' . self::font_note() );
 		}
 		if ( $json_keys ) {
-			$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Stored as a JSON string with the keys %s; send the whole string shaped like the current value.', implode( ', ', array_map( 'strval', $json_keys ) ) ) );
+			$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: comma-separated keys */ __( 'Stored as a JSON string with the keys %s; send the whole string shaped like the current value.', 'wpzoom-ai-connect' ), implode( ', ', array_map( 'strval', $json_keys ) ) ) );
 		}
 		if ( 'object' === $kind ) {
 			$keys = implode( ', ', array_map( 'strval', array_keys( $setting->default ) ) );
-			$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or the theme\'s palette slugs.', $keys ) );
+			$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: comma-separated keys */ __( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or the theme\'s palette slugs.', 'wpzoom-ai-connect' ), $keys ) );
 		}
 		return $described;
 	}
 
 	/* ---------- fonts (WPZOOM framework) ---------- */
 
-	const FONT_NOTE = 'The listed fonts are the standard and most popular ones; any Google Font name (e.g. "Playfair Display") is accepted too.';
+	/** Appended to font settings' descriptions. */
+	private static function font_note(): string {
+		return __( 'The listed fonts are the standard and most popular ones; any Google Font name (e.g. "Playfair Display") is accepted too.', 'wpzoom-ai-connect' );
+	}
 
 	/** Whether a control's "choices" are per-device ranges (min, max, step), the way GeneratePress's range slider passes them. */
 	private static function range_choices( array $choices ): bool {
@@ -475,10 +478,10 @@ class WPZOOM_AI_Theme_Settings {
 		$choices = array();
 		$groups  = array();
 		if ( function_exists( 'zoom_customizer_get_standard_fonts' ) ) {
-			$groups['Standard'] = zoom_customizer_get_standard_fonts();
+			$groups[ __( 'Standard', 'wpzoom-ai-connect' ) ] = zoom_customizer_get_standard_fonts();
 		}
 		if ( function_exists( 'zoom_customizer_get_popular_google_fonts' ) ) {
-			$groups['Popular Google Fonts'] = zoom_customizer_get_popular_google_fonts();
+			$groups[ __( 'Popular Google Fonts', 'wpzoom-ai-connect' ) ] = zoom_customizer_get_popular_google_fonts();
 		}
 		foreach ( $groups as $group => $fonts ) {
 			foreach ( (array) $fonts as $name => $font ) {
@@ -584,17 +587,17 @@ class WPZOOM_AI_Theme_Settings {
 							}
 						}
 						if ( ! empty( $config['suffix'] ) && is_scalar( $config['suffix'] ) ) {
-							$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Unit: %s.', (string) $config['suffix'] ) );
+							$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: unit, like px or em */ __( 'Unit: %s.', 'wpzoom-ai-connect' ), (string) $config['suffix'] ) );
 						}
 					}
 					if ( 'checkbox' === $kind ) {
 						$described['description'] = trim( $described['description'] . ' ' . __( 'Send true or false.', 'wpzoom-ai-connect' ) );
 					}
 					if ( 'color' === $kind ) {
-						$described['description'] = trim( $described['description'] . ' ' . __( 'Send a hex color like #1e73be, or an empty string to reset.', 'wpzoom-ai-connect' ) . ' Astra global colors are accepted as var(--ast-global-color-0) … var(--ast-global-color-8).' );
+						$described['description'] = trim( $described['description'] . ' ' . __( 'Send a hex color like #1e73be, or an empty string to reset.', 'wpzoom-ai-connect' ) . ' ' . __( 'Astra global colors are accepted as var(--ast-global-color-0) … var(--ast-global-color-8).', 'wpzoom-ai-connect' ) );
 					}
 					if ( 'ast-font' === $type ) {
-						$described['description'] = trim( $described['description'] . ' Font family as Astra stores it, e.g. \'Inter\', sans-serif, or inherit.' );
+						$described['description'] = trim( $described['description'] . ' ' . __( 'Font family as Astra stores it, e.g. \'Inter\', sans-serif, or inherit.', 'wpzoom-ai-connect' ) );
 					}
 					$out[ $id ] = $described;
 				}
@@ -720,7 +723,7 @@ class WPZOOM_AI_Theme_Settings {
 					$described['description'] = trim( $described['description'] . ' ' . __( 'Send true or false.', 'wpzoom-ai-connect' ) );
 				}
 				if ( 'object' === $kind && is_array( $default ) && $default ) {
-					$described['description'] = trim( $described['description'] . ' ' . sprintf( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or Blocksy palette variables like var(--theme-palette-color-1).', implode( ', ', array_map( 'strval', array_keys( $default ) ) ) ) );
+					$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: comma-separated keys */ __( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or Blocksy palette variables like var(--theme-palette-color-1).', 'wpzoom-ai-connect' ), implode( ', ', array_map( 'strval', array_keys( $default ) ) ) ) );
 				}
 				$out[ $id ] = $described;
 			}
@@ -868,7 +871,7 @@ class WPZOOM_AI_Theme_Settings {
 					// Kadence gives every setting manage_options, which the WPZOOM AI Connect connection holds for reads only.
 					return new WP_Error(
 						'wpzoom_setting_forbidden',
-						sprintf( __( '"%1$s" exists but needs the "%2$s" capability, which this connection has for reading only. Nothing was changed; the site owner can change it in Appearance → Customize.', 'wpzoom-ai-connect' ), $id, (string) $registered->capability )
+						sprintf( /* translators: 1: setting ID, 2: capability name */ __( '"%1$s" exists but needs the "%2$s" capability, which this connection has for reading only. Nothing was changed; the site owner can change it in Appearance → Customize.', 'wpzoom-ai-connect' ), $id, (string) $registered->capability )
 					);
 				}
 				$unknown[ $id ] = self::suggest( (string) $id );
@@ -892,7 +895,7 @@ class WPZOOM_AI_Theme_Settings {
 					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s": %s', $id, $sanitized->get_error_message() ) );
 				}
 				if ( null === $sanitized && null !== $clean ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" rejected the value by its own validation.', $id ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: %s: setting ID */ __( '"%s" rejected the value by its own validation.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				$clean = $sanitized;
 			}
@@ -901,7 +904,7 @@ class WPZOOM_AI_Theme_Settings {
 		if ( $unknown ) {
 			$lines = array();
 			foreach ( $unknown as $id => $suggestions ) {
-				$lines[] = $suggestions ? sprintf( '"%s" (did you mean: %s)', $id, implode( ', ', $suggestions ) ) : sprintf( '"%s"', $id );
+				$lines[] = $suggestions ? sprintf( /* translators: 1: setting ID, 2: comma-separated similar setting IDs */ __( '"%1$s" (did you mean: %2$s)', 'wpzoom-ai-connect' ), $id, implode( ', ', $suggestions ) ) : sprintf( '"%s"', $id );
 			}
 			return new WP_Error(
 				'wpzoom_unknown_setting',
@@ -1014,7 +1017,7 @@ class WPZOOM_AI_Theme_Settings {
 					$value = (bool) $value;
 				}
 				if ( ! is_bool( $value ) ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" is a checkbox: send true or false.', $id ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: %s: setting ID */ __( '"%s" is a checkbox: send true or false.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				$default = $described['default'];
 				if ( in_array( $default, array( 'block', 'none' ), true ) ) {
@@ -1048,10 +1051,10 @@ class WPZOOM_AI_Theme_Settings {
 						if ( is_string( $font ) && '' !== $font ) {
 							return $font; // Any font the framework knows (1,900+ Google fonts).
 						}
-						return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s": unknown font "%s". Send a standard font, a Google Font name, or one of: %s.', $id, $value, implode( ', ', array_slice( $keys, 0, 20 ) ) ) );
+						return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: 1: setting ID, 2: font name, 3: comma-separated font names */ __( '"%1$s": unknown font "%2$s". Send a standard font, a Google Font name, or one of: %3$s.', 'wpzoom-ai-connect' ), $id, $value, implode( ', ', array_slice( $keys, 0, 20 ) ) ) );
 					}
 				}
-				return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" must be one of: %s.', $id, implode( ', ', array_slice( $keys, 0, 40 ) ) ) );
+				return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: 1: setting ID, 2: comma-separated allowed values */ __( '"%1$s" must be one of: %2$s.', 'wpzoom-ai-connect' ), $id, implode( ', ', array_slice( $keys, 0, 40 ) ) ) );
 
 			case 'color':
 				if ( '' === $value || null === $value ) {
@@ -1065,37 +1068,37 @@ class WPZOOM_AI_Theme_Settings {
 				}
 				$hex = is_string( $value ) ? sanitize_hex_color( trim( $value ) ) : null;
 				if ( ! $hex ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" needs a hex color like #1e73be.', $id ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: %s: setting ID */ __( '"%s" needs a hex color like #1e73be.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				return $hex;
 
 			case 'number':
 				if ( ! is_numeric( $value ) ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" needs a number.', $id ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: %s: setting ID */ __( '"%s" needs a number.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				$number = $value + 0;
 				if ( isset( $described['min'] ) && $number < $described['min'] ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" must be at least %s.', $id, $described['min'] ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: 1: setting ID, 2: minimum value */ __( '"%1$s" must be at least %2$s.', 'wpzoom-ai-connect' ), $id, $described['min'] ) );
 				}
 				if ( isset( $described['max'] ) && $number > $described['max'] ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" must be at most %s.', $id, $described['max'] ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: 1: setting ID, 2: maximum value */ __( '"%1$s" must be at most %2$s.', 'wpzoom-ai-connect' ), $id, $described['max'] ) );
 				}
 				return $number;
 
 			case 'typography':
 				if ( ! is_array( $value ) ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" is a typography setting: send an object shaped like its current value.', $id ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: %s: setting ID */ __( '"%s" is a typography setting: send an object shaped like its current value.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				return $value;
 
 			case 'object':
 				if ( ! is_array( $value ) ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s" is a structured setting: send an object shaped like its current value.', $id ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: %s: setting ID */ __( '"%s" is a structured setting: send an object shaped like its current value.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				$default = is_array( $described['default'] ) ? $described['default'] : array();
 				$unknown = $default ? array_diff( array_keys( $value ), array_keys( $default ) ) : array();
 				if ( $unknown ) {
-					return new WP_Error( 'wpzoom_invalid_value', sprintf( '"%s": unknown key(s) %s; the value has the keys %s.', $id, implode( ', ', $unknown ), implode( ', ', array_keys( $default ) ) ) );
+					return new WP_Error( 'wpzoom_invalid_value', sprintf( /* translators: 1: setting ID, 2: comma-separated unknown keys, 3: comma-separated valid keys */ __( '"%1$s": unknown key(s) %2$s; the value has the keys %3$s.', 'wpzoom-ai-connect' ), $id, implode( ', ', $unknown ), implode( ', ', array_keys( $default ) ) ) );
 				}
 				return $value;
 

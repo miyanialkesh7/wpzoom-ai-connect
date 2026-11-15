@@ -84,31 +84,47 @@ class WPZOOM_AI_Diagnostics {
 		};
 
 		$theme = wp_get_theme();
-		$add( 'theme', self::is_wpzoom_theme() ? 'ok' : 'info', sprintf( 'Active theme: %s %s', $theme->get( 'Name' ), $theme->get( 'Version' ) ), self::is_wpzoom_theme() ? '' : 'Not a WPZOOM theme; theme-specific checks are skipped.' );
+		/* translators: 1: theme name, 2: theme version */
+		$add( 'theme', self::is_wpzoom_theme() ? 'ok' : 'info', sprintf( __( 'Active theme: %1$s %2$s', 'wpzoom-ai-connect' ), $theme->get( 'Name' ), $theme->get( 'Version' ) ), self::is_wpzoom_theme() ? '' : __( 'Not a WPZOOM theme; theme-specific checks are skipped.', 'wpzoom-ai-connect' ) );
 
 		// License.
 		if ( self::is_premium_framework_theme() ) {
 			$license = self::license_status();
-			$add( 'license', $license['license_valid'] ? 'ok' : 'warn', 'Theme license: ' . $license['license'], $license['meaning'], $license['license_valid'] ? '' : 'Activate or renew the license under Inspiro → License (' . $license['manage_url'] . ').' );
+			$add(
+				'license',
+				$license['license_valid'] ? 'ok' : 'warn',
+				/* translators: %s: license status, like valid or expired */
+				sprintf( __( 'Theme license: %s', 'wpzoom-ai-connect' ), $license['license'] ),
+				$license['meaning'],
+				/* translators: %s: URL of the theme's License page */
+				$license['license_valid'] ? '' : sprintf( __( 'Activate or renew the license on the theme\'s License page (%s).', 'wpzoom-ai-connect' ), $license['manage_url'] )
+			);
 			$update = (string) get_option( 'wpzoom_theme_status', '' );
 			if ( 'needs_update' === $update ) {
-				$add( 'theme-update', 'warn', 'A theme update is available', 'The theme reports a newer version.', 'Update the theme from Appearance → Themes (needs a valid license).' );
+				$add( 'theme-update', 'warn', __( 'A theme update is available', 'wpzoom-ai-connect' ), __( 'The theme reports a newer version.', 'wpzoom-ai-connect' ), __( 'Update the theme from Appearance → Themes (needs a valid license).', 'wpzoom-ai-connect' ) );
 			}
 		}
 
 		// HTTPS and permalinks.
 		$home = home_url( '/' );
-		$add( 'https', 0 === strpos( $home, 'https://' ) ? 'ok' : 'warn', 'Site URL uses HTTPS', $home, 0 === strpos( $home, 'https://' ) ? '' : 'Serve the site over HTTPS; application passwords and most AI connectors need it.' );
+		$add( 'https', 0 === strpos( $home, 'https://' ) ? 'ok' : 'warn', __( 'Site URL uses HTTPS', 'wpzoom-ai-connect' ), $home, 0 === strpos( $home, 'https://' ) ? '' : __( 'Serve the site over HTTPS; application passwords and most AI connectors need it.', 'wpzoom-ai-connect' ) );
 		$permalinks = (string) get_option( 'permalink_structure' );
-		$add( 'permalinks', $permalinks ? 'ok' : 'warn', 'Pretty permalinks', $permalinks ?: 'Plain permalinks (?p=123)', $permalinks ? '' : 'Settings → Permalinks → choose "Post name".' );
+		$add( 'permalinks', $permalinks ? 'ok' : 'warn', __( 'Pretty permalinks', 'wpzoom-ai-connect' ), $permalinks ?: __( 'Plain permalinks (?p=123)', 'wpzoom-ai-connect' ), $permalinks ? '' : __( 'Settings → Permalinks → choose "Post name".', 'wpzoom-ai-connect' ) );
 
 		// Front page.
 		$show_on_front = get_option( 'show_on_front' );
 		$front_id      = (int) get_option( 'page_on_front' );
 		if ( 'page' === $show_on_front && $front_id && get_post( $front_id ) ) {
-			$add( 'front-page', 'ok', 'Static front page: ' . get_the_title( $front_id ), 'Page ' . $front_id . ', template: ' . ( get_page_template_slug( $front_id ) ?: 'default' ) );
+			$add(
+				'front-page',
+				'ok',
+				/* translators: %s: title of the front page */
+				sprintf( __( 'Static front page: %s', 'wpzoom-ai-connect' ), get_the_title( $front_id ) ),
+				/* translators: 1: page ID, 2: page template slug, or "default" */
+				sprintf( __( 'Page %1$d, template: %2$s', 'wpzoom-ai-connect' ), $front_id, get_page_template_slug( $front_id ) ?: 'default' )
+			);
 		} else {
-			$add( 'front-page', self::is_wpzoom_theme() ? 'warn' : 'info', 'Front page shows latest posts', 'WPZOOM demos use a static homepage.', 'Settings → Reading → "A static page" and pick the homepage, or import a starter site.' );
+			$add( 'front-page', self::is_wpzoom_theme() ? 'warn' : 'info', __( 'Front page shows latest posts', 'wpzoom-ai-connect' ), __( 'WPZOOM demos use a static homepage.', 'wpzoom-ai-connect' ), __( 'Settings → Reading → "A static page" and pick the homepage, or import a starter site.', 'wpzoom-ai-connect' ) );
 		}
 
 		// Homepage slider (Inspiro Premium).
@@ -116,12 +132,22 @@ class WPZOOM_AI_Diagnostics {
 			$enabled = (bool) get_theme_mod( 'featured_posts_show', true );
 			$slides  = (int) ( wp_count_posts( 'slider' )->publish ?? 0 );
 			if ( $enabled && 0 === $slides ) {
-				$add( 'slider', 'warn', 'Homepage slideshow is on but has no slides', 'Theme setting featured_posts_show is on; 0 published slides.', 'Add slides under Slider → Add New (with a featured image), or turn the slideshow off with wpzoom/update-theme-settings {"featured_posts_show": false}.' );
+				$add( 'slider', 'warn', __( 'Homepage slideshow is on but has no slides', 'wpzoom-ai-connect' ), __( 'Theme setting featured_posts_show is on; 0 published slides.', 'wpzoom-ai-connect' ), __( 'Add slides under Slider → Add New (with a featured image), or turn the slideshow off with wpzoom/update-theme-settings {"featured_posts_show": false}.', 'wpzoom-ai-connect' ) );
 			} elseif ( $enabled ) {
 				$without = get_posts( array( 'post_type' => 'slider', 'post_status' => 'publish', 'posts_per_page' => 50, 'fields' => 'ids', 'meta_query' => array( array( 'key' => '_thumbnail_id', 'compare' => 'NOT EXISTS' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- support diagnostic, at most 50 slider posts.
-				$add( 'slider', $without ? 'warn' : 'ok', sprintf( 'Homepage slideshow: %d slides', $slides ), $without ? count( $without ) . ' slide(s) have no featured image and render empty.' : '', $without ? 'Set a featured image on slides ' . implode( ', ', $without ) . '.' : '' );
+				$add(
+					'slider',
+					$without ? 'warn' : 'ok',
+					/* translators: %d: number of slides */
+					sprintf( _n( 'Homepage slideshow: %d slide', 'Homepage slideshow: %d slides', $slides, 'wpzoom-ai-connect' ), $slides ),
+					/* translators: %d: number of slides without a featured image */
+					$without ? sprintf( _n( '%d slide has no featured image and renders empty.', '%d slides have no featured image and render empty.', count( $without ), 'wpzoom-ai-connect' ), count( $without ) ) : '',
+					/* translators: %s: comma-separated slide IDs */
+					$without ? sprintf( __( 'Set a featured image on slides %s.', 'wpzoom-ai-connect' ), implode( ', ', $without ) ) : ''
+				);
 			} else {
-				$add( 'slider', 'info', 'Homepage slideshow is off', sprintf( '%d slides exist.', $slides ) );
+				/* translators: %d: number of slides */
+				$add( 'slider', 'info', __( 'Homepage slideshow is off', 'wpzoom-ai-connect' ), sprintf( _n( '%d slide exists.', '%d slides exist.', $slides, 'wpzoom-ai-connect' ), $slides ) );
 			}
 		}
 
@@ -136,7 +162,14 @@ class WPZOOM_AI_Diagnostics {
 		}
 		if ( $locations ) {
 			$primary_ok = ! empty( $assigned['primary'] );
-			$add( 'menus', $primary_ok ? 'ok' : 'warn', $primary_ok ? 'Main menu assigned' : 'No menu assigned to the main location', $missing ? 'Unassigned locations: ' . implode( ', ', $missing ) : 'All locations have a menu.', $primary_ok ? '' : 'Appearance → Menus → Manage Locations, assign a menu to "primary".' );
+			$add(
+				'menus',
+				$primary_ok ? 'ok' : 'warn',
+				$primary_ok ? __( 'Main menu assigned', 'wpzoom-ai-connect' ) : __( 'No menu assigned to the main location', 'wpzoom-ai-connect' ),
+				/* translators: %s: comma-separated menu locations */
+				$missing ? sprintf( __( 'Unassigned locations: %s', 'wpzoom-ai-connect' ), implode( ', ', $missing ) ) : __( 'All locations have a menu.', 'wpzoom-ai-connect' ),
+				$primary_ok ? '' : __( 'Appearance → Menus → Manage Locations, assign a menu to "primary".', 'wpzoom-ai-connect' )
+			);
 		}
 
 		// Plugins the theme wants.
@@ -163,38 +196,41 @@ class WPZOOM_AI_Diagnostics {
 			restore_error_handler();
 		}
 		if ( $inactive_required ) {
-			$add( 'plugins-required', 'warn', 'Plugins the theme needs are not active', implode( ', ', $inactive_required ), 'Install/activate them under Inspiro → Plugins.' );
+			$add( 'plugins-required', 'warn', __( 'Plugins the theme needs are not active', 'wpzoom-ai-connect' ), implode( ', ', $inactive_required ), __( 'Install and activate them on the theme\'s Plugins page.', 'wpzoom-ai-connect' ) );
 		} elseif ( $inactive_recommended ) {
-			$add( 'plugins-recommended', 'info', 'Recommended plugins not active', implode( ', ', $inactive_recommended ) );
+			$add( 'plugins-recommended', 'info', __( 'Recommended plugins not active', 'wpzoom-ai-connect' ), implode( ', ', $inactive_recommended ) );
 		} elseif ( class_exists( 'WPZOOM_TGMPA_Assistance' ) ) {
-			$add( 'plugins', 'ok', 'All plugins the theme asks for are active' );
+			$add( 'plugins', 'ok', __( 'All plugins the theme asks for are active', 'wpzoom-ai-connect' ) );
 		}
 
 		// Demo state.
 		$demo = get_theme_mod( 'wpz_demo_imported' ) ?: get_option( 'inspiro_starter_sites_imported_demo_id' );
-		$add( 'demo', 'info', $demo ? 'Imported demo: ' . $demo : 'No demo imported', $demo ? '' : 'Starter sites give a complete homepage in one step (wpzoom/list-demos).' );
+		/* translators: %s: demo ID */
+		$add( 'demo', 'info', $demo ? sprintf( __( 'Imported demo: %s', 'wpzoom-ai-connect' ), $demo ) : __( 'No demo imported', 'wpzoom-ai-connect' ), $demo ? '' : __( 'Starter sites give a complete homepage in one step (wpzoom/list-demos).', 'wpzoom-ai-connect' ) );
 
 		// Content volume.
 		$pages = (int) ( wp_count_posts( 'page' )->publish ?? 0 );
 		$posts = (int) ( wp_count_posts( 'post' )->publish ?? 0 );
-		$add( 'content', 'info', sprintf( '%d published pages, %d published posts', $pages, $posts ) );
+		/* translators: 1: number of published pages, 2: number of published posts */
+		$add( 'content', 'info', sprintf( __( 'Published pages: %1$d, published posts: %2$d', 'wpzoom-ai-connect' ), $pages, $posts ) );
 
 		// Updates WordPress already knows about for the active theme and plugins (no network call here).
 		if ( class_exists( 'WPZOOM_AI_Updates' ) ) {
 			$outdated = WPZOOM_AI_Updates::outdated();
-			$add( 'updates', $outdated ? 'warn' : 'ok', $outdated ? sprintf( /* translators: %d: number of themes and plugins with an update */ _n( '%d update available for what the site runs', '%d updates available for what the site runs', count( $outdated ), 'wpzoom-ai-connect' ), count( $outdated ) ) : 'Active theme and plugins are up to date', $outdated ? implode( '; ', $outdated ) : '', $outdated ? 'Update them in Dashboard → Updates. Many support issues are already fixed in newer versions.' : '' );
+			$add( 'updates', $outdated ? 'warn' : 'ok', $outdated ? sprintf( /* translators: %d: number of themes and plugins with an update */ _n( '%d update available for what the site runs', '%d updates available for what the site runs', count( $outdated ), 'wpzoom-ai-connect' ), count( $outdated ) ) : __( 'Active theme and plugins are up to date', 'wpzoom-ai-connect' ), $outdated ? implode( '; ', $outdated ) : '', $outdated ? __( 'Update them in Dashboard → Updates. Many support issues are already fixed in newer versions.', 'wpzoom-ai-connect' ) : '' );
 		}
 
 		// PHP version: 8.1 and older no longer get security fixes.
-		$add( 'php', version_compare( PHP_VERSION, '8.2', '<' ) ? 'warn' : 'ok', 'PHP ' . PHP_VERSION, version_compare( PHP_VERSION, '8.2', '<' ) ? 'This PHP version no longer receives security updates.' : '', version_compare( PHP_VERSION, '8.2', '<' ) ? 'Ask the host to switch the site to PHP 8.3 or newer.' : '' );
+		/* translators: %s: PHP version */
+		$add( 'php', version_compare( PHP_VERSION, '8.2', '<' ) ? 'warn' : 'ok', sprintf( __( 'PHP %s', 'wpzoom-ai-connect' ), PHP_VERSION ), version_compare( PHP_VERSION, '8.2', '<' ) ? __( 'This PHP version no longer receives security updates.', 'wpzoom-ai-connect' ) : '', version_compare( PHP_VERSION, '8.2', '<' ) ? __( 'Ask the host to switch the site to PHP 8.3 or newer.', 'wpzoom-ai-connect' ) : '' );
 
 		// WP-Cron, needed for background jobs (demo import, AI builds).
 		$cron_disabled = defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON;
-		$add( 'cron', $cron_disabled ? 'info' : 'ok', $cron_disabled ? 'WP-Cron is disabled (system cron expected)' : 'WP-Cron enabled', $cron_disabled ? 'Background jobs start when the system cron hits wp-cron.php.' : '' );
+		$add( 'cron', $cron_disabled ? 'info' : 'ok', $cron_disabled ? __( 'WP-Cron is disabled (system cron expected)', 'wpzoom-ai-connect' ) : __( 'WP-Cron enabled', 'wpzoom-ai-connect' ), $cron_disabled ? __( 'Background jobs start when the system cron hits wp-cron.php.', 'wpzoom-ai-connect' ) : '' );
 
 		// Application passwords (what hosted connectors use).
 		$app = function_exists( 'wp_is_application_passwords_available' ) && wp_is_application_passwords_available();
-		$add( 'app-passwords', $app ? 'ok' : 'warn', $app ? 'Application passwords available' : 'Application passwords unavailable', $app ? '' : 'Usually because the site is not on HTTPS.', $app ? '' : 'Enable HTTPS, or a plugin/filter wp_is_application_passwords_available.' );
+		$add( 'app-passwords', $app ? 'ok' : 'warn', $app ? __( 'Application passwords available', 'wpzoom-ai-connect' ) : __( 'Application passwords unavailable', 'wpzoom-ai-connect' ), $app ? '' : __( 'Usually because the site is not on HTTPS.', 'wpzoom-ai-connect' ), $app ? '' : __( 'Enable HTTPS, or use a plugin or the wp_is_application_passwords_available filter.', 'wpzoom-ai-connect' ) );
 
 		$counts = array_count_values( array_column( $checks, 'status' ) );
 		return array(

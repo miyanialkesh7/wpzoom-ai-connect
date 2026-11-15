@@ -73,39 +73,39 @@ class WPZOOM_AI_Site {
 				'total'    => $all['total'],
 				'sections' => $all['available_sections'],
 				'how'      => $block_theme
-					? 'This is a block theme: colors, fonts and layout live in the Site Editor (Styles), not the Customizer, so wpzoom/list-theme-settings only has the core settings (site identity, front page). Style changes go through wpzoom/add-custom-css.'
-					: 'Call wpzoom/list-theme-settings (optionally with section or search) to see ids, choices and current values, then wpzoom/update-theme-settings to change them.',
+					? __( 'This is a block theme: colors, fonts and layout live in the Site Editor (Styles), not the Customizer, so wpzoom/list-theme-settings only has the core settings (site identity, front page). Style changes go through wpzoom/add-custom-css.', 'wpzoom-ai-connect' )
+					: __( 'Call wpzoom/list-theme-settings (optionally with section or search) to see ids, choices and current values, then wpzoom/update-theme-settings to change them.', 'wpzoom-ai-connect' ),
 			);
 		} else {
 			$overview['theme_settings'] = array(
 				'total' => 0,
-				'how'   => 'The active theme is not a WPZOOM theme with Customizer data, so theme settings cannot be listed or changed here.',
+				'how'   => __( 'The active theme is not a WPZOOM theme with Customizer data, so theme settings cannot be listed or changed here.', 'wpzoom-ai-connect' ),
 			);
 		}
 
 		$overview['patterns'] = array(
 			'count' => count( WPZOOM_AI_Patterns::all() ),
-			'how'   => 'Call wpzoom/list-patterns to see the ready-made design sections the theme ships, then wpzoom/insert-pattern to add one to a page.',
+			'how'   => __( 'Call wpzoom/list-patterns to see the ready-made design sections the theme ships, then wpzoom/insert-pattern to add one to a page.', 'wpzoom-ai-connect' ),
 		);
 
 		$overview['wpzoom_plugins'] = self::wpzoom_plugins();
 		$overview['content']        = self::content();
 
 		$overview['abilities'] = array(
-			'wpzoom/site-overview'         => 'This overview.',
-			'wpzoom/list-theme-settings'   => 'Every theme setting with its label, type, choices, default and current value.',
-			'wpzoom/update-theme-settings' => 'Change one or more theme settings (colors, palette, header, fonts, layout).',
-			'wpzoom/list-patterns'         => 'Ready-made design sections (hero, services, pricing, FAQ, team, contact...).',
-			'wpzoom/insert-pattern'        => 'Add a design section to a page, or create a draft page from one.',
-			'wpzoom/diagnose'              => 'The checks a support engineer runs first, each with a fix.',
+			'wpzoom/site-overview'         => __( 'This overview.', 'wpzoom-ai-connect' ),
+			'wpzoom/list-theme-settings'   => __( 'Every theme setting with its label, type, choices, default and current value.', 'wpzoom-ai-connect' ),
+			'wpzoom/update-theme-settings' => __( 'Change one or more theme settings (colors, palette, header, fonts, layout).', 'wpzoom-ai-connect' ),
+			'wpzoom/list-patterns'         => __( 'Ready-made design sections (hero, services, pricing, FAQ, team, contact...).', 'wpzoom-ai-connect' ),
+			'wpzoom/insert-pattern'        => __( 'Add a design section to a page, or create a draft page from one.', 'wpzoom-ai-connect' ),
+			'wpzoom/diagnose'              => __( 'The checks a support engineer runs first, each with a fix.', 'wpzoom-ai-connect' ),
 		);
 		if ( class_exists( 'WPZOOM_AI_Theme_Options' ) && WPZOOM_AI_Theme_Options::available() ) {
 			$overview['theme_options'] = array(
 				'where' => 'WPZOOM → Theme Options',
-				'how'   => 'Call wpzoom/list-theme-options for the homepage, banner and feed options this theme keeps outside the Customizer, then wpzoom/update-theme-options.',
+				'how'   => __( 'Call wpzoom/list-theme-options for the homepage, banner and feed options this theme keeps outside the Customizer, then wpzoom/update-theme-options.', 'wpzoom-ai-connect' ),
 			);
-			$overview['abilities']['wpzoom/list-theme-options']   = 'The WPZOOM → Theme Options panel: id, label, type, choices, value.';
-			$overview['abilities']['wpzoom/update-theme-options'] = 'Change Theme Options.';
+			$overview['abilities']['wpzoom/list-theme-options']   = __( 'The WPZOOM → Theme Options panel: id, label, type, choices, value.', 'wpzoom-ai-connect' );
+			$overview['abilities']['wpzoom/update-theme-options'] = __( 'Change Theme Options.', 'wpzoom-ai-connect' );
 		}
 
 		return $overview;

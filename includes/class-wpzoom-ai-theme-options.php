@@ -151,7 +151,7 @@ class WPZOOM_AI_Theme_Options {
 
 	public static function all( array $in = array() ) {
 		if ( ! self::available() ) {
-			return new WP_Error( 'wpzoom_no_theme_options', 'The active theme has no WPZOOM Theme Options panel. Use wpzoom/list-theme-settings for its Customizer settings.' );
+			return new WP_Error( 'wpzoom_no_theme_options', __( 'The active theme has no WPZOOM Theme Options panel. Use wpzoom/list-theme-settings for its Customizer settings.', 'wpzoom-ai-connect' ) );
 		}
 		$search = strtolower( trim( (string) ( $in['search'] ?? '' ) ) );
 		$tab    = strtolower( trim( (string) ( $in['tab'] ?? '' ) ) );
@@ -174,7 +174,7 @@ class WPZOOM_AI_Theme_Options {
 			'tabs'    => $tabs,
 			'total'   => count( $items ),
 			'options' => array_slice( $items, 0, 150 ),
-			'note'    => count( $items ) > 150 ? 'Showing 150; narrow with "search" or "tab".' : 'Change values with wpzoom/update-theme-options. Customizer settings are separate: wpzoom/list-theme-settings.',
+			'note'    => count( $items ) > 150 ? __( 'Showing 150; narrow with "search" or "tab".', 'wpzoom-ai-connect' ) : __( 'Change values with wpzoom/update-theme-options. Customizer settings are separate: wpzoom/list-theme-settings.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -193,17 +193,17 @@ class WPZOOM_AI_Theme_Options {
 						return $choice['value'];
 					}
 				}
-				return new WP_Error( 'wpzoom_option_value', sprintf( 'Choose one of: %s.', implode( ', ', wp_list_pluck( self::choices( $def ), 'value' ) ) ) );
+				return new WP_Error( 'wpzoom_option_value', sprintf( /* translators: %s: the allowed values, comma-separated */ __( 'Choose one of: %s.', 'wpzoom-ai-connect' ), implode( ', ', wp_list_pluck( self::choices( $def ), 'value' ) ) ) );
 			case 'page':
 				$id = (int) $value;
 				if ( $id && 'page' !== get_post_type( $id ) ) {
-					return new WP_Error( 'wpzoom_option_value', "Page {$id} does not exist." );
+					return new WP_Error( 'wpzoom_option_value', sprintf( /* translators: %d: page ID */ __( 'Page %d does not exist.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				return $id;
 			case 'category':
 				$id = (int) $value;
 				if ( $id && ! term_exists( $id, 'category' ) ) {
-					return new WP_Error( 'wpzoom_option_value', "Category {$id} does not exist." );
+					return new WP_Error( 'wpzoom_option_value', sprintf( /* translators: %d: category ID */ __( 'Category %d does not exist.', 'wpzoom-ai-connect' ), $id ) );
 				}
 				return $id;
 			case 'categories':
@@ -212,7 +212,7 @@ class WPZOOM_AI_Theme_Options {
 				$ids      = array_values( array_filter( array_map( 'intval', (array) $value ) ) );
 				foreach ( $ids as $id ) {
 					if ( ! term_exists( $id, $taxonomy ) ) {
-						return new WP_Error( 'wpzoom_option_value', "Term {$id} does not exist in {$taxonomy}." );
+						return new WP_Error( 'wpzoom_option_value', sprintf( /* translators: 1: term ID, 2: taxonomy name */ __( 'Term %1$d does not exist in %2$s.', 'wpzoom-ai-connect' ), $id, $taxonomy ) );
 					}
 				}
 				return $ids;
@@ -220,7 +220,7 @@ class WPZOOM_AI_Theme_Options {
 				return esc_url_raw( (string) $value );
 			case 'color':
 				$color = sanitize_hex_color( (string) $value );
-				return $color ? $color : new WP_Error( 'wpzoom_option_value', 'Use a hex color such as #1a73e8.' );
+				return $color ? $color : new WP_Error( 'wpzoom_option_value', __( 'Use a hex color such as #1a73e8.', 'wpzoom-ai-connect' ) );
 			case 'textarea':
 				return wp_kses_post( (string) $value );
 			default:
@@ -230,11 +230,11 @@ class WPZOOM_AI_Theme_Options {
 
 	public static function update( array $in ) {
 		if ( ! self::available() ) {
-			return new WP_Error( 'wpzoom_no_theme_options', 'The active theme has no WPZOOM Theme Options panel.' );
+			return new WP_Error( 'wpzoom_no_theme_options', __( 'The active theme has no WPZOOM Theme Options panel.', 'wpzoom-ai-connect' ) );
 		}
 		$settings = isset( $in['options'] ) && is_array( $in['options'] ) ? $in['options'] : array();
 		if ( ! $settings ) {
-			return new WP_Error( 'wpzoom_option_empty', 'Pass "options": { "option_id": value, ... }.' );
+			return new WP_Error( 'wpzoom_option_empty', __( 'Pass "options": { "option_id": value, ... }.', 'wpzoom-ai-connect' ) );
 		}
 		$defs    = self::definitions();
 		$changed = array();
@@ -243,7 +243,11 @@ class WPZOOM_AI_Theme_Options {
 			$id = (string) $id;
 			if ( ! isset( $defs[ $id ] ) ) {
 				$close    = array_filter( array_keys( $defs ), static function ( $known ) use ( $id ) { return levenshtein( $known, $id ) <= 3 || false !== strpos( $known, $id ); } );
-				$errors[] = "{$id}: unknown option" . ( $close ? ' (did you mean ' . implode( ', ', array_slice( $close, 0, 3 ) ) . '?)' : '' );
+				$errors[] = $close
+					/* translators: 1: option ID, 2: similar option IDs, comma-separated */
+					? sprintf( __( '%1$s: unknown option (did you mean %2$s?)', 'wpzoom-ai-connect' ), $id, implode( ', ', array_slice( $close, 0, 3 ) ) )
+					/* translators: %s: option ID */
+					: sprintf( __( '%s: unknown option', 'wpzoom-ai-connect' ), $id );
 				continue;
 			}
 			$new = self::coerce( $defs[ $id ], $value );
@@ -262,7 +266,7 @@ class WPZOOM_AI_Theme_Options {
 			'changed' => $changed,
 			'errors'  => $errors,
 			'where'   => admin_url( 'admin.php?page=wpzoom_options' ),
-			'note'    => 'Saved and live. A page cache may need a purge before visitors see it.',
+			'note'    => __( 'Saved and live. A page cache may need a purge before visitors see it.', 'wpzoom-ai-connect' ),
 		);
 	}
 }

@@ -154,8 +154,8 @@ class WPZOOM_AI_Cache {
 		return array(
 			'cleared' => $cleared,
 			'note'    => $cleared
-				? 'Cleared: ' . implode( ', ', $cleared ) . '. Pages are rebuilt on the next visit. A CDN such as Cloudflare may keep its own copy for a while; purge it in its dashboard if the change still does not show.'
-				: 'No page cache plugin or host cache was found on this site, so there was nothing to clear here. If a change does not show, the cache is elsewhere (a CDN such as Cloudflare, or the host) or it is the browser\'s: try a private window.',
+				? sprintf( /* translators: %s: the caches that were cleared, comma-separated */ __( 'Cleared: %s. Pages are rebuilt on the next visit. A CDN such as Cloudflare may keep its own copy for a while; purge it in its dashboard if the change still does not show.', 'wpzoom-ai-connect' ), implode( ', ', $cleared ) )
+				: __( 'No page cache plugin or host cache was found on this site, so there was nothing to clear here. If a change does not show, the cache is elsewhere (a CDN such as Cloudflare, or the host) or it is the browser\'s: try a private window.', 'wpzoom-ai-connect' ),
 		);
 	}
 }

@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.12.2
+Stable tag: 0.12.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,6 +104,9 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
 
 == Changelog ==
+
+= 0.12.3 =
+* Improved: every message the plugin shows or sends to your AI app can now be translated: the site check, theme settings, accessibility check, updates list, recipes, SEO, Elementor, forms and starter-site messages, plus the names and descriptions of what the AI can do.
 
 = 0.12.2 =
 * Improved: after you connect your site, the AI Connect screen says whether an AI has used it yet. Until one does, it shows the one remaining step: adding WPZOOM to Claude, ChatGPT or another AI app.

@@ -4,6 +4,17 @@
  * states. No WordPress needed: analyze() takes HTML. Usage: php bin/check-accessibility-fixture.php (exit 1 on a mismatch).
  */
 define( 'ABSPATH', dirname( __DIR__ ) . '/' );
+// The messages are translatable; without WordPress they stay in English.
+if ( ! function_exists( '__' ) ) {
+	function __( $text, $domain = 'default' ) {
+		return $text;
+	}
+}
+if ( ! function_exists( '_n' ) ) {
+	function _n( $single, $plural, $number, $domain = 'default' ) {
+		return 1 === (int) $number ? $single : $plural;
+	}
+}
 require __DIR__ . '/../includes/class-wpzoom-ai-accessibility.php';
 
 $expected = array( 'image_alt' => 1, 'link_text' => 2, 'heading_order' => 2, 'form_labels' => 1, 'page_language' => 1, 'iframe_title' => 1, 'color_contrast' => 2 );
