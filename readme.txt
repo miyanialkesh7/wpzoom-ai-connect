@@ -1,4 +1,4 @@
-=== WPZOOM AI Connect – Manage Your Site with Claude & ChatGPT ===
+=== WPZOOM AI Connect – MCP Connector for Claude & ChatGPT ===
 Contributors: wpzoom
 Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
@@ -8,7 +8,7 @@ Stable tag: 0.12.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude or ChatGPT to WordPress and edit your site by chat: pages, theme settings, design sections and more.
+Connect Claude or ChatGPT to WordPress over MCP and edit your site by chat: pages, theme settings, design sections and more.
 
 == Description ==
 
