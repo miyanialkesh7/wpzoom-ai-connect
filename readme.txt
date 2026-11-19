@@ -57,7 +57,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 **Connect your AI**
 
 1. Install and activate the plugin.
-2. Add WPZOOM to your AI app and sign in. In ChatGPT, install the WPZOOM plugin from ChatGPT's plugin directory; in Claude, add the WPZOOM connector. The AI Connect screen has the steps for each.
+2. Add WPZOOM to your AI app and sign in. In Claude, add WPZOOM from Claude's connector directory; in ChatGPT, install the WPZOOM plugin from ChatGPT's plugin directory. The AI Connect screen has the steps for each.
 3. Ask it to pair your site. WordPress asks you to approve the connection; it is stored as an application password you can revoke any time.
 
 Already using WPVibe or Easy MCP AI? The abilities show up there too, no extra setup.
@@ -98,7 +98,7 @@ Any MCP client: Claude (web, desktop, Claude Code), ChatGPT, Cursor and others, 
 
 This plugin works with two WPZOOM services. Nothing is sent to either until you use the feature that needs it.
 
-* **WPZOOM connector** (mcp.wpzoom.com): the address you add in Claude or another MCP app, and the service the WPZOOM plugin in ChatGPT's directory connects to. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. Connecting lets the connector act on this site as your user, within the limits described in the FAQ, until you disconnect. With each request it tells this site which WPZOOM account (sign-in email) the connection belongs to; the plugin saves it with your user and shows it on its screen, so you know which email to use in your AI app. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
+* **WPZOOM connector** (mcp.wpzoom.com): the service that WPZOOM in Claude's and ChatGPT's directories connects to, and the address you add in Cursor or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. Connecting lets the connector act on this site as your user, within the limits described in the FAQ, until you disconnect. With each request it tells this site which WPZOOM account (sign-in email) the connection belongs to; the plugin saves it with your user and shows it on its screen, so you know which email to use in your AI app. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
 * **WPZOOM AI** (ai.wpzoom.com): AI page building and the free AI registration (your email and a 6-digit code) run through the Inspiro Starter Sites plugin's AI client, only when you ask for them. This plugin itself sends nothing there.
 
 Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://www.wpzoom.com/privacy-policy/
@@ -106,7 +106,7 @@ Terms: https://www.wpzoom.com/terms-and-conditions/ · Privacy policy: https://w
 == Changelog ==
 
 = 0.12.6 =
-* Improved: WPZOOM is now in ChatGPT's plugin directory. The ChatGPT guide on the AI Connect screen links to it, so there is no address to paste. Adding it by address is still explained, for sites where other plugins give AI their own tools.
+* Improved: WPZOOM is now in Claude's connector directory and in ChatGPT's plugin directory. The guides on the AI Connect screen have an "Add to Claude" and an "Add to ChatGPT" button, so there is no address to paste. Adding it by address is still explained under each guide.
 
 = 0.12.5 =
 * Changed: the plugin is now listed as "WPZOOM AI Connect – MCP Connector for Claude & ChatGPT", so it is easier to find when you search for MCP. Nothing changes on your site or in your connection.
