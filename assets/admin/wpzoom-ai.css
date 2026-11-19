@@ -100,6 +100,8 @@
 .wzai .wzai-btn--sm { padding: 3px 10px; min-height: 26px; font-size: 12px; }
 .wzai .wzai-btn--lg { padding: 9px 22px; min-height: 42px; font-size: 14px; }
 .wzai .wzai-btn--block { width: 100%; }
+/* A label that may be longer than its button ("Connect" plus a long site address): cut with an ellipsis. */
+.wzai .wzai-btn__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wzai .wzai-btn svg { width: 14px; height: 14px; }
 /* A button that leads with an app's logo, drawn in the button's text color. */
 .wzai .wzai-btn--logo svg { width: 18px; height: 18px; fill: currentColor; }
