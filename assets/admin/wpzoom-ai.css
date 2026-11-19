@@ -101,6 +101,8 @@
 .wzai .wzai-btn--lg { padding: 9px 22px; min-height: 42px; font-size: 14px; }
 .wzai .wzai-btn--block { width: 100%; }
 .wzai .wzai-btn svg { width: 14px; height: 14px; }
+/* A button that leads with an app's logo, drawn in the button's text color. */
+.wzai .wzai-btn--logo svg { width: 18px; height: 18px; fill: currentColor; }
 .wzai .wzai-btn[disabled], .wzai .wzai-btn[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
 
 /* ---------- badges (label-badge) ---------- */

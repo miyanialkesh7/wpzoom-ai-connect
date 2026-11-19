@@ -605,8 +605,9 @@ class WPZOOM_AI_Admin {
 							<div data-guide="chatgpt" hidden>
 								<h3 class="wzai-card__title"><?php echo wp_kses( self::logo( 'chatgpt' ), self::allowed_html() ); ?><?php esc_html_e( 'Add WPZOOM to ChatGPT', 'wpzoom-ai-connect' ); ?></h3>
 								<p class="wzai-small wzai-mt-8"><?php esc_html_e( 'WPZOOM is in ChatGPT\'s plugin directory, so there is no address to paste. If your ChatGPT plan has no plugins, use Claude, where WPZOOM works on the free plan.', 'wpzoom-ai-connect' ); ?></p>
+								<p class="wzai-mt-16"><a class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--logo" href="<?php echo esc_url( self::CHATGPT_PLUGIN_URL ); ?>" target="_blank" rel="noopener"><?php echo wp_kses( self::logo( 'chatgpt' ), self::allowed_html() ); ?><?php esc_html_e( 'Add to ChatGPT', 'wpzoom-ai-connect' ); ?></a></p>
 								<ol>
-									<li><?php printf( /* translators: %s: link */ esc_html__( 'Open %s and press "Install plugin".', 'wpzoom-ai-connect' ), '<a href="' . esc_url( self::CHATGPT_PLUGIN_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'WPZOOM in ChatGPT\'s plugin directory', 'wpzoom-ai-connect' ) . '</a>' ); ?></li>
+									<li><?php esc_html_e( 'Press the button. ChatGPT opens the WPZOOM plugin: press "Install plugin" there.', 'wpzoom-ai-connect' ); ?></li>
 									<li><?php echo '' !== $account
 										? wp_kses( sprintf( /* translators: %s: WPZOOM account email */ __( 'When ChatGPT asks you to sign in to WPZOOM, use %s (we send a code). It does not have to match your ChatGPT login.', 'wpzoom-ai-connect' ), '<strong>' . esc_html( $account ) . '</strong>' ), array( 'strong' => array() ) )
 										: esc_html__( 'When ChatGPT asks you to sign in to WPZOOM, use your email (we send a code).', 'wpzoom-ai-connect' ); ?></li>
