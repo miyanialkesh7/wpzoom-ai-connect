@@ -16,7 +16,7 @@ Talk to your WordPress site in plain language. WPZOOM AI Connect links your site
 
 **[Plugin page](https://www.wpzoom.com/ai-connect/)** | **[Documentation](https://www.wpzoom.com/documentation/ai-connect/)** | **[Add to Claude](https://claude.ai/directory/wpzoom)** | **[Add to ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01)**
 
-https://www.youtube.com/watch?v=agnOSWSS6yo
+https://www.youtube.com/watch?v=sj3ZhG-rFlI
 
 **Try asking**
 
