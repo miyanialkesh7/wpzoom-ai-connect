@@ -78,7 +78,8 @@
 .wzai-card--soft { background: var(--wzai-surface-soft); }
 .wzai-card__title { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 500; color: var(--wzai-text); margin: 0; }
 .wzai-card__title svg { width: 20px; height: 20px; flex: none; }
-.wzai-card__about { font-size: 15px; line-height: 1.5; color: var(--wzai-text-2); margin: 15px 0; flex: 1; }
+/* .wzai prefix: the card text is sometimes a <p>, and ".wzai p" would drop its top margin. */
+.wzai .wzai-card__about { font-size: 15px; line-height: 1.5; color: var(--wzai-text-2); margin: 15px 0; flex: 1; }
 .wzai-card__foot { font-size: 13px; color: var(--wzai-text-3); margin-top: 14px; }
 .wzai-card__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
 
@@ -103,6 +104,7 @@
 /* A label that may be longer than its button ("Connect" plus a long site address): cut with an ellipsis. */
 .wzai .wzai-btn__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wzai .wzai-btn svg { width: 14px; height: 14px; }
+.wzai .wzai-btn__meta { font-weight: 400; color: var(--wzai-text-3); }
 /* A button that leads with an app's logo, drawn in the button's text color. */
 .wzai .wzai-btn--logo svg { width: 18px; height: 18px; fill: currentColor; }
 .wzai .wzai-btn[disabled], .wzai .wzai-btn[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
@@ -149,9 +151,12 @@
 /* ---------- prompt rows ---------- */
 .wzai-prompt { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--wzai-surface-soft); border-radius: var(--wzai-radius); padding: 9px 8px 9px 12px; font-size: 14px; color: var(--wzai-text); }
 .wzai-prompt + .wzai-prompt { margin-top: 8px; }
-.wzai-prompt button { background: none; border: 0; color: var(--wzai-text-3); cursor: pointer; padding: 4px; border-radius: var(--wzai-radius); display: inline-flex; }
+.wzai-prompt button { flex: none; background: none; border: 0; color: var(--wzai-text-3); cursor: pointer; padding: 4px; border-radius: var(--wzai-radius); display: inline-flex; } /* flex: none: a two-line prompt must not squeeze the icon */
 .wzai-prompt button:hover { color: var(--wzai-dark); background: #fff; }
-.wzai-prompt button svg { width: 16px; height: 16px; }
+.wzai-prompt button svg { width: 16px; height: 16px; flex: none; }
+.wzai-card__try { margin: 0 0 16px; }
+.wzai-card__try-label { display: block; font-size: 12px; font-weight: 600; color: var(--wzai-text-3); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.wzai-card--soft .wzai-prompt { background: var(--wzai-surface); }
 .wzai-prompt--copied { box-shadow: inset 0 0 0 1px var(--wzai-green); }
 
 /* ---------- checklist (checkups) ---------- */
@@ -185,6 +190,52 @@
 /* A fold inside a card, such as a second way to do the same step. */
 .wzai-details--inline { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--wzai-border-soft); }
 .wzai-details--inline summary { font-size: 14px; color: var(--wzai-text-2); }
+/* ---------- tabs ---------- */
+.wzai-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--wzai-border); overflow-x: auto; scrollbar-width: none; }
+.wzai-tabs::-webkit-scrollbar { display: none; }
+.wzai .wzai-tabs__tab { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--wzai-text-2); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.wzai .wzai-tabs__tab:hover { color: var(--wzai-text); text-decoration: none; }
+.wzai .wzai-tabs__tab:focus { box-shadow: none; outline: 2px solid var(--wzai-blue); outline-offset: -2px; border-radius: 4px 4px 0 0; }
+.wzai .wzai-tabs__tab.is-active { color: var(--wzai-text); border-bottom-color: var(--wzai-text); }
+.wzai-tabs__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--wzai-amber-tint); color: var(--wzai-amber); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; box-sizing: border-box; }
+
+.wzai .wzai-tabs__feedback { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 -1px auto; padding: 10px 6px 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--wzai-text-2); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.wzai .wzai-tabs__feedback:hover { color: var(--wzai-text); }
+.wzai .wzai-tabs__feedback:focus-visible { outline: 2px solid var(--wzai-blue); outline-offset: -2px; border-radius: 4px; }
+.wzai .wzai-tabs__feedback svg { width: 16px; height: 16px; }
+
+/* ---------- "Share feedback" modal ---------- */
+.wzai-modal { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+.wzai-modal[hidden] { display: none; }
+.wzai-modal__box { width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--wzai-surface); border-radius: var(--wzai-radius); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+.wzai-modal__body, .wzai-modal__done { padding: 28px 30px 20px; }
+.wzai-modal__body[hidden], .wzai-modal__done[hidden] { display: none; }
+.wzai .wzai-modal h2 { margin: 0 0 10px; font-size: 20px; }
+.wzai .wzai-modal textarea { display: block; width: 100%; margin: 16px 0 12px; padding: 10px 12px; border: 1px solid var(--wzai-border); border-radius: var(--wzai-radius); font: inherit; font-size: 14px; resize: vertical; }
+.wzai .wzai-modal textarea:focus { border-color: var(--wzai-dark); box-shadow: 0 0 0 1px var(--wzai-dark); outline: none; }
+.wzai-modal__check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--wzai-text); }
+.wzai-modal__check input { margin: 0; }
+.wzai .wzai-modal__note { display: flex; gap: 8px; margin: 12px 0 0; font-size: 13px; color: var(--wzai-text-3); }
+.wzai-modal__note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.wzai .wzai-modal__error { margin: 12px 0 0; color: #b32d2e; font-size: 13px; }
+.wzai-modal__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 30px; border-top: 1px solid var(--wzai-border-soft); }
+.wzai-modal__foot [hidden] { display: none; }
+
+/* ---------- settings ---------- */
+.wzai-setting { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; max-width: 720px; }
+.wzai-setting input { margin-top: 2px; }
+.wzai-setting > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- who sees AI Connect (Settings) ---------- */
+.wzai .wzai-access__title { margin: 0 0 12px; }
+.wzai-access p { margin: 0 0 12px; max-width: 720px; }
+.wzai-access__choice { display: block; margin: 6px 0; font-size: 13.5px; }
+.wzai-access__users { margin: 4px 0 14px 24px; display: grid; gap: 6px; }
+.wzai-access__user { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.wzai-access__user input { margin: 0; }
+.wzai-access form > .wzai-btn { margin-bottom: 12px; }
+.wzai-access:not(:has(input[value="chosen"]:checked)) .wzai-access__users { opacity: .5; pointer-events: none; }
+
 .wzai-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 16px; }
 .wzai-table th, .wzai-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--wzai-border-soft); vertical-align: top; }
 .wzai-table th { color: var(--wzai-text-3); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
@@ -193,7 +244,8 @@
 .wzai-muted { color: var(--wzai-text-3); }
 .wzai-small { font-size: 13px; }
 .wzai-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wzai-mt-8 { margin-top: 8px; } .wzai-mt-16 { margin-top: 16px; } .wzai-mt-24 { margin-top: 24px; }
+/* .wzai prefix: these sit on <p> too, where ".wzai p" would otherwise win. */
+.wzai .wzai-mt-8 { margin-top: 8px; } .wzai .wzai-mt-16 { margin-top: 16px; } .wzai .wzai-mt-24 { margin-top: 24px; }
 .wzai-hidden { display: none !important; }
 
 /* ---------- responsive ---------- */
