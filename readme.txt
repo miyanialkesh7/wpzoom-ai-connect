@@ -111,6 +111,13 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 
 [Terms](https://www.wpzoom.com/terms-and-conditions/) · [Privacy policy](https://www.wpzoom.com/privacy-policy/)
 
+== Screenshots ==
+
+1. Get started: pick your AI app, connect the site, then copy a first thing to ask.
+2. What your AI can do on this site, with a request to try for each.
+3. Site checkup: what is worth fixing. Your AI can fix most of it for you.
+4. Settings: choose which custom post types your AI may read or edit.
+
 == Changelog ==
 
 = 0.13.0 =
