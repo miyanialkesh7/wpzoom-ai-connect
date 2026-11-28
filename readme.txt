@@ -114,7 +114,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 == Screenshots ==
 
 1. Ask in Claude, ChatGPT or any MCP app, and AI Connect makes the change on your WordPress site. New pages start as drafts.
-2. Works with the plugins you use: Elementor, Yoast SEO, Rank Math, WooCommerce, page caches, WPZOOM plugins, and any plugin that adds WordPress abilities.
+2. Works with the plugins you use: Elementor, Yoast SEO, Rank Math, WooCommerce, WP Rocket and other page caches, WPCode, and any plugin that adds WordPress abilities.
 3. Free: no credits and no fee per change. You use your own Claude, ChatGPT or other AI plan.
 4. Built to be safe: drafts first, undo for 30 days, and a connection that can't install plugins, manage users or add code.
 5. Get started: pick your AI app, connect the site, then copy a first thing to ask.
