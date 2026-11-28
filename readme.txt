@@ -14,7 +14,7 @@ Connect Claude or ChatGPT to WordPress over MCP and edit your site by chat: page
 
 Talk to your WordPress site in plain language. WPZOOM AI Connect links your site to Claude, ChatGPT or any other MCP app, so you ask for changes instead of clicking through the admin: switch the color palette, change the header layout, rewrite the About page, add a team section, create a contact form, or run a checkup. Your assistant reads what the site has, proposes the change, and makes it after you confirm.
 
-**[Plugin page](https://www.wpzoom.com/ai-connect/)** | **[Documentation](https://www.wpzoom.com/documentation/ai-connect/)** | **[Add to Claude](https://claude.ai/directory/wpzoom)** | **[Add to ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01)**
+**[Plugin page](https://www.wpzoom.com/plugins/ai-connect/)** | **[Documentation](https://www.wpzoom.com/documentation/ai-connect/)** | **[Add to Claude](https://claude.ai/directory/wpzoom)** | **[Add to ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01)**
 
 https://www.youtube.com/watch?v=sj3ZhG-rFlI
 

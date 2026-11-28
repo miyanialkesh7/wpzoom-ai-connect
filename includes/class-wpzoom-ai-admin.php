@@ -18,7 +18,7 @@ class WPZOOM_AI_Admin {
 	/** WPZOOM in Claude's connector directory and in ChatGPT's plugin directory: the way to add it, with no address to paste. */
 	const CLAUDE_DIRECTORY_URL = 'https://claude.ai/directory/wpzoom';
 	const CHATGPT_PLUGIN_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01';
-	/** The setup video (also on the readme and wpzoom.com/ai-connect/); change the length with it. */
+	/** The setup video (also on the readme and wpzoom.com/plugins/ai-connect/); change the length with it. */
 	const VIDEO_URL    = 'https://www.youtube.com/watch?v=sj3ZhG-rFlI';
 	const VIDEO_LENGTH = '1:25';
 	/** The application-password name the connector creates; how we recognise a connection. */
