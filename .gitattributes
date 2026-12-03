@@ -1,11 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
-# Not part of the wordpress.org release zip (see README.md, "Building the release zip").
+# Not part of the wordpress.org release zip (see DEVELOPMENT.md, "Releases").
 .gitattributes export-ignore
 .gitignore export-ignore
 .DS_Store export-ignore
 README.md export-ignore
+DEVELOPMENT.md export-ignore
 SECURITY.md export-ignore
 assets/admin/build-icon.py export-ignore
 assets/admin/style-guide.html export-ignore
