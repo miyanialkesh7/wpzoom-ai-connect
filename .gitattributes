@@ -6,6 +6,7 @@
 .gitignore export-ignore
 .DS_Store export-ignore
 README.md export-ignore
+SECURITY.md export-ignore
 assets/admin/build-icon.py export-ignore
 assets/admin/style-guide.html export-ignore
 bin export-ignore
