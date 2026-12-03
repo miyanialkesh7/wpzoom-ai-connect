@@ -66,6 +66,10 @@ Already using WPVibe or Easy MCP AI? The abilities show up there too, no extra s
 
 Step-by-step guides and answers are in the [documentation](https://www.wpzoom.com/documentation/ai-connect/). Need help? [Contact WPZOOM support](https://www.wpzoom.com/support/).
 
+**Free, with a paid plan for heavy use**
+
+The plugin is free, and no ability is held back for a paid plan: the plans differ only in how many tool calls a day they include. The WPZOOM connector, the service that links your AI app to your site, includes 200 tool calls a day for free. Each time your AI reads or changes something on your site is one call, and the count starts again at midnight UTC. A WPZOOM theme license raises that to 500 a day. AI Connect Plus ($9 a month or $79 a year, plus tax where it applies), the All Access Pass and the All Themes Package give 2,000 a day. Today's usage and the plans are on your [WPZOOM AI account](https://mcp.wpzoom.com/plan). There are no credits and no fee per change, and you keep using your own Claude, ChatGPT or other AI plan.
+
 **Themes and plugins**
 
 Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns and from the WPZOOM section catalog, which works on any theme once the site is connected to WPZOOM AI with an email (free) or an Inspiro Premium license. Starter sites and AI-written pages need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks. Elementor page editing needs Elementor; it covers the classic widgets that WPZOOM demos use, while Elementor 4's atomic elements are left to Elementor's own abilities. The SEO abilities need Yoast SEO or Rank Math; with both active, Yoast SEO's fields are used.
@@ -77,6 +81,10 @@ Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Pr
 3. Application passwords must be available (your site needs HTTPS).
 
 == Frequently Asked Questions ==
+
+= Is AI Connect free? =
+
+Yes. The plugin is free, and the free plan of the WPZOOM connector holds back no ability and includes 200 tool calls a day, which covers ordinary editing. A tool call is one read or one change your AI makes on your site; the count starts again at midnight UTC. If you work on a site all day, a WPZOOM theme license gives 500 calls a day, and AI Connect Plus ($9 a month or $79 a year), the All Access Pass and the All Themes Package give 2,000. You see today's usage and can upgrade on your [WPZOOM AI account](https://mcp.wpzoom.com/plan). When the day's calls are used up, your AI tells you and your site stays as it is; work continues the next day or after you upgrade. The daily number belongs to the WPZOOM connector: if you reach the abilities through another MCP plugin on your site, that plugin's own terms apply.
 
 = Does the AI get full access to my site? =
 
@@ -92,7 +100,7 @@ The abilities run on your site. AI features that generate content (demo generati
 
 = What does the WPZOOM connector keep? =
 
-Your sign-in email, the address of each site you connect, its application password (encrypted), and the changes the AI made (30 days, for undo). To find and fix problems it also logs each request, without its content: the time, the site, the AI app, the tool used, whether it worked and the error if not, plus the plugin, WordPress and PHP versions and the active theme. These logs are kept for 90 days.
+Your sign-in email, the address of each site you connect, its application password (encrypted), and the changes the AI made (30 days, for undo). To find and fix problems it also logs each request, without its content: the time, the site, the AI app, the tool used, whether it worked and the error if not, plus the plugin, WordPress and PHP versions and the active theme. These logs are kept for 90 days. It also keeps your plan and, if you link one, your WPZOOM license key (encrypted). If you subscribe to AI Connect Plus, the payment is handled by Stripe: the connector keeps the subscription's status and Stripe's customer and subscription numbers, never your card details.
 
 = Which AI assistants work? =
 
@@ -106,7 +114,7 @@ Yes. On the AI Connect screen's Settings tab, choose which administrators see AI
 
 This plugin works with two WPZOOM services. Nothing is sent to either until you use the feature that needs it.
 
-* **WPZOOM connector** ([mcp.wpzoom.com](https://mcp.wpzoom.com/)): the service that WPZOOM in Claude's and ChatGPT's directories connects to, and the address you add in Cursor or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. Connecting lets the connector act on this site as your user, within the limits described in the FAQ, until you disconnect. With each request it tells this site which WPZOOM account (sign-in email) the connection belongs to; the plugin saves it with your user and shows it on its screen, so you know which email to use in your AI app. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days).
+* **WPZOOM connector** ([mcp.wpzoom.com](https://mcp.wpzoom.com/)): the service that WPZOOM in Claude's and ChatGPT's directories connects to, and the address you add in Cursor or another MCP app. When you press "Connect this site", WordPress asks you to approve an application password for your user, and it is sent to the connector, which stores it encrypted and uses it to call this site's abilities when your AI asks. Connecting lets the connector act on this site as your user, within the limits described in the FAQ, until you disconnect. With each request it tells this site which WPZOOM account (sign-in email) the connection belongs to; the plugin saves it with your user and shows it on its screen, so you know which email to use in your AI app. The connector keeps your sign-in email, each connected site's address, the changes the AI made (30 days) and a request log without content (90 days). It counts the tool calls your account makes each day and stops at your plan's daily number (200 on the free plan). A paid plan, AI Connect Plus, is offered on the connector's own account page and paid through Stripe there; this plugin sends nothing to Stripe.
 * **WPZOOM AI** (ai.wpzoom.com): AI page building and the free AI registration (your email and a 6-digit code) run through the Inspiro Starter Sites plugin's AI client, only when you ask for them. This plugin sends two things there, each only when you press its button: when you deactivate it, a short survey asks why, and "Submit & Deactivate" sends your answers with the plugin, WordPress and PHP versions, your language, your theme, how far setup got and how long the plugin was installed ("Skip & Deactivate" sends nothing); and "Share feedback" on the AI Connect screen sends your message with the plugin and WordPress versions. Your email (and, in the survey, your site address) is included only when you tick the box that allows a reply.
 
 [Terms](https://www.wpzoom.com/terms-and-conditions/) · [Privacy policy](https://www.wpzoom.com/privacy-policy/)
@@ -115,7 +123,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 
 1. Ask in Claude, ChatGPT or any MCP app, and AI Connect makes the change on your WordPress site. New pages start as drafts.
 2. Works with the plugins you use: Elementor, Yoast SEO, Rank Math, WooCommerce, WP Rocket and other page caches, WPCode, and any plugin that adds WordPress abilities.
-3. Free: no credits and no fee per change. You use your own Claude, ChatGPT or other AI plan.
+3. Free to start: 200 tool calls a day on the free plan, 2,000 with AI Connect Plus. No credits and no fee per change; you use your own Claude, ChatGPT or other AI plan.
 4. Built to be safe: drafts first, undo for 30 days, and a connection that can't install plugins, manage users or add code.
 5. Get started: pick your AI app, connect the site, then copy a first thing to ask.
 6. What your AI can do on this site, with a request to try for each.

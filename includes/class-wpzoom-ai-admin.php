@@ -712,6 +712,10 @@ class WPZOOM_AI_Admin {
 									</div>
 									<div class="wzai-card__foot"><?php esc_html_e( 'You can disconnect any time from this page.', 'wpzoom-ai-connect' ); ?></div>
 								<?php endif; ?>
+								<div class="wzai-card__foot"><?php
+									echo esc_html__( 'Free to use, with a daily number of tool calls (each read or change your AI makes is one). A WPZOOM theme license or AI Connect Plus gives more.', 'wpzoom-ai-connect' );
+									echo ' <a href="' . esc_url( self::CONNECTOR_ORIGIN . '/plan' ) . '" target="_blank" rel="noopener">' . esc_html__( 'See today\'s usage and the plans', 'wpzoom-ai-connect' ) . '</a>';
+								?></div>
 							</div>
 
 							<div class="wzai-card <?php echo $connected ? 'wzai-card--active' : ''; ?>">
