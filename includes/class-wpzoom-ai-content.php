@@ -58,7 +58,7 @@ class WPZOOM_AI_Content {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 			require_once ABSPATH . 'wp-admin/includes/image.php';
 		}
-		$id = media_sideload_image( esc_url_raw( $url ), $post_id, $alt ?: null, 'id' );
+		$id = media_sideload_image( esc_url_raw( $url ), $post_id, $alt ? $alt : null, 'id' );
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
@@ -340,7 +340,7 @@ class WPZOOM_AI_Content {
 		}
 		update_post_meta( $form_id, '_form_method', 'combined' );
 		$recipient = sanitize_email( (string) ( $in['recipient_email'] ?? '' ) );
-		update_post_meta( $form_id, '_form_email', $recipient ?: get_option( 'admin_email' ) );
+		update_post_meta( $form_id, '_form_email', $recipient ? $recipient : get_option( 'admin_email' ) );
 		update_post_meta( $form_id, '_form_subject', sanitize_text_field( (string) ( $in['subject'] ?? sprintf( /* translators: %s: form name */ __( 'New message from %s', 'wpzoom-ai-connect' ), $title ) ) ) );
 		update_post_meta( $form_id, '_form_success_message', sanitize_text_field( (string) ( $in['success_message'] ?? __( 'Thank you, your message has been sent.', 'wpzoom-ai-connect' ) ) ) );
 		update_post_meta( $form_id, '_form_failure_message', __( 'Something went wrong. Please try again.', 'wpzoom-ai-connect' ) );
@@ -350,7 +350,7 @@ class WPZOOM_AI_Content {
 			'form_id'     => $form_id,
 			'title'       => $title,
 			'fields'      => count( $schema_fields ),
-			'recipient'   => $recipient ?: get_option( 'admin_email' ),
+			'recipient'   => $recipient ? $recipient : get_option( 'admin_email' ),
 			'edit_url'    => get_edit_post_link( $form_id, 'raw' ),
 			'embed_block' => $embed,
 			'shortcode'   => sprintf( '[wpzf_form id="%d"]', $form_id ),
@@ -440,7 +440,7 @@ class WPZOOM_AI_Content {
 		};
 		$prep  = $minutes( $in['prep_time_minutes'] ?? 0 );
 		$cook  = $minutes( $in['cook_time_minutes'] ?? 0 );
-		$total = $minutes( $in['total_time_minutes'] ?? ( ( (int) $prep + (int) $cook ) ?: 0 ) );
+		$total = $minutes( $in['total_time_minutes'] ?? ( (int) $prep + (int) $cook ) );
 
 		$attributes = array(
 			'id'               => 'wpzoom-recipe-card',

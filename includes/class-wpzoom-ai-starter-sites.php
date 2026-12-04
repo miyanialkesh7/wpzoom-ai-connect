@@ -81,7 +81,7 @@ class WPZOOM_AI_Starter_Sites {
 
 	/** The free demo list, validated the way the importer does. */
 	private static function free_demos(): array {
-		$files = apply_filters( 'inspiro_starter_sites/import_files', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Inspiro Starter Sites' hook.
+		$files = apply_filters( 'inspiro_starter_sites/import_files', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WordPress.NamingConventions.ValidHookName.UseUnderscores -- Inspiro Starter Sites' hook.
 		if ( class_exists( '\Inspiro\Starter_Sites\Helpers' ) ) {
 			$files = \Inspiro\Starter_Sites\Helpers::validate_import_file_info( $files );
 		}
@@ -96,7 +96,7 @@ class WPZOOM_AI_Starter_Sites {
 			$method = new ReflectionMethod( $setup, 'demo_plugins' );
 			$method->setAccessible( true );
 			$map = (array) $method->invoke( $setup );
-		} catch ( Throwable $e ) {
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 			// Older plugin without the map: only the always-on plugins.
 		}
 		return $map;
@@ -149,12 +149,12 @@ class WPZOOM_AI_Starter_Sites {
 					'importable'  => false,
 				);
 			}
-		} catch ( Throwable $e ) {
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 			// Remote list unavailable; fine.
 		}
 		return array(
 			'theme'          => wp_get_theme()->get( 'Name' ),
-			'imported_demo'  => $imported ?: null,
+			'imported_demo'  => $imported ? $imported : null,
 			'demos'          => $demos,
 			'premium_demos'  => array(
 				'note'         => __( 'Premium starter sites come with Inspiro Premium and are imported from the theme, not from here.', 'wpzoom-ai-connect' ),
@@ -230,7 +230,7 @@ class WPZOOM_AI_Starter_Sites {
 		$out      = array(
 			'connected' => $licensed || self::connected(),
 			'licensed'  => $licensed,
-			'email'     => WPZOOM_AI_Catalog::connected_email() ?: null,
+			'email'     => WPZOOM_AI_Catalog::connected_email() ? WPZOOM_AI_Catalog::connected_email() : null,
 		);
 		if ( self::ai_available() ) {
 			if ( $out['connected'] ) {
@@ -439,7 +439,8 @@ class WPZOOM_AI_Starter_Sites {
 			$content  = '' === $existing ? $markup : ( 'prepend' === $position ? $markup . "\n\n" . $existing : $existing . "\n\n" . $markup );
 			$result   = wp_update_post( array( 'ID' => $page_id, 'post_content' => wp_slash( $content ) ), true );
 		} else {
-			$title   = sanitize_text_field( (string) ( $in['new_page_title'] ?? $default_title ) ) ?: $default_title;
+			$title   = sanitize_text_field( (string) ( $in['new_page_title'] ?? $default_title ) );
+			$title   = $title ? $title : $default_title;
 			$result  = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => $title, 'post_content' => wp_slash( $markup ) ), true );
 			$page_id = is_wp_error( $result ) ? 0 : (int) $result;
 			$created = true;
@@ -697,7 +698,7 @@ class WPZOOM_AI_Starter_Sites {
 
 		$progress( 'page', __( 'Creating the page', 'wpzoom-ai-connect' ), 90 );
 		$placed = self::place_markup(
-			array( 'page_id' => $args['page_id'], 'new_page_title' => $args['new_page_title'] ?: ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) ), 'position' => $args['position'] ),
+			array( 'page_id' => $args['page_id'], 'new_page_title' => $args['new_page_title'] ? $args['new_page_title'] : ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) ), 'position' => $args['position'] ),
 			(string) $result['markup'],
 			(string) ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) )
 		);

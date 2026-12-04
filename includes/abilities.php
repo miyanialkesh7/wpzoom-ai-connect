@@ -34,12 +34,12 @@ add_action( 'wp_abilities_api_categories_init', 'wpzoom_ai_connect_register_cate
 function wpzoom_ai_connect_register_abilities() {
 	$any = array( 'string', 'number', 'integer', 'boolean', 'object', 'array', 'null' );
 
-	$meta = static function ( bool $readonly, bool $idempotent, bool $destructive = false ): array {
+	$meta = static function ( bool $read_only, bool $idempotent, bool $destructive = false ): array {
 		return array(
 			'public'       => true,
 			'show_in_rest' => true,
 			'annotations'  => array(
-				'readonly'    => $readonly,
+				'readonly'    => $read_only,
 				'destructive' => $destructive,
 				'idempotent'  => $idempotent,
 			),

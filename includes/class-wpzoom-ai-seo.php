@@ -302,11 +302,11 @@ class WPZOOM_AI_SEO {
 	 * The noindex flag in plain words.
 	 *
 	 * @param bool $noindex True to hide from search engines, false to show, null for the site default.
-	 * @param bool $default Whether the site default hides the type.
+	 * @param bool $site_default Whether the site default hides the type.
 	 */
-	private static function visibility( bool $noindex, bool $default ): string {
+	private static function visibility( bool $noindex, bool $site_default ): string {
 		$text = $noindex ? __( 'This page is hidden from search engines (noindex).', 'wpzoom-ai-connect' ) : __( 'Search engines may show this page.', 'wpzoom-ai-connect' );
-		return $default ? $text . ' ' . __( 'This is the site default for this post type.', 'wpzoom-ai-connect' ) : $text;
+		return $site_default ? $text . ' ' . __( 'This is the site default for this post type.', 'wpzoom-ai-connect' ) : $text;
 	}
 
 	/* ---------- the abilities ---------- */

@@ -86,7 +86,7 @@ const WPZOOM_AI_CONNECT_SOURCE_OPTION = 'wpzoom_ai_connect_source';
 
 /** Where the plugin is being activated from: a known installer's AJAX action, or the WordPress screens. */
 function wpzoom_ai_connect_install_source(): string {
-	$source = 'wordpress';
+	$source = 'wordpress'; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- A lowercase identifier, not the product name.
 	if ( wp_doing_ajax() ) {
 		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$known  = array(

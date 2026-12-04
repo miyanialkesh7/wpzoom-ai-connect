@@ -75,7 +75,7 @@ class WPZOOM_AI_Cache {
 			try {
 				$work();
 				$done[] = $name;
-			} catch ( \Throwable $e ) {
+			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 				// one cache failing does not stop the others.
 			}
 		};

@@ -163,7 +163,7 @@ class WPZOOM_AI_Scope {
 	 * @return string[]
 	 */
 	public static function map_meta_cap( $caps, $cap, $user_id, $args ) {
-		if ( (int) $user_id !== get_current_user_id() || ! self::is_connector_request() ) {
+		if ( get_current_user_id() !== (int) $user_id || ! self::is_connector_request() ) {
 			return $caps;
 		}
 		$caps = (array) $caps;

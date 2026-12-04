@@ -92,7 +92,7 @@ class WPZOOM_AI_Admin {
 			'manage_options',
 			self::PAGE,
 			array( __CLASS__, 'render' ),
-			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON ),
+			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encodes the bundled menu icon as a data URI, as add_menu_page() expects.
 			59
 		);
 	}
@@ -215,7 +215,13 @@ class WPZOOM_AI_Admin {
 				);
 			}
 		}
-		usort( $out, static function ( $a, $b ) { return $b['last_used'] <=> $a['last_used'] ?: $b['created'] <=> $a['created']; } );
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				$by_use = $b['last_used'] <=> $a['last_used'];
+				return $by_use ? $by_use : $b['created'] <=> $a['created'];
+			}
+		);
 		return $out;
 	}
 
@@ -341,7 +347,7 @@ class WPZOOM_AI_Admin {
 		if ( class_exists( 'WPZOOM_AI_Diagnostics' ) ) {
 			try {
 				$diagnosis = WPZOOM_AI_Diagnostics::diagnose();
-			} catch ( Throwable $e ) {
+			} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 				// The page must render even if a check throws.
 			}
 		}

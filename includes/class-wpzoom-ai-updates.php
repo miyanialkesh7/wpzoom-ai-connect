@@ -195,12 +195,13 @@ class WPZOOM_AI_Updates {
 			}
 		}
 		$count = count( array_filter( $pending, static function ( $i ) { return ! empty( $i['update'] ); } ) );
+		$plugin_transient = get_site_transient( 'update_plugins' );
 		return array(
 			'wordpress'       => array( 'version' => get_bloginfo( 'version' ), 'update' => $latest, 'note' => $latest ? __( 'WordPress itself is updated in Dashboard → Updates.', 'wpzoom-ai-connect' ) : __( 'Up to date.', 'wpzoom-ai-connect' ) ),
 			'php'             => PHP_VERSION,
 			'updates'         => $count,
 			'items'           => $pending,
-			'last_checked'    => ( $t = get_site_transient( 'update_plugins' ) ) && ! empty( $t->last_checked ) ? gmdate( 'Y-m-d H:i', (int) $t->last_checked ) . ' UTC' : 'unknown',
+			'last_checked'    => ! empty( $plugin_transient->last_checked ) ? gmdate( 'Y-m-d H:i', (int) $plugin_transient->last_checked ) . ' UTC' : 'unknown',
 			'listed'          => array( 'themes' => $can_themes, 'plugins' => $can_plugins ),
 			'update_url'      => self_admin_url( 'update-core.php' ),
 			'note'            => $count ? __( 'This connector does not install updates. Tell the user what is waiting and send them to Dashboard → Updates (update_url) to install it; items with "blocked" cannot be updated until the reason is fixed.', 'wpzoom-ai-connect' ) : __( 'Everything listed is up to date. Pass refresh: true to ask the update servers again.', 'wpzoom-ai-connect' ),

@@ -121,7 +121,7 @@ class WPZOOM_AI_Post_Types {
 	 */
 	public static function mode_for_route( string $route ): ?string {
 		foreach ( get_post_types( array( '_builtin' => false, 'show_in_rest' => true ), 'objects' ) as $type ) {
-			$prefix = '/' . trim( $type->rest_namespace ?: 'wp/v2', '/' ) . '/' . ( $type->rest_base ?: $type->name );
+			$prefix = '/' . trim( $type->rest_namespace ? $type->rest_namespace : 'wp/v2', '/' ) . '/' . ( $type->rest_base ? $type->rest_base : $type->name );
 			if ( $route === $prefix || 0 === strpos( $route, $prefix . '/' ) ) {
 				return self::mode( $type->name );
 			}
@@ -288,11 +288,11 @@ class WPZOOM_AI_Post_Types {
 			$taxonomies = array();
 			foreach ( get_object_taxonomies( $type->name, 'objects' ) as $taxonomy ) {
 				// Only routes the connection may call: a taxonomy under its own namespace is out of its scope.
-				if ( $taxonomy->show_in_rest && 'wp/v2' === ( $taxonomy->rest_namespace ?: 'wp/v2' ) ) {
+				if ( $taxonomy->show_in_rest && 'wp/v2' === ( $taxonomy->rest_namespace ? $taxonomy->rest_namespace : 'wp/v2' ) ) {
 					$taxonomies[] = array(
 						'taxonomy'  => $taxonomy->name,
 						'label'     => $taxonomy->labels->name,
-						'rest_base' => $taxonomy->rest_base ?: $taxonomy->name,
+						'rest_base' => $taxonomy->rest_base ? $taxonomy->rest_base : $taxonomy->name,
 					);
 				}
 			}
@@ -300,8 +300,8 @@ class WPZOOM_AI_Post_Types {
 				'type'           => $type->name,
 				'label'          => $type->labels->name,
 				'access'         => $mode,
-				'rest_base'      => $type->rest_base ?: $type->name,
-				'rest_namespace' => trim( $type->rest_namespace ?: 'wp/v2', '/' ),
+				'rest_base'      => $type->rest_base ? $type->rest_base : $type->name,
+				'rest_namespace' => trim( $type->rest_namespace ? $type->rest_namespace : 'wp/v2', '/' ),
 				'hierarchical'   => (bool) $type->hierarchical,
 				'supports'       => array_keys( get_all_post_type_supports( $type->name ) ),
 				'taxonomies'     => $taxonomies,

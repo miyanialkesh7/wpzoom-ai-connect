@@ -62,7 +62,7 @@ class WPZOOM_AI_Theme_Settings {
 			require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
 		}
 		$manager      = new WP_Customize_Manager();
-		$wp_customize = $manager;
+		$wp_customize = $manager; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Core's Customizer code reads the global manager.
 		// What core does on wp_loaded for the Customizer screen: core settings, then the theme's.
 		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
 		ob_start();
@@ -70,7 +70,7 @@ class WPZOOM_AI_Theme_Settings {
 			$manager->register_controls();
 			self::boot_theme_customizer();
 			do_action( 'customize_register', $manager ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's hook, fired so the theme registers its Customizer controls.
-		} catch ( Throwable $e ) {
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 			// A theme control that cannot be built outside the Customizer screen: continue with what registered.
 		}
 		ob_end_clean();
@@ -202,7 +202,7 @@ class WPZOOM_AI_Theme_Settings {
 		}
 		$id = $setting->id;
 		foreach ( self::SKIP_SETTINGS as $skip ) {
-			if ( 0 === strpos( $id, $skip ) || $id === rtrim( $skip, '[' ) ) {
+			if ( 0 === strpos( $id, $skip ) || rtrim( $skip, '[' ) === $id ) {
 				return null;
 			}
 		}
@@ -272,7 +272,7 @@ class WPZOOM_AI_Theme_Settings {
 
 		$described = array(
 			'id'            => $id,
-			'label'         => self::text( $control['label'] ?? '' ) ?: self::humanize( $id ),
+			'label'         => self::text( $control['label'] ?? '' ) ? self::text( $control['label'] ) : self::humanize( $id ),
 			'description'   => self::text( $control['description'] ?? '' ),
 			'section'       => $section_id,
 			'section_title' => self::text( $section['title'] ?? $section_id ),
@@ -344,7 +344,7 @@ class WPZOOM_AI_Theme_Settings {
 			$kind = 'gradient';
 		} elseif ( false !== strpos( $hay, 'color' ) ) {
 			$kind = 'color';
-		} elseif ( false !== strpos( $hay, 'typography' ) || false !== strpos( $hay, 'font' ) && is_array( $control->choices ) && ! $control->choices ) {
+		} elseif ( false !== strpos( $hay, 'typography' ) || ( false !== strpos( $hay, 'font' ) && is_array( $control->choices ) && ! $control->choices ) ) {
 			$kind = 'typography';
 		} elseif ( false !== strpos( $hay, 'checkbox' ) || false !== strpos( $hay, 'toggle' ) || false !== strpos( $hay, 'switch' ) ) {
 			$kind = 'checkbox';
@@ -428,14 +428,14 @@ class WPZOOM_AI_Theme_Settings {
 			$kind = 'text'; // One part of a typography control (font-family, font-size...), stored on its own.
 		}
 		$section   = self::section_info( $manager, (string) $control->section );
-		$label     = self::text( $control->label ?: ( $framework['control']['label'] ?? '' ) );
+		$label     = self::text( $control->label ? $control->label : ( $framework['control']['label'] ?? '' ) );
 		if ( '' === $label ) {
 			$label = self::humanize( $setting->id );
 		}
 		$described = array(
 			'id'            => $setting->id,
 			'label'         => $label,
-			'description'   => self::text( $control->description ?: ( $framework['control']['description'] ?? '' ) ),
+			'description'   => self::text( $control->description ? $control->description : ( $framework['control']['description'] ?? '' ) ),
 			'section'       => (string) $control->section,
 			'section_title' => trim( ( $section['panel'] ? $section['panel'] . ' › ' : '' ) . $section['title'] ),
 			'type'          => $kind,
@@ -634,7 +634,7 @@ class WPZOOM_AI_Theme_Settings {
 					}
 					$described = array(
 						'id'            => $id,
-						'label'         => self::text( $config['label'] ?? $config['title'] ?? '' ) ?: self::humanize( $id ),
+						'label'         => self::text( $config['label'] ?? $config['title'] ?? '' ) ? self::text( $config['label'] ?? $config['title'] ) : self::humanize( $id ),
 						'description'   => self::text( $config['description'] ?? '' ),
 						'section'       => $section_id,
 						'section_title' => trim( ( $panel ? $panel . ' › ' : '' ) . $title ),
@@ -672,7 +672,7 @@ class WPZOOM_AI_Theme_Settings {
 					$out[ $id ] = $described;
 				}
 			}
-		} catch ( Throwable $e ) {
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 			// Astra internals changed: fall back to the manager's controls.
 		}
 		ob_end_clean();
@@ -762,10 +762,10 @@ class WPZOOM_AI_Theme_Settings {
 				$section = $path ? end( $path ) : 'blocksy';
 				$described = array(
 					'id'            => $id,
-					'label'         => self::text( $option['label'] ?? '' ) ?: self::humanize( $id ),
+					'label'         => self::text( $option['label'] ?? '' ) ? self::text( $option['label'] ) : self::humanize( $id ),
 					'description'   => self::text( $option['desc'] ?? '' ),
 					'section'       => sanitize_key( (string) $section ),
-					'section_title' => self::text( implode( ' › ', $path ) ) ?: 'Blocksy',
+					'section_title' => self::text( implode( ' › ', $path ) ) ? self::text( implode( ' › ', $path ) ) : 'Blocksy',
 					'type'          => $kind,
 					'storage'       => 'option' === $setting->type ? 'option' : 'theme_mod',
 					'default'       => $default,
@@ -799,7 +799,7 @@ class WPZOOM_AI_Theme_Settings {
 				}
 				$out[ $id ] = $described;
 			}
-		} catch ( Throwable $e ) {
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 			// Blocksy internals changed: fall back to the manager's controls.
 		}
 		ob_end_clean();
@@ -826,7 +826,7 @@ class WPZOOM_AI_Theme_Settings {
 			$section = $described['section'];
 			$counts[ $section ] = ( $counts[ $section ] ?? 0 ) + 1;
 			$titles[ $section ] = $described['section_title'];
-			if ( $section_filter && $section_filter !== sanitize_key( $section ) ) {
+			if ( $section_filter && sanitize_key( $section ) !== $section_filter ) {
 				continue;
 			}
 			if ( $search ) {
@@ -970,7 +970,7 @@ class WPZOOM_AI_Theme_Settings {
 			if ( ! $setting && ! empty( $described['sanitize'] ) && is_scalar( $clean ) ) {
 				try {
 					$clean = call_user_func( $described['sanitize'], $clean );
-				} catch ( Throwable $e ) {
+				} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 					// A sanitizer that needs the Customizer context: keep the coerced value.
 				}
 			}
@@ -1025,7 +1025,7 @@ class WPZOOM_AI_Theme_Settings {
 	private static function after_write(): void {
 		try {
 			do_action( 'customize_save_after', self::manager() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's hook, fired so themes refresh their caches as after a Customizer save.
-		} catch ( Throwable $e ) {
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Deliberately empty: the comment inside says why.
 			// A listener that needs the real Customizer request; the writes stand.
 		}
 		if ( defined( 'GENERATE_VERSION' ) ) {
@@ -1126,7 +1126,7 @@ class WPZOOM_AI_Theme_Settings {
 				if ( in_array( $default, array( 'yes', 'no' ), true ) ) {
 					return $value ? 'yes' : 'no';
 				}
-				if ( is_int( $default ) || is_string( $default ) && in_array( $default, array( '0', '1' ), true ) ) {
+				if ( is_int( $default ) || ( is_string( $default ) && in_array( $default, array( '0', '1' ), true ) ) ) {
 					return $value ? 1 : 0;
 				}
 				return $value;

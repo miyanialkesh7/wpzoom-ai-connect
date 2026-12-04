@@ -21,6 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHP's DOM classes expose camelCase properties (tagName, parentNode, childNodes...).
+
 /**
  * Checks a page for common accessibility problems and says where each one is fixed.
  */
@@ -358,7 +360,7 @@ class WPZOOM_AI_Accessibility {
 			if ( '' !== $width && '' !== $height && (int) $width <= 1 && (int) $height <= 1 ) {
 				continue; // a tracking pixel.
 			}
-			$src        = $img->getAttribute( 'src' ) ?: $img->getAttribute( 'data-src' );
+			$src        = $img->getAttribute( 'src' ) ? $img->getAttribute( 'src' ) : $img->getAttribute( 'data-src' );
 			$attachment = self::attachment_id( $img, $src );
 			$place      = self::placement( $img, array( $attachment ? 'wp-image-' . $attachment : '', self::file_stem( $src ) ) );
 			if ( ! $place['in_content'] && $attachment && in_array( $place['edit_with'], array( 'template', 'report', 'menu' ), true ) ) {
@@ -466,7 +468,7 @@ class WPZOOM_AI_Accessibility {
 		$items = array();
 		foreach ( $xpath->query( './/input | .//select | .//textarea', self::scope( $xpath ) ) as $field ) {
 			$tag = strtolower( $field->tagName );
-			if ( 'input' === $tag && in_array( strtolower( $field->getAttribute( 'type' ) ?: 'text' ), self::UNLABELLED_INPUTS, true ) ) {
+			if ( 'input' === $tag && in_array( strtolower( $field->getAttribute( 'type' ) ? $field->getAttribute( 'type' ) : 'text' ), self::UNLABELLED_INPUTS, true ) ) {
 				continue;
 			}
 			if ( self::hidden( $field ) || self::labelled( $xpath, $field ) ) {
@@ -529,7 +531,7 @@ class WPZOOM_AI_Accessibility {
 			if ( '0' === $frame->getAttribute( 'width' ) || '0' === $frame->getAttribute( 'height' ) ) {
 				continue;
 			}
-			$src   = $frame->getAttribute( 'src' ) ?: $frame->getAttribute( 'data-src' );
+			$src   = $frame->getAttribute( 'src' ) ? $frame->getAttribute( 'src' ) : $frame->getAttribute( 'data-src' );
 			$video = preg_match( '~(?:embed/|video/|youtu\.be/|[?&]v=)([\w-]{6,})~', $src, $m ) ? $m[1] : '';
 			$place = self::placement( $frame, array( $video, $src ) );
 			$item  = self::item( $frame, $place );
@@ -670,7 +672,7 @@ class WPZOOM_AI_Accessibility {
 			$large   = in_array( $tag, array( 'h1', 'h2', 'h3' ), true ) || preg_match( '/(^|\s)has-(x-large|xx-large|huge|larger)-font-size(\s|$)/', $el->getAttribute( 'class' ) );
 			$pairs[] = array(
 				'element'    => $el,
-				'source'     => $text['node'] ?: $back['node'],
+				'source'     => $text['node'] ? $text['node'] : $back['node'],
 				'text'       => $text_value,
 				'background' => $back_value,
 				'needles'    => array_filter( array( $text['label'], $back['label'] ) ),
@@ -1032,7 +1034,7 @@ class WPZOOM_AI_Accessibility {
 					$best = null; // a background left empty shows what is behind it.
 				}
 				$own = preg_match( self::OWN_BACKDROP, $text['id'] . ' ' . $text['label'] . ' ' . $text['section_title'] );
-				$bg  = $best ?: ( $own ? null : $page );
+				$bg  = $best ? $best : ( $own ? null : $page );
 				if ( ! $bg ) {
 					continue;
 				}
@@ -1222,7 +1224,7 @@ class WPZOOM_AI_Accessibility {
 	private static function content_root( DOMXPath $xpath ): DOMNode {
 		$scope = self::scope( $xpath );
 		$node  = $xpath->query( ".//*[contains(concat(' ', normalize-space(@class), ' '), ' entry-content ') or contains(concat(' ', normalize-space(@class), ' '), ' wp-block-post-content ')]", $scope )->item( 0 );
-		return $node ?: $scope;
+		return $node ? $node : $scope;
 	}
 
 	/**
@@ -1310,7 +1312,8 @@ class WPZOOM_AI_Accessibility {
 	 */
 	private static function where( DOMElement $el ): string {
 		$parts = array();
-		for ( $node = $el; $node instanceof DOMElement && count( $parts ) < 4; $node = $node->parentNode ) {
+		$steps = 0;
+		for ( $node = $el; $node instanceof DOMElement && $steps < 4; $node = $node->parentNode ) {
 			$tag = strtolower( $node->tagName );
 			if ( in_array( $tag, array( 'html', 'body' ), true ) ) {
 				break;
@@ -1321,6 +1324,7 @@ class WPZOOM_AI_Accessibility {
 				break;
 			}
 			array_unshift( $parts, $tag . ( '' !== $id && $node === $el ? '#' . $id : self::first_class( $node ) ) );
+			++$steps;
 			if ( in_array( $tag, array( 'main', 'header', 'footer', 'nav', 'aside' ), true ) ) {
 				break;
 			}
@@ -1430,10 +1434,10 @@ class WPZOOM_AI_Accessibility {
 			}
 			$tag = strtolower( $child->tagName );
 			if ( 'img' === $tag ) {
-				$text .= ' ' . ( $child->getAttribute( 'aria-label' ) ?: $child->getAttribute( 'alt' ) ) . ' ';
+				$text .= ' ' . ( $child->getAttribute( 'aria-label' ) ? $child->getAttribute( 'aria-label' ) : $child->getAttribute( 'alt' ) ) . ' ';
 			} elseif ( 'svg' === $tag ) {
 				$title = $child->getElementsByTagName( 'title' )->item( 0 );
-				$text .= ' ' . ( $child->getAttribute( 'aria-label' ) ?: ( $title ? $title->textContent : '' ) ) . ' ';
+				$text .= ' ' . ( $child->getAttribute( 'aria-label' ) ? $child->getAttribute( 'aria-label' ) : ( $title ? $title->textContent : '' ) ) . ' ';
 			} elseif ( '' !== trim( $child->getAttribute( 'aria-label' ) ) ) {
 				$text .= ' ' . $child->getAttribute( 'aria-label' ) . ' ';
 			} else {
@@ -1563,3 +1567,5 @@ class WPZOOM_AI_Accessibility {
 		return (string) preg_replace( '/(-\d+x\d+)?(-scaled)?\.[a-z0-9]+$/i', '', $file );
 	}
 }
+
+// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase

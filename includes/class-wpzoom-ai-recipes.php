@@ -94,13 +94,13 @@ class WPZOOM_AI_Recipes {
 	/**
 	 * Ingredients or steps as plain entries: a group heading or a line of text.
 	 *
-	 * @param array  $list The ingredients or steps.
+	 * @param array  $entries The ingredients or steps.
 	 * @param string $text_key The key that holds the text.
 	 * @param string $json_key The key that holds the JSON form of the text.
 	 */
-	private static function items( array $list, string $text_key, string $json_key ): array {
+	private static function items( array $entries, string $text_key, string $json_key ): array {
 		$out = array();
-		foreach ( $list as $item ) {
+		foreach ( $entries as $item ) {
 			$text = isset( $item[ $json_key ] ) && '' !== $item[ $json_key ] ? (string) $item[ $json_key ] : self::flat( $item[ $text_key ] ?? '' );
 			$out[] = ! empty( $item['isGroup'] ) ? array( 'group' => wp_strip_all_tags( $text ) ) : array( 'text' => wp_strip_all_tags( $text ) );
 		}
@@ -163,7 +163,7 @@ class WPZOOM_AI_Recipes {
 	 * @param int $post_id The post ID.
 	 * @param int $index Which recipe block on the post, from 0.
 	 */
-	private static function locate( int $post_id, int $index ) {
+	private static function locate( int $post_id, int $index ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Kept so callers pass the recipe position with the post.
 		if ( ! WPZOOM_AI_Content::has_recipes() ) {
 			return self::unavailable();
 		}
@@ -251,14 +251,14 @@ class WPZOOM_AI_Recipes {
 	/**
 	 * Find/replace inside each ingredient or step (both the rich value and the JSON copy).
 	 *
-	 * @param array  $list The ingredients or steps.
+	 * @param array  $entries The ingredients or steps.
 	 * @param string $text_key The key that holds the text.
 	 * @param string $json_key The key that holds the JSON form of the text.
 	 * @param array  $edits Find and replace pairs.
 	 * @param int    &$hits Count of replacements made so far.
 	 */
-	private static function replace_in( array $list, string $text_key, string $json_key, array $edits, int &$hits ): array {
-		foreach ( $list as &$item ) {
+	private static function replace_in( array $entries, string $text_key, string $json_key, array $edits, int &$hits ): array {
+		foreach ( $entries as &$item ) {
 			foreach ( $edits as $edit ) {
 				$find    = (string) ( $edit['find'] ?? '' );
 				$replace = (string) ( $edit['replace'] ?? '' );
@@ -276,7 +276,7 @@ class WPZOOM_AI_Recipes {
 			}
 		}
 		unset( $item );
-		return $list;
+		return $entries;
 	}
 
 	/**

@@ -16,11 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 function wpzoom_ai_connect_register_more_abilities() {
 	$any    = array( 'string', 'number', 'integer', 'boolean', 'object', 'array', 'null' );
 	$object = array( 'type' => 'object', 'additionalProperties' => true );
-	$meta   = static function ( bool $readonly, bool $idempotent, bool $destructive = false ): array {
+	$meta   = static function ( bool $read_only, bool $idempotent, bool $destructive = false ): array {
 		return array(
 			'public'       => true,
 			'show_in_rest' => true,
-			'annotations'  => array( 'readonly' => $readonly, 'destructive' => $destructive, 'idempotent' => $idempotent ),
+			'annotations'  => array( 'readonly' => $read_only, 'destructive' => $destructive, 'idempotent' => $idempotent ),
 			'mcp'          => array( 'public' => true ),
 		);
 	};

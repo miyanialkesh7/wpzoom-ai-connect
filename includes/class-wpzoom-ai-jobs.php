@@ -85,7 +85,8 @@ class WPZOOM_AI_Jobs {
 
 		$index   = (array) get_option( self::INDEX, array() );
 		$index[] = $id;
-		while ( count( $index ) > self::KEEP ) {
+		$overflow = count( $index ) - self::KEEP;
+		for ( $i = 0; $i < $overflow; $i++ ) {
 			$old = array_shift( $index );
 			delete_option( self::key( (string) $old ) );
 		}

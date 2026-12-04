@@ -21,7 +21,7 @@ class WPZOOM_AI_Site {
 	 *
 	 * @return array The overview.
 	 */
-	public static function overview( $input = null ): array {
+	public static function overview( $input = null ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Ability callbacks receive the input; this one needs none.
 		$theme  = wp_get_theme();
 		$parent = $theme->parent();
 		$author = (string) $theme->get( 'Author' );
