@@ -41,7 +41,15 @@ if ( ! function_exists( '_n' ) ) {
 }
 require __DIR__ . '/../includes/class-wpzoom-ai-accessibility.php';
 
-$expected = array( 'image_alt' => 1, 'link_text' => 2, 'heading_order' => 2, 'form_labels' => 1, 'page_language' => 1, 'iframe_title' => 1, 'color_contrast' => 2 );
+$expected = array(
+	'image_alt'      => 1,
+	'link_text'      => 2,
+	'heading_order'  => 2,
+	'form_labels'    => 1,
+	'page_language'  => 1,
+	'iframe_title'   => 1,
+	'color_contrast' => 2,
+);
 $result   = WPZOOM_AI_Accessibility::analyze( (string) file_get_contents( __DIR__ . '/../tests/accessibility-fixture.html' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local fixture file, not a remote URL.
 $counts   = array_fill_keys( array_keys( $expected ), 0 );
 foreach ( $result['findings'] as $finding ) {
@@ -49,8 +57,8 @@ foreach ( $result['findings'] as $finding ) {
 }
 $failed = false;
 foreach ( $expected as $check => $want ) {
-	$ok      = $want === $counts[ $check ];
-	$failed  = $failed || ! $ok;
+	$ok     = $want === $counts[ $check ];
+	$failed = $failed || ! $ok;
 	echo str_pad( $check, 16 ), $counts[ $check ], ' (expected ', $want, ') ', $ok ? 'ok' : 'MISMATCH', "\n";
 }
 echo $result['summary'], "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plain text for the terminal, not HTML.

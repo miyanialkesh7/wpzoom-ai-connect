@@ -93,12 +93,16 @@ class WPZOOM_AI_Deactivation {
 		}
 		wp_enqueue_style( 'wpzoom-ai-deactivation', plugins_url( 'assets/admin/deactivation.css', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION );
 		wp_enqueue_script( 'wpzoom-ai-deactivation', plugins_url( 'assets/admin/deactivation.js', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION, true );
-		wp_localize_script( 'wpzoom-ai-deactivation', 'wzaiDeactivate', array(
-			'plugin'  => plugin_basename( WPZOOM_AI_CONNECT_FILE ),
-			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-			'nonce'   => wp_create_nonce( self::ACTION ),
-			'sending' => __( 'Sending…', 'wpzoom-ai-connect' ),
-		) );
+		wp_localize_script(
+			'wpzoom-ai-deactivation',
+			'wzaiDeactivate',
+			array(
+				'plugin'  => plugin_basename( WPZOOM_AI_CONNECT_FILE ),
+				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'nonce'   => wp_create_nonce( self::ACTION ),
+				'sending' => __( 'Sending…', 'wpzoom-ai-connect' ),
+			)
+		);
 	}
 
 	/** The survey, hidden until the plugin's Deactivate link is clicked. */
@@ -322,11 +326,14 @@ class WPZOOM_AI_Deactivation {
 		 * @param string $url WPZOOM's feedback collector.
 		 */
 		$url      = (string) apply_filters( 'wpzoom_ai_connect_feedback_endpoint', self::ENDPOINT );
-		$response = wp_remote_post( $url, array(
-			'timeout'    => 5,
-			'user-agent' => 'WPZOOM-AI-Connect/' . WPZOOM_AI_CONNECT_VERSION,
-			'body'       => $data,
-		) );
+		$response = wp_remote_post(
+			$url,
+			array(
+				'timeout'    => 5,
+				'user-agent' => 'WPZOOM-AI-Connect/' . WPZOOM_AI_CONNECT_VERSION,
+				'body'       => $data,
+			)
+		);
 		return ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response );
 	}
 }

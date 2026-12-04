@@ -147,11 +147,27 @@ class WPZOOM_AI_Elementor {
 				if ( is_array( $value ) && ! empty( $value['url'] ) && empty( $value['id'] ) && false !== strpos( (string) $value['url'], 'elementor/assets/images/placeholder' ) ) {
 					return null; // Elementor's grey placeholder: no image chosen.
 				}
-				return is_array( $value ) && ! empty( $value['url'] ) ? array_filter( array( 'url' => $value['url'], 'id' => 0 !== (int) ( $value['id'] ?? 0 ) ? (int) $value['id'] : null, 'alt' => $value['alt'] ?? null ) ) : null;
+				return is_array( $value ) && ! empty( $value['url'] ) ? array_filter(
+					array(
+						'url' => $value['url'],
+						'id'  => 0 !== (int) ( $value['id'] ?? 0 ) ? (int) $value['id'] : null,
+						'alt' => $value['alt'] ?? null,
+					)
+				) : null;
 			case 'gallery':
-				return array_values( array_map( static function ( $item ) {
-					return array_filter( array( 'url' => $item['url'] ?? '', 'id' => 0 !== (int) ( $item['id'] ?? 0 ) ? (int) $item['id'] : null ) );
-				}, is_array( $value ) ? $value : array() ) );
+				return array_values(
+					array_map(
+						static function ( $item ) {
+							return array_filter(
+								array(
+									'url' => $item['url'] ?? '',
+									'id'  => 0 !== (int) ( $item['id'] ?? 0 ) ? (int) $item['id'] : null,
+								)
+							);
+						},
+						is_array( $value ) ? $value : array()
+					)
+				);
 			case 'repeater':
 				$items = array();
 				foreach ( is_array( $value ) ? $value : array() as $item ) {
@@ -208,7 +224,11 @@ class WPZOOM_AI_Elementor {
 		}
 		$instance = self::instance( $element );
 		if ( ! $instance ) {
-			return array( 'id' => (string) $element['id'], 'type' => (string) ( $element['widgetType'] ?? $element['elType'] ), 'unknown' => __( 'Its widget is not registered (a plugin that adds it is inactive), so it cannot be read or changed.', 'wpzoom-ai-connect' ) );
+			return array(
+				'id'      => (string) $element['id'],
+				'type'    => (string) ( $element['widgetType'] ?? $element['elType'] ),
+				'unknown' => __( 'Its widget is not registered (a plugin that adds it is inactive), so it cannot be read or changed.', 'wpzoom-ai-connect' ),
+			);
 		}
 		$settings = $instance->get_settings();
 		$fields   = array();
@@ -223,7 +243,11 @@ class WPZOOM_AI_Elementor {
 		if ( ! $fields && ( ! $is_widget || ! $include_empty ) ) {
 			return null;
 		}
-		$out = array( 'id' => (string) $element['id'], 'type' => (string) ( $is_widget ? $element['widgetType'] : $element['elType'] ), 'label' => self::label( $instance, $element ) );
+		$out = array(
+			'id'    => (string) $element['id'],
+			'type'  => (string) ( $is_widget ? $element['widgetType'] : $element['elType'] ),
+			'label' => self::label( $instance, $element ),
+		);
 		if ( $fields ) {
 			$out['fields'] = $fields;
 		}
@@ -282,11 +306,11 @@ class WPZOOM_AI_Elementor {
 		if ( ! $document || ! $document->is_built_with_elementor() ) {
 			return null;
 		}
-		$kits     = \Elementor\Plugin::$instance->kits_manager;
-		$defaults = ! method_exists( $kits, 'is_custom_colors_enabled' ) || $kits->is_custom_colors_enabled();
-		$globals  = self::global_colors();
-		$kit      = self::kit_colors( $globals );
-		$context  = array(
+		$kits       = \Elementor\Plugin::$instance->kits_manager;
+		$defaults   = ! method_exists( $kits, 'is_custom_colors_enabled' ) || $kits->is_custom_colors_enabled();
+		$globals    = self::global_colors();
+		$kit        = self::kit_colors( $globals );
+		$context    = array(
 			'globals'  => $globals,
 			'defaults' => $defaults,
 			'root'     => array(
@@ -299,7 +323,10 @@ class WPZOOM_AI_Elementor {
 			'label' => '' !== $kit['background'] ? __( 'the Site Settings background', 'wpzoom-ai-connect' ) : ( '' !== $context['root']['background'] ? __( 'the page background', 'wpzoom-ai-connect' ) : __( 'the page background (not known here)', 'wpzoom-ai-connect' ) ),
 			'from'  => '',
 		);
-		$out = array( 'pairs' => array(), 'unknown' => array() );
+		$out        = array(
+			'pairs'   => array(),
+			'unknown' => array(),
+		);
 		// On the front end Elementor keeps style controls (colors among them) aside to load pages faster; its own CSS
 		// generator switches them on like this while it reads widgets, and so does this.
 		$performance = '\Elementor\Core\Frontend\Performance';
@@ -326,7 +353,10 @@ class WPZOOM_AI_Elementor {
 			foreach ( array( 'system_colors', 'custom_colors' ) as $key ) {
 				foreach ( (array) $kit->get_settings_for_display( $key ) as $color ) {
 					if ( is_array( $color ) && isset( $color['_id'], $color['color'] ) ) {
-						$out[ (string) $color['_id'] ] = array( 'color' => (string) $color['color'], 'title' => (string) ( $color['title'] ?? $color['_id'] ) );
+						$out[ (string) $color['_id'] ] = array(
+							'color' => (string) $color['color'],
+							'title' => (string) ( $color['title'] ?? $color['_id'] ),
+						);
 					}
 				}
 			}
@@ -342,12 +372,15 @@ class WPZOOM_AI_Elementor {
 	 * @param array $globals Elementor's global colors.
 	 */
 	private static function kit_colors( array $globals ): array {
-		$out = array( 'text' => '', 'background' => '' );
+		$out = array(
+			'text'       => '',
+			'background' => '',
+		);
 		try {
-			$kit      = \Elementor\Plugin::$instance->kits_manager->get_active_kit_for_frontend();
-			$settings = (array) $kit->get_settings();
-			$refs     = (array) ( $settings['__globals__'] ?? array() );
-			$pick     = static function ( string $name ) use ( $settings, $refs, $globals ) {
+			$kit         = \Elementor\Plugin::$instance->kits_manager->get_active_kit_for_frontend();
+			$settings    = (array) $kit->get_settings();
+			$refs        = (array) ( $settings['__globals__'] ?? array() );
+			$pick        = static function ( string $name ) use ( $settings, $refs, $globals ) {
 				if ( ! empty( $refs[ $name ] ) ) {
 					return self::global_value( (string) $refs[ $name ], $globals )['color'] ?? '';
 				}
@@ -388,17 +421,26 @@ class WPZOOM_AI_Elementor {
 		$refs = (array) ( $settings['__globals__'] ?? array() );
 		if ( ! empty( $refs[ $name ] ) ) {
 			$global = self::global_value( (string) $refs[ $name ], $context['globals'] );
-			return $global ? array( 'value' => $global['color'], 'global' => $global['title'] ) : null;
+			return $global ? array(
+				'value'  => $global['color'],
+				'global' => $global['title'],
+			) : null;
 		}
 		$value = $settings[ $name ] ?? '';
 		if ( is_string( $value ) && '' !== trim( $value ) ) {
-			return array( 'value' => trim( $value ), 'global' => '' );
+			return array(
+				'value'  => trim( $value ),
+				'global' => '',
+			);
 		}
 		// The control's own default global color applies until the user picks something (and the default colors are on).
 		$default = $controls[ $name ]['global']['default'] ?? '';
 		if ( $context['defaults'] && ! array_key_exists( $name, $refs ) && is_string( $default ) && '' !== $default ) {
 			$global = self::global_value( $default, $context['globals'] );
-			return $global ? array( 'value' => $global['color'], 'global' => $global['title'] ) : null;
+			return $global ? array(
+				'value'  => $global['color'],
+				'global' => $global['title'],
+			) : null;
 		}
 		return null;
 	}
@@ -417,7 +459,11 @@ class WPZOOM_AI_Elementor {
 		$type = (string) ( $settings[ $prefix . 'background_background' ] ?? '' );
 		$id   = (string) $element['id'];
 		if ( in_array( $type, array( 'gradient', 'video', 'slideshow' ), true ) || ( 'classic' === $type && ! empty( $settings[ $prefix . 'background_image' ]['url'] ) ) ) {
-			return array( 'value' => 'image', 'label' => __( 'a background image, gradient or video', 'wpzoom-ai-connect' ), 'from' => $id );
+			return array(
+				'value' => 'image',
+				'label' => __( 'a background image, gradient or video', 'wpzoom-ai-connect' ),
+				'from'  => $id,
+			);
 		}
 		if ( 'classic' !== $type ) {
 			return null;
@@ -500,14 +546,17 @@ class WPZOOM_AI_Elementor {
 			}
 		}
 
-		$widget   = self::label( $instance, $element );
-		$id       = (string) $element['id'];
-		$heading  = 'heading' === ( $element['widgetType'] ?? '' );
-		$found    = false;
+		$widget  = self::label( $instance, $element );
+		$id      = (string) $element['id'];
+		$heading = 'heading' === ( $element['widgetType'] ?? '' );
+		$found   = false;
 		foreach ( $texts as $name => $where ) {
 			$text = self::color_value( $controls, $settings, $name, $context );
 			if ( ! $text && 'button_text_color' === $name ) {
-				$text = array( 'value' => '#ffffff', 'global' => '' ); // Elementor's own button style.
+				$text = array(
+					'value'  => '#ffffff',
+					'global' => '',
+				); // Elementor's own button style.
 			}
 			if ( ! $text ) {
 				continue; // inherits: covered by the widget-level pair below.
@@ -527,28 +576,47 @@ class WPZOOM_AI_Elementor {
 					continue; // that background is off.
 				}
 				if ( 'classic' !== $type ) {
-					$back = array( 'value' => 'image', 'label' => 'a gradient', 'from' => $id );
+					$back = array(
+						'value' => 'image',
+						'label' => 'a gradient',
+						'from'  => $id,
+					);
 					$best = strlen( $back_where );
 					continue;
 				}
 				$color = self::color_value( $controls, $settings, $back_name, $context );
 				if ( $color ) {
-					$back = array( 'value' => $color['value'], 'label' => self::control_label( $controls, $back_name ), 'from' => $id, 'global' => $color['global'], 'setting' => $back_name );
+					$back = array(
+						'value'   => $color['value'],
+						'label'   => self::control_label( $controls, $back_name ),
+						'from'    => $id,
+						'global'  => $color['global'],
+						'setting' => $back_name,
+					);
 					$best = strlen( $back_where );
 				}
 			}
 			if ( ! $back && 'button_text_color' === $name ) {
-				$back = array( 'value' => '#69727d', 'label' => __( 'Elementor\'s default button background', 'wpzoom-ai-connect' ), 'from' => $id ); // Elementor's own button style.
+				$back = array(
+					'value' => '#69727d',
+					'label' => __( 'Elementor\'s default button background', 'wpzoom-ai-connect' ),
+					'from'  => $id,
+				); // Elementor's own button style.
 			}
 			$back = $back ? $back : $background;
 			if ( '' === $back['value'] ) {
 				continue; // on the page background, which the page does not declare: nothing to compare against.
 			}
-			$size = $heading ? strtolower( (string) ( $settings['header_size'] ?? 'h2' ) ) : '';
+			$size           = $heading ? strtolower( (string) ( $settings['header_size'] ?? 'h2' ) ) : '';
 			$out['pairs'][] = array(
 				'element_id' => $id,
 				'widget'     => $widget,
-				'text'       => array( 'value' => $text['value'], 'setting' => $name, 'label' => self::control_label( $controls, $name ), 'global' => $text['global'] ),
+				'text'       => array(
+					'value'   => $text['value'],
+					'setting' => $name,
+					'label'   => self::control_label( $controls, $name ),
+					'global'  => $text['global'],
+				),
 				'background' => $back,
 				'large'      => in_array( $size, array( 'h1', 'h2', 'h3' ), true ) || ( ! $heading && false !== strpos( $name, 'title' ) ),
 			);
@@ -559,7 +627,12 @@ class WPZOOM_AI_Elementor {
 			$out['pairs'][] = array(
 				'element_id' => $id,
 				'widget'     => $widget,
-				'text'       => array( 'value' => $context['root']['text'], 'setting' => '', 'label' => __( 'the page\'s text color', 'wpzoom-ai-connect' ), 'global' => '' ),
+				'text'       => array(
+					'value'   => $context['root']['text'],
+					'setting' => '',
+					'label'   => __( 'the page\'s text color', 'wpzoom-ai-connect' ),
+					'global'  => '',
+				),
 				'background' => $background,
 				'large'      => $heading,
 			);
@@ -716,7 +789,10 @@ class WPZOOM_AI_Elementor {
 	 */
 	private static function media( $value, $old ) {
 		if ( null === $value || '' === $value ) {
-			return array( 'url' => '', 'id' => '' );
+			return array(
+				'url' => '',
+				'id'  => '',
+			);
 		}
 		$old = is_array( $old ) ? $old : array();
 		if ( is_numeric( $value ) ) {
@@ -727,14 +803,24 @@ class WPZOOM_AI_Elementor {
 		if ( ! is_array( $value ) ) {
 			return new WP_Error( 'wpzoom_bad_value', __( 'An image is a media id, an image URL, or { "id", "url", "alt" }.', 'wpzoom-ai-connect' ) );
 		}
-		$out = array( 'url' => '', 'id' => '', 'alt' => '', 'source' => 'library' );
+		$out = array(
+			'url'    => '',
+			'id'     => '',
+			'alt'    => '',
+			'source' => 'library',
+		);
 		$url = ! empty( $value['id'] ) ? wp_get_attachment_url( (int) $value['id'] ) : false;
 		if ( ! empty( $value['id'] ) && ! $url && empty( $value['url'] ) ) {
 			return new WP_Error( 'wpzoom_bad_value', sprintf( /* translators: %s: media ID */ __( 'No media with id %s.', 'wpzoom-ai-connect' ), $value['id'] ) );
 		}
 		if ( ! empty( $value['id'] ) && ! $url ) {
 			// An image from imported demo content whose file is not in this Media Library: keep it as it was.
-			$out = array( 'url' => esc_url_raw( (string) $value['url'] ), 'id' => (int) $value['id'], 'alt' => '', 'source' => 'library' );
+			$out = array(
+				'url'    => esc_url_raw( (string) $value['url'] ),
+				'id'     => (int) $value['id'],
+				'alt'    => '',
+				'source' => 'library',
+			);
 		} elseif ( $url ) {
 			$out['id']  = (int) $value['id'];
 			$out['url'] = $url;
@@ -742,7 +828,12 @@ class WPZOOM_AI_Elementor {
 		} elseif ( ! empty( $value['url'] ) ) {
 			$url = esc_url_raw( (string) $value['url'] );
 			$id  = attachment_url_to_postid( $url );
-			$out = array( 'url' => $url, 'id' => $id ? $id : '', 'alt' => '', 'source' => $id ? 'library' : 'url' );
+			$out = array(
+				'url'    => $url,
+				'id'     => $id ? $id : '',
+				'alt'    => '',
+				'source' => $id ? 'library' : 'url',
+			);
 		}
 		if ( isset( $value['alt'] ) ) {
 			$out['alt'] = sanitize_text_field( (string) $value['alt'] );
@@ -761,7 +852,11 @@ class WPZOOM_AI_Elementor {
 	private static function value( array $control, $value, $old, string $path ) {
 		switch ( $control['type'] ) {
 			case 'url':
-				$old = is_array( $old ) ? $old : array( 'url' => '', 'is_external' => '', 'nofollow' => '' );
+				$old = is_array( $old ) ? $old : array(
+					'url'         => '',
+					'is_external' => '',
+					'nofollow'    => '',
+				);
 				if ( is_array( $value ) ) {
 					if ( isset( $value['url'] ) ) {
 						$value['url'] = esc_url_raw( (string) $value['url'] );
@@ -771,7 +866,17 @@ class WPZOOM_AI_Elementor {
 							$value[ $flag ] = $value[ $flag ] ? 'on' : '';
 						}
 					}
-					return array_merge( $old, array_intersect_key( $value, array( 'url' => 1, 'is_external' => 1, 'nofollow' => 1 ) ) );
+					return array_merge(
+						$old,
+						array_intersect_key(
+							$value,
+							array(
+								'url'         => 1,
+								'is_external' => 1,
+								'nofollow'    => 1,
+							)
+						)
+					);
 				}
 				// Anchors (#section) and relative paths are valid links; esc_url_raw keeps both.
 				return array_merge( $old, array( 'url' => '' === (string) $value ? '' : esc_url_raw( (string) $value ) ) );
@@ -787,7 +892,10 @@ class WPZOOM_AI_Elementor {
 					if ( is_wp_error( $media ) ) {
 						return $media;
 					}
-					$items[] = array( 'id' => $media['id'], 'url' => $media['url'] );
+					$items[] = array(
+						'id'  => $media['id'],
+						'url' => $media['url'],
+					);
 				}
 				return $items;
 			case 'number':
@@ -876,13 +984,34 @@ class WPZOOM_AI_Elementor {
 	private static function previous( array $control, $old ) {
 		switch ( $control['type'] ) {
 			case 'url':
-				return is_array( $old ) ? array_intersect_key( $old, array( 'url' => 1, 'is_external' => 1, 'nofollow' => 1 ) ) : array( 'url' => '' );
+				return is_array( $old ) ? array_intersect_key(
+					$old,
+					array(
+						'url'         => 1,
+						'is_external' => 1,
+						'nofollow'    => 1,
+					)
+				) : array( 'url' => '' );
 			case 'media':
-				return is_array( $old ) && ! empty( $old['url'] ) ? array_filter( array( 'id' => 0 !== (int) ( $old['id'] ?? 0 ) ? (int) $old['id'] : null, 'url' => $old['url'], 'alt' => (string) ( $old['alt'] ?? '' ) ), static function ( $v ) { return null !== $v; } ) : '';
+				return is_array( $old ) && ! empty( $old['url'] ) ? array_filter(
+					array(
+						'id'  => 0 !== (int) ( $old['id'] ?? 0 ) ? (int) $old['id'] : null,
+						'url' => $old['url'],
+						'alt' => (string) ( $old['alt'] ?? '' ),
+					),
+					static function ( $v ) {
+						return null !== $v;
+					}
+				) : '';
 			case 'gallery':
-				return array_values( array_map( static function ( $item ) {
-					return ! empty( $item['id'] ) ? (int) $item['id'] : (string) ( $item['url'] ?? '' );
-				}, is_array( $old ) ? $old : array() ) );
+				return array_values(
+					array_map(
+						static function ( $item ) {
+							return ! empty( $item['id'] ) ? (int) $item['id'] : (string) ( $item['url'] ?? '' );
+						},
+						is_array( $old ) ? $old : array()
+					)
+				);
 			case 'repeater':
 				$items = array();
 				foreach ( is_array( $old ) ? $old : array() as $item ) {
@@ -926,9 +1055,9 @@ class WPZOOM_AI_Elementor {
 		$changed  = array();
 		$previous = array();
 		foreach ( $changes as $n => $change ) {
-			$change = (array) $change;
-			$id     = (string) ( $change['element_id'] ?? '' );
-			$fields = (array) ( $change['fields'] ?? array() );
+			$change  = (array) $change;
+			$id      = (string) ( $change['element_id'] ?? '' );
+			$fields  = (array) ( $change['fields'] ?? array() );
 			$element = &self::find( $elements, $id );
 			if ( null === $element ) {
 				unset( $element );
@@ -978,8 +1107,14 @@ class WPZOOM_AI_Elementor {
 			}
 			$element['settings'] = $settings;
 			unset( $element );
-			$changed[]  = array( 'element_id' => $id, 'fields' => array_keys( $fields ) );
-			$previous[] = array( 'element_id' => $id, 'fields' => $before );
+			$changed[]  = array(
+				'element_id' => $id,
+				'fields'     => array_keys( $fields ),
+			);
+			$previous[] = array(
+				'element_id' => $id,
+				'fields'     => $before,
+			);
 		}
 
 		$saved = $document->save( array( 'elements' => $elements ) );

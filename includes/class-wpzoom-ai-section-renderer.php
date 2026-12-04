@@ -211,8 +211,8 @@ class WPZOOM_AI_Section_Renderer {
 					break;
 
 				case 'button':
-					$label = is_array( $value ) ? ( isset( $value['label'] ) ? $value['label'] : ( isset( $value['text'] ) ? $value['text'] : '' ) ) : $value;
-					$href  = is_array( $value ) && isset( $value['href'] ) ? $value['href'] : '';
+					$label                      = is_array( $value ) ? ( isset( $value['label'] ) ? $value['label'] : ( isset( $value['text'] ) ? $value['text'] : '' ) ) : $value;
+					$href                       = is_array( $value ) && isset( $value['href'] ) ? $value['href'] : '';
 					$this->flat[ 't:' . $path ] = is_scalar( $label ) ? $this->clean( $label ) : '';
 					$this->flat[ 'h:' . $path ] = is_scalar( $href ) ? trim( (string) $href ) : '';
 					break;
@@ -222,8 +222,8 @@ class WPZOOM_AI_Section_Renderer {
 					break;
 
 				case 'items':
-					$list = is_array( $value ) ? array_values( array_filter( $value, 'is_array' ) ) : array();
-					$list = array_slice( $list, 0, isset( $field['max'] ) ? (int) $field['max'] : count( $list ) );
+					$list                  = is_array( $value ) ? array_values( array_filter( $value, 'is_array' ) ) : array();
+					$list                  = array_slice( $list, 0, isset( $field['max'] ) ? (int) $field['max'] : count( $list ) );
 					$this->counts[ $path ] = count( $list );
 					foreach ( $list as $k => $item ) {
 						$this->flatten( isset( $field['fields'] ) ? (array) $field['fields'] : array(), $item, $path . '.' . $k . '.' );
@@ -231,8 +231,8 @@ class WPZOOM_AI_Section_Renderer {
 					break;
 
 				case 'list':
-					$list = is_array( $value ) ? array_values( array_filter( array_map( array( $this, 'clean' ), array_filter( $value, 'is_scalar' ) ), 'strlen' ) ) : array();
-					$list = array_slice( $list, 0, isset( $field['max'] ) ? (int) $field['max'] : count( $list ) );
+					$list                  = is_array( $value ) ? array_values( array_filter( array_map( array( $this, 'clean' ), array_filter( $value, 'is_scalar' ) ), 'strlen' ) ) : array();
+					$list                  = array_slice( $list, 0, isset( $field['max'] ) ? (int) $field['max'] : count( $list ) );
 					$this->counts[ $path ] = count( $list );
 					foreach ( $list as $k => $text ) {
 						$this->flat[ 't:' . $path . '.' . $k ] = $text;
@@ -341,7 +341,7 @@ class WPZOOM_AI_Section_Renderer {
 					continue;
 				}
 				$child = isset( $block['innerBlocks'][ $i ] ) ? $this->prune( $block['innerBlocks'][ $i ] ) : null;
-				$i++;
+				++$i;
 				if ( null !== $child ) {
 					$kept[]    = $child;
 					$content[] = null;

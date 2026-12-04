@@ -72,7 +72,10 @@ class WPZOOM_AI_Post_Types {
 	 * Types that follow another type's choice: WooCommerce keeps a placeholder post for each order stored in its own
 	 * tables (HPOS), and refunds are orders too.
 	 */
-	const TYPE_ALIASES = array( 'shop_order_placehold' => 'shop_order', 'shop_order_refund' => 'shop_order' );
+	const TYPE_ALIASES = array(
+		'shop_order_placehold' => 'shop_order',
+		'shop_order_refund'    => 'shop_order',
+	);
 
 	/**
 	 * The access a post type has through the connection.
@@ -120,7 +123,13 @@ class WPZOOM_AI_Post_Types {
 	 * @param string $route The REST route.
 	 */
 	public static function mode_for_route( string $route ): ?string {
-		foreach ( get_post_types( array( '_builtin' => false, 'show_in_rest' => true ), 'objects' ) as $type ) {
+		foreach ( get_post_types(
+			array(
+				'_builtin'     => false,
+				'show_in_rest' => true,
+			),
+			'objects'
+		) as $type ) {
 			$prefix = '/' . trim( $type->rest_namespace ? $type->rest_namespace : 'wp/v2', '/' ) . '/' . ( $type->rest_base ? $type->rest_base : $type->name );
 			if ( $route === $prefix || 0 === strpos( $route, $prefix . '/' ) ) {
 				return self::mode( $type->name );
@@ -167,7 +176,12 @@ class WPZOOM_AI_Post_Types {
 				'available' => $type->show_in_rest || in_array( $type->name, self::OPEN_BY_DEFAULT, true ) || in_array( $type->name, array_column( self::ability_types(), 0 ), true ),
 			);
 		}
-		usort( $out, static function ( $a, $b ) { return strcasecmp( $a['label'], $b['label'] ); } );
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return strcasecmp( $a['label'], $b['label'] );
+			}
+		);
 		return $out;
 	}
 
@@ -218,7 +232,11 @@ class WPZOOM_AI_Post_Types {
 			return null;
 		}
 		$read = (bool) preg_match( '/-(query|get|list|search|read)$/', $name );
-		foreach ( array( '/order|refund/' => 'shop_order', '/coupon/' => 'shop_coupon', '/product|variation/' => 'product' ) as $pattern => $type ) {
+		foreach ( array(
+			'/order|refund/'      => 'shop_order',
+			'/coupon/'            => 'shop_coupon',
+			'/product|variation/' => 'product',
+		) as $pattern => $type ) {
 			if ( preg_match( $pattern, $name ) ) {
 				return array( $type, $read );
 			}
@@ -257,8 +275,8 @@ class WPZOOM_AI_Post_Types {
 			return null;
 		}
 		list( $type, $read ) = $target;
-		$object = '' !== $type ? get_post_type_object( $type ) : null;
-		$mode   = $object ? self::mode( $type ) : self::NONE;
+		$object              = '' !== $type ? get_post_type_object( $type ) : null;
+		$mode                = $object ? self::mode( $type ) : self::NONE;
 		if ( self::mode_allows( $mode, $read ) ) {
 			return null;
 		}
@@ -280,7 +298,13 @@ class WPZOOM_AI_Post_Types {
 	/** The custom post types open through the REST API, as the generic content tools need them. */
 	public static function list_open(): array {
 		$out = array();
-		foreach ( get_post_types( array( '_builtin' => false, 'show_in_rest' => true ), 'objects' ) as $type ) {
+		foreach ( get_post_types(
+			array(
+				'_builtin'     => false,
+				'show_in_rest' => true,
+			),
+			'objects'
+		) as $type ) {
 			$mode = self::mode( $type->name );
 			if ( self::NONE === $mode ) {
 				continue;

@@ -104,7 +104,11 @@ class WPZOOM_AI_Accessibility {
 	 *
 	 * @var array
 	 */
-	private static $page_colors = array( 'palette' => array(), 'text' => '', 'background' => '' );
+	private static $page_colors = array(
+		'palette'    => array(),
+		'text'       => '',
+		'background' => '',
+	);
 
 	/** Text elements whose colors may be set on their block or a parent block. */
 	const TEXT_ELEMENTS = './/p | .//h1 | .//h2 | .//h3 | .//h4 | .//h5 | .//h6 | .//li | .//blockquote | .//figcaption | .//td | .//th | .//dt | .//dd | .//pre | .//cite | .//a[contains(concat(" ", normalize-space(@class), " "), " wp-block-button__link ")]';
@@ -142,7 +146,15 @@ class WPZOOM_AI_Accessibility {
 		$fetched = self::fetch( $post );
 		$partial = is_wp_error( $fetched );
 		$html    = $partial ? self::content_page( $post ) : $fetched;
-		$result  = self::analyze( $html, $checks, array( 'post' => $post, 'partial' => $partial, 'url' => $url ) );
+		$result  = self::analyze(
+			$html,
+			$checks,
+			array(
+				'post'    => $post,
+				'partial' => $partial,
+				'url'     => $url,
+			)
+		);
 
 		$head = array(
 			'post_id' => $post->ID,
@@ -221,13 +233,19 @@ class WPZOOM_AI_Accessibility {
 
 		foreach ( $checks as $name ) {
 			if ( 'page_language' === $name && ! empty( $context['partial'] ) ) {
-				$skipped[] = array( 'check' => $name, 'reason' => __( 'The server could not fetch its own page, so the page\'s html tag was not seen.', 'wpzoom-ai-connect' ) );
+				$skipped[] = array(
+					'check'  => $name,
+					'reason' => __( 'The server could not fetch its own page, so the page\'s html tag was not seen.', 'wpzoom-ai-connect' ),
+				);
 				continue;
 			}
 			$method = 'check_' . $name;
 			$out    = self::$method( $xpath );
 			if ( isset( $out['skip'] ) ) {
-				$skipped[] = array( 'check' => $name, 'reason' => $out['skip'] );
+				$skipped[] = array(
+					'check'  => $name,
+					'reason' => $out['skip'],
+				);
 				continue;
 			}
 			if ( ! empty( $out['skipped'] ) ) {
@@ -246,7 +264,12 @@ class WPZOOM_AI_Accessibility {
 			);
 		}
 		self::$context = array();
-		usort( $findings, static function ( $a, $b ) { return $b['count'] <=> $a['count']; } );
+		usort(
+			$findings,
+			static function ( $a, $b ) {
+				return $b['count'] <=> $a['count'];
+			}
+		);
 
 		return array(
 			'findings' => $findings,
@@ -285,7 +308,19 @@ class WPZOOM_AI_Accessibility {
 	 */
 	private static function summary( array $findings, array $checks, array $skipped, string $url ): string {
 		if ( ! $findings ) {
-			$ran = count( $checks ) - count( array_unique( array_column( array_filter( $skipped, static function ( $s ) { return ! isset( $s['part'] ); } ), 'check' ) ) );
+			$ran = count( $checks ) - count(
+				array_unique(
+					array_column(
+						array_filter(
+							$skipped,
+							static function ( $s ) {
+								return ! isset( $s['part'] );
+							}
+						),
+						'check'
+					)
+				)
+			);
 			if ( 0 === $ran ) {
 				return '' !== $url
 					? sprintf( /* translators: %s: page URL */ __( 'No check could run on %s; skipped says why.', 'wpzoom-ai-connect' ), $url )
@@ -364,7 +399,10 @@ class WPZOOM_AI_Accessibility {
 			$attachment = self::attachment_id( $img, $src );
 			$place      = self::placement( $img, array( $attachment ? 'wp-image-' . $attachment : '', self::file_stem( $src ) ) );
 			if ( ! $place['in_content'] && $attachment && in_array( $place['edit_with'], array( 'template', 'report', 'menu' ), true ) ) {
-				$place = array( 'in_content' => false, 'edit_with' => 'media' );
+				$place = array(
+					'in_content' => false,
+					'edit_with'  => 'media',
+				);
 			}
 			$item = self::item( $img, $place );
 			if ( $attachment ) {
@@ -373,7 +411,7 @@ class WPZOOM_AI_Accessibility {
 			$item['fix'] = __( 'Add alt text that says what the picture shows (alt="" if it is only decoration).', 'wpzoom-ai-connect' ) . ' '
 				. self::how( $place['edit_with'], __( 'It is in the page content: update_content with a replacement on this img tag.', 'wpzoom-ai-connect' ) )
 				. ( $attachment && 'media' !== $place['edit_with'] ? ' ' . __( 'The image\'s Alternative Text in the Media Library covers it wherever else it is used.', 'wpzoom-ai-connect' ) : '' );
-			$items[] = $item;
+			$items[]     = $item;
 		}
 		return array( 'items' => $items );
 	}
@@ -476,15 +514,18 @@ class WPZOOM_AI_Accessibility {
 			}
 			$name   = $field->getAttribute( 'name' );
 			$plugin = self::form_plugin( $field );
-			$place  = $plugin ? array( 'in_content' => false, 'edit_with' => 'report' ) : self::placement( $field, array( $name ? 'name="' . $name . '"' : '', $field->getAttribute( 'id' ) ? 'id="' . $field->getAttribute( 'id' ) . '"' : '' ) );
+			$place  = $plugin ? array(
+				'in_content' => false,
+				'edit_with'  => 'report',
+			) : self::placement( $field, array( $name ? 'name="' . $name . '"' : '', $field->getAttribute( 'id' ) ? 'id="' . $field->getAttribute( 'id' ) . '"' : '' ) );
 			$item   = self::item( $field, $place );
 			if ( '' !== $name ) {
 				$item = array_slice( $item, 0, 2, true ) + array( 'field' => $name ) + array_slice( $item, 2, null, true );
 			}
 			$what = __( 'Add a label that says what to enter (a <label for> tied to the field, or an aria-label).', 'wpzoom-ai-connect' );
 			if ( $plugin ) {
-				$item['form']   = $plugin[0];
-				$item['fix']    = $what . ' ' . sprintf( /* translators: 1: form plugin name, 2: where its forms are edited in WordPress admin */ __( 'This form comes from %1$s: change the field\'s label in %2$s; these tools cannot edit it.', 'wpzoom-ai-connect' ), $plugin[0], $plugin[1] );
+				$item['form'] = $plugin[0];
+				$item['fix']  = $what . ' ' . sprintf( /* translators: 1: form plugin name, 2: where its forms are edited in WordPress admin */ __( 'This form comes from %1$s: change the field\'s label in %2$s; these tools cannot edit it.', 'wpzoom-ai-connect' ), $plugin[0], $plugin[1] );
 			} else {
 				$item['fix'] = $what . ' ' . self::how( $place['edit_with'], __( 'It is in the page content: update_content with a replacement on this field.', 'wpzoom-ai-connect' ) );
 			}
@@ -531,14 +572,14 @@ class WPZOOM_AI_Accessibility {
 			if ( '0' === $frame->getAttribute( 'width' ) || '0' === $frame->getAttribute( 'height' ) ) {
 				continue;
 			}
-			$src   = $frame->getAttribute( 'src' ) ? $frame->getAttribute( 'src' ) : $frame->getAttribute( 'data-src' );
-			$video = preg_match( '~(?:embed/|video/|youtu\.be/|[?&]v=)([\w-]{6,})~', $src, $m ) ? $m[1] : '';
-			$place = self::placement( $frame, array( $video, $src ) );
-			$item  = self::item( $frame, $place );
+			$src         = $frame->getAttribute( 'src' ) ? $frame->getAttribute( 'src' ) : $frame->getAttribute( 'data-src' );
+			$video       = preg_match( '~(?:embed/|video/|youtu\.be/|[?&]v=)([\w-]{6,})~', $src, $m ) ? $m[1] : '';
+			$place       = self::placement( $frame, array( $video, $src ) );
+			$item        = self::item( $frame, $place );
 			$item['fix'] = __( 'Add a title naming what it shows, e.g. title="Studio tour video".', 'wpzoom-ai-connect' ) . ' '
 				. self::how( $place['edit_with'], __( 'It is in the page content: update_content with a replacement on this iframe.', 'wpzoom-ai-connect' ) )
 				. ( 'content' === $place['edit_with'] ? ' ' . __( 'A YouTube or Vimeo embed block gets its title from the video, so embedding it again usually adds one.', 'wpzoom-ai-connect' ) : '' );
-			$items[] = $item;
+			$items[]     = $item;
 		}
 		return array( 'items' => $items );
 	}
@@ -619,7 +660,10 @@ class WPZOOM_AI_Accessibility {
 			$reasons[] = __( 'These use colors that are not plain (semi-transparent, a gradient, a CSS variable) or text over an image or gradient, so they were not compared.', 'wpzoom-ai-connect' );
 		}
 		if ( $reasons ) {
-			$out['skipped'] = array( 'part' => true, 'reason' => implode( ' ', $reasons ) ) + ( $unknown ? array( 'pairs' => array_slice( $unknown, 0, 10 ) ) : array() );
+			$out['skipped'] = array(
+				'part'   => true,
+				'reason' => implode( ' ', $reasons ),
+			) + ( $unknown ? array( 'pairs' => array_slice( $unknown, 0, 10 ) ) : array() );
 		}
 		return $out;
 	}
@@ -720,12 +764,17 @@ class WPZOOM_AI_Accessibility {
 			}
 			$large       = self::RATIO_LARGE === $threshold;
 			$darker_text = self::luminance( $text ) < self::luminance( $back );
-			$items[] = array(
+			$items[]     = array(
 				'where'      => $where,
 				'snippet'    => sprintf( '<div data-id="%s" data-element_type="widget">', $pair['element_id'] ),
 				'element_id' => $pair['element_id'],
 				'widget'     => $pair['widget'],
-				'settings'   => array_filter( array( 'text' => $pair['text']['setting'], 'background' => $pair['background']['setting'] ?? ( '' !== $pair['background']['from'] ? sprintf( /* translators: %s: Elementor element ID */ __( 'element %s', 'wpzoom-ai-connect' ), $pair['background']['from'] ) : '' ) ) ),
+				'settings'   => array_filter(
+					array(
+						'text'       => $pair['text']['setting'],
+						'background' => $pair['background']['setting'] ?? ( '' !== $pair['background']['from'] ? sprintf( /* translators: %s: Elementor element ID */ __( 'element %s', 'wpzoom-ai-connect' ), $pair['background']['from'] ) : '' ),
+					)
+				),
 				'colors'     => sprintf( /* translators: 1: text color, 2: background color */ __( '%1$s on %2$s', 'wpzoom-ai-connect' ), $pair['text']['value'], $pair['background']['value'] ),
 				'ratio'      => self::format_ratio( $ratio ),
 				'needs'      => self::format_ratio( $threshold ),
@@ -794,7 +843,7 @@ class WPZOOM_AI_Accessibility {
 					self::how( $place['edit_with'], __( 'It is in the page content: update_content with a replacement changing the color in the block comment ("textColor", "backgroundColor" or "style":{"color":…}) together with the matching has-…-color class or style attribute.', 'wpzoom-ai-connect' ) ),
 				)
 			);
-			$items[] = $item;
+			$items[]         = $item;
 		}
 		return $items;
 	}
@@ -815,22 +864,42 @@ class WPZOOM_AI_Accessibility {
 			$class = ' ' . preg_replace( '/\s+/', ' ', $node->getAttribute( 'class' ) ) . ' ';
 			if ( 'background' === $kind ) {
 				if ( preg_match( '/background-image\s*:|background\s*:[^;]*(url\(|gradient)/', $style ) || preg_match( '/ (has-[a-z0-9-]*gradient-background|has-background-gradient|wp-block-cover|wp-block-cover-image) /', $class ) ) {
-					return array( 'value' => 'image', 'node' => $node, 'label' => '' );
+					return array(
+						'value' => 'image',
+						'node'  => $node,
+						'label' => '',
+					);
 				}
 				if ( preg_match( '/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/', $style, $m ) ) {
-					return array( 'value' => trim( $m[1] ), 'node' => $node, 'label' => trim( $m[1] ) );
+					return array(
+						'value' => trim( $m[1] ),
+						'node'  => $node,
+						'label' => trim( $m[1] ),
+					);
 				}
 				if ( preg_match( '/ has-([a-z0-9-]+)-background-color /', $class, $m ) ) {
-					return array( 'value' => 'var:preset|color|' . $m[1], 'node' => $node, 'label' => 'has-' . $m[1] . '-background-color' );
+					return array(
+						'value' => 'var:preset|color|' . $m[1],
+						'node'  => $node,
+						'label' => 'has-' . $m[1] . '-background-color',
+					);
 				}
 			} else {
 				if ( preg_match( '/(?:^|;)\s*color\s*:\s*([^;]+)/', $style, $m ) ) {
-					return array( 'value' => trim( $m[1] ), 'node' => $node, 'label' => trim( $m[1] ) );
+					return array(
+						'value' => trim( $m[1] ),
+						'node'  => $node,
+						'label' => trim( $m[1] ),
+					);
 				}
 				if ( preg_match_all( '/ has-([a-z0-9-]+)-color /', $class, $all ) ) {
 					foreach ( $all[1] as $slug ) {
 						if ( ! preg_match( '/(^|-)(background|border|text|link)$/', $slug ) ) {
-							return array( 'value' => 'var:preset|color|' . $slug, 'node' => $node, 'label' => 'has-' . $slug . '-color' );
+							return array(
+								'value' => 'var:preset|color|' . $slug,
+								'node'  => $node,
+								'label' => 'has-' . $slug . '-color',
+							);
 						}
 					}
 				}
@@ -839,7 +908,11 @@ class WPZOOM_AI_Accessibility {
 				break;
 			}
 		}
-		return array( 'value' => '', 'node' => null, 'label' => '' );
+		return array(
+			'value' => '',
+			'node'  => null,
+			'label' => '',
+		);
 	}
 
 	/**
@@ -879,7 +952,10 @@ class WPZOOM_AI_Accessibility {
 				$palette[ strtolower( $match[1] ) ] = trim( $match[2] );
 			}
 		}
-		$body = array( 'color' => '', 'background-color' => '' );
+		$body = array(
+			'color'            => '',
+			'background-color' => '',
+		);
 		// Only a rule for body itself (body, html body, body.custom-background, :where(body)): not ".dark body" or a rule
 		// inside @media, whose "{" precedes the selector, so a dark-mode or print rule does not become the page's colors.
 		if ( preg_match_all( '/(?:^|[};\n])\s*(?::where\(\s*)?(?:html\s+)?body(?:\.[\w-]+)*\)?\s*\{([^}]*)\}/i', $css, $rules ) ) {
@@ -909,7 +985,7 @@ class WPZOOM_AI_Accessibility {
 			return $palette[ strtolower( $m[1] ) ] ?? $value;
 		}
 		if ( preg_match( '/^var\(\s*--([a-z0-9-]+)\s*(?:,\s*([^)]+))?\)$/i', $value, $m ) ) {
-			$name = strtolower( $m[1] );
+			$name  = strtolower( $m[1] );
 			$found = $palette[ $name ] ?? $palette[ (string) preg_replace( '/^wp--preset--color--/', '', $name ) ] ?? trim( $m[2] ?? '' );
 			return '' !== $found && $found !== $value ? self::resolve_preset( $found, $palette ) : $value;
 		}
@@ -945,7 +1021,10 @@ class WPZOOM_AI_Accessibility {
 			$tool_name   = 'theme_settings' === $tool ? 'wpzoom_update_theme_settings' : 'update_global_styles';
 			$items[]     = array(
 				'where'      => $pair['area'],
-				'settings'   => array( 'text' => $pair['text']['id'], 'background' => $pair['background']['id'] ),
+				'settings'   => array(
+					'text'       => $pair['text']['id'],
+					'background' => $pair['background']['id'],
+				),
 				'colors'     => sprintf( /* translators: 1: text color, 2: background color */ __( '%1$s on %2$s', 'wpzoom-ai-connect' ), $pair['text']['value'], $pair['background']['value'] ),
 				'ratio'      => self::format_ratio( $ratio ),
 				'needs'      => self::format_ratio( $pair['threshold'] ),
@@ -1009,11 +1088,15 @@ class WPZOOM_AI_Accessibility {
 			if ( preg_match( self::STATE, $hay ) || preg_match( self::NOT_TEXT, $hay ) ) {
 				continue;
 			}
-			$color['tokens'] = self::tokens( $color['id'] );
-			$kind            = preg_match( self::BACKGROUND, $hay ) ? 'backgrounds' : 'texts';
+			$color['tokens']                          = self::tokens( $color['id'] );
+			$kind                                     = preg_match( self::BACKGROUND, $hay ) ? 'backgrounds' : 'texts';
 			$sections[ $color['section'] ][ $kind ][] = $color;
 		}
-		$page = '' !== $page_bg ? array( 'id' => 'page', 'label' => __( 'the page background', 'wpzoom-ai-connect' ), 'value' => $page_bg ) : null;
+		$page = '' !== $page_bg ? array(
+			'id'    => 'page',
+			'label' => __( 'the page background', 'wpzoom-ai-connect' ),
+			'value' => $page_bg,
+		) : null;
 
 		$pairs = array();
 		foreach ( $sections as $section ) {
@@ -1039,8 +1122,16 @@ class WPZOOM_AI_Accessibility {
 					continue;
 				}
 				$pairs[] = array(
-					'text'       => array( 'id' => $text['id'], 'label' => $text['label'], 'value' => $text['value'] ),
-					'background' => array( 'id' => $bg['id'], 'label' => $bg['label'], 'value' => $bg['value'] ),
+					'text'       => array(
+						'id'    => $text['id'],
+						'label' => $text['label'],
+						'value' => $text['value'],
+					),
+					'background' => array(
+						'id'    => $bg['id'],
+						'label' => $bg['label'],
+						'value' => $bg['value'],
+					),
 					'threshold'  => preg_match( self::LARGE, $text['id'] . ' ' . $text['label'] ) ? self::RATIO_LARGE : self::RATIO_TEXT,
 					'area'       => $text['section_title'],
 				);
@@ -1057,7 +1148,7 @@ class WPZOOM_AI_Accessibility {
 	 * @param array $palette Palette slug => color.
 	 */
 	public static function block_theme_pairs( array $styles, array $palette = array() ): array {
-		$get = static function ( array $path ) use ( $styles ) {
+		$get     = static function ( array $path ) use ( $styles ) {
 			$value = $styles;
 			foreach ( $path as $key ) {
 				if ( ! is_array( $value ) || ! isset( $value[ $key ] ) ) {
@@ -1073,8 +1164,12 @@ class WPZOOM_AI_Accessibility {
 			}
 			return $value;
 		};
-		$root = $resolve( $get( array( 'color', 'background' ) ) );
-		$root = array( 'id' => 'styles.color.background', 'label' => __( 'Background', 'wpzoom-ai-connect' ), 'value' => '' !== $root ? $root : '#ffffff' );
+		$root    = $resolve( $get( array( 'color', 'background' ) ) );
+		$root    = array(
+			'id'    => 'styles.color.background',
+			'label' => __( 'Background', 'wpzoom-ai-connect' ),
+			'value' => '' !== $root ? $root : '#ffffff',
+		);
 
 		$pairs = array();
 		$add   = static function ( string $id, string $label, string $value, array $bg, float $threshold ) use ( &$pairs, $resolve ) {
@@ -1083,7 +1178,11 @@ class WPZOOM_AI_Accessibility {
 				return;
 			}
 			$pairs[] = array(
-				'text'       => array( 'id' => $id, 'label' => $label, 'value' => $value ),
+				'text'       => array(
+					'id'    => $id,
+					'label' => $label,
+					'value' => $value,
+				),
 				'background' => $bg,
 				'threshold'  => $threshold,
 				'area'       => __( 'Styles', 'wpzoom-ai-connect' ),
@@ -1093,7 +1192,17 @@ class WPZOOM_AI_Accessibility {
 		$add( 'styles.elements.link.color.text', __( 'Links', 'wpzoom-ai-connect' ), $get( array( 'elements', 'link', 'color', 'text' ) ), $root, self::RATIO_TEXT );
 		$add( 'styles.elements.heading.color.text', __( 'Headings', 'wpzoom-ai-connect' ), $get( array( 'elements', 'heading', 'color', 'text' ) ), $root, self::RATIO_LARGE );
 		$button_bg = $resolve( $get( array( 'elements', 'button', 'color', 'background' ) ) );
-		$add( 'styles.elements.button.color.text', __( 'Button text', 'wpzoom-ai-connect' ), $get( array( 'elements', 'button', 'color', 'text' ) ), '' !== $button_bg ? array( 'id' => 'styles.elements.button.color.background', 'label' => __( 'Button background', 'wpzoom-ai-connect' ), 'value' => $button_bg ) : $root, self::RATIO_TEXT );
+		$add(
+			'styles.elements.button.color.text',
+			__( 'Button text', 'wpzoom-ai-connect' ),
+			$get( array( 'elements', 'button', 'color', 'text' ) ),
+			'' !== $button_bg ? array(
+				'id'    => 'styles.elements.button.color.background',
+				'label' => __( 'Button background', 'wpzoom-ai-connect' ),
+				'value' => $button_bg,
+			) : $root,
+			self::RATIO_TEXT
+		);
 		return $pairs;
 	}
 
@@ -1122,7 +1231,10 @@ class WPZOOM_AI_Accessibility {
 	 */
 	public static function parse_color( string $value ): ?array {
 		$value = strtolower( trim( $value ) );
-		$names = array( 'white' => '#ffffff', 'black' => '#000000' );
+		$names = array(
+			'white' => '#ffffff',
+			'black' => '#000000',
+		);
 		$value = $names[ $value ] ?? $value;
 		if ( preg_match( '/^#([0-9a-f]{3})$/', $value, $m ) ) {
 			$value = '#' . $m[1][0] . $m[1][0] . $m[1][1] . $m[1][1] . $m[1][2] . $m[1][2];
@@ -1242,29 +1354,47 @@ class WPZOOM_AI_Accessibility {
 		if ( $post instanceof WP_Post ) {
 			$elementor = $xpath->query( sprintf( '//*[@data-elementor-id="%d"]', $post->ID ) )->item( 0 );
 			if ( $elementor && self::inside( $el, $elementor ) ) {
-				return array( 'in_content' => false, 'edit_with' => 'elementor' );
+				return array(
+					'in_content' => false,
+					'edit_with'  => 'elementor',
+				);
 			}
 		}
 		if ( self::inside( $el, self::content_root( $xpath ) ) ) {
 			if ( ! $post instanceof WP_Post ) {
-				return array( 'in_content' => true, 'edit_with' => 'content' );
+				return array(
+					'in_content' => true,
+					'edit_with'  => 'content',
+				);
 			}
 			foreach ( $needles as $needle ) {
 				$needle = trim( (string) $needle );
 				if ( strlen( $needle ) >= 3 && ( false !== strpos( $post->post_content, $needle ) || false !== strpos( $post->post_content, esc_attr( $needle ) ) ) ) {
-					return array( 'in_content' => true, 'edit_with' => 'content' );
+					return array(
+						'in_content' => true,
+						'edit_with'  => 'content',
+					);
 				}
 			}
-			return array( 'in_content' => false, 'edit_with' => 'report' ); // a pattern, shortcode or plugin output.
+			return array(
+				'in_content' => false,
+				'edit_with'  => 'report',
+			); // a pattern, shortcode or plugin output.
 		}
 		for ( $node = $el; $node instanceof DOMElement; $node = $node->parentNode ) {
 			$class = ' ' . $node->getAttribute( 'class' ) . ' ';
 			if ( 'nav' === strtolower( $node->tagName ) || false !== strpos( $class, ' menu-item ' ) || false !== strpos( $class, ' wp-block-navigation ' ) ) {
-				return array( 'in_content' => false, 'edit_with' => 'menu' );
+				return array(
+					'in_content' => false,
+					'edit_with'  => 'menu',
+				);
 			}
 		}
 		$block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
-		return array( 'in_content' => false, 'edit_with' => $block_theme ? 'template' : 'report' );
+		return array(
+			'in_content' => false,
+			'edit_with'  => $block_theme ? 'template' : 'report',
+		);
 	}
 
 	/**
@@ -1454,7 +1584,7 @@ class WPZOOM_AI_Accessibility {
 	 * @param DOMElement $el The element.
 	 */
 	private static function aria_name( DOMXPath $xpath, DOMElement $el ): string {
-		$ids = preg_split( '/\s+/', trim( $el->getAttribute( 'aria-labelledby' ) ), -1, PREG_SPLIT_NO_EMPTY );
+		$ids   = preg_split( '/\s+/', trim( $el->getAttribute( 'aria-labelledby' ) ), -1, PREG_SPLIT_NO_EMPTY );
 		$parts = array();
 		foreach ( $ids as $id ) {
 			$target = $xpath->query( sprintf( '//*[@id="%s"]', str_replace( '"', '', $id ) ) )->item( 0 );
@@ -1513,14 +1643,14 @@ class WPZOOM_AI_Accessibility {
 	 */
 	private static function form_plugin( DOMElement $field ): ?array {
 		$known = array(
-			'wpzf'         => array( 'WPZOOM Forms', 'WPZOOM Forms → All Forms' ),
-			'wpcf7'        => array( 'Contact Form 7', 'Contact → Contact Forms' ),
-			'wpforms'      => array( 'WPForms', 'WPForms → All Forms' ),
-			'gform'        => array( 'Gravity Forms', 'Forms' ),
-			'srfm'         => array( 'SureForms', 'SureForms → All Forms' ),
-			'nf-form'      => array( 'Ninja Forms', 'Ninja Forms → Dashboard' ),
-			'frm_forms'    => array( 'Formidable Forms', 'Formidable → Forms' ),
-			'search-form'  => array( __( 'the theme\'s search form', 'wpzoom-ai-connect' ), __( 'the theme (or the Search block)', 'wpzoom-ai-connect' ) ),
+			'wpzf'        => array( 'WPZOOM Forms', 'WPZOOM Forms → All Forms' ),
+			'wpcf7'       => array( 'Contact Form 7', 'Contact → Contact Forms' ),
+			'wpforms'     => array( 'WPForms', 'WPForms → All Forms' ),
+			'gform'       => array( 'Gravity Forms', 'Forms' ),
+			'srfm'        => array( 'SureForms', 'SureForms → All Forms' ),
+			'nf-form'     => array( 'Ninja Forms', 'Ninja Forms → Dashboard' ),
+			'frm_forms'   => array( 'Formidable Forms', 'Formidable → Forms' ),
+			'search-form' => array( __( 'the theme\'s search form', 'wpzoom-ai-connect' ), __( 'the theme (or the Search block)', 'wpzoom-ai-connect' ) ),
 		);
 		for ( $node = $field->parentNode; $node instanceof DOMElement; $node = $node->parentNode ) {
 			$hay = strtolower( $node->getAttribute( 'class' ) . ' ' . $node->getAttribute( 'id' ) . ( 'search' === strtolower( $node->getAttribute( 'role' ) ) ? ' search-form' : '' ) );

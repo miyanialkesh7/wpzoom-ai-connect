@@ -64,7 +64,13 @@ class WPZOOM_AI_Theme_Settings {
 		$manager      = new WP_Customize_Manager();
 		$wp_customize = $manager; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Core's Customizer code reads the global manager.
 		// What core does on wp_loaded for the Customizer screen: core settings, then the theme's.
-		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function () {
+				return true;
+			},
+			E_WARNING | E_NOTICE | E_DEPRECATED
+		);
 		ob_start();
 		try {
 			$manager->register_controls();
@@ -314,9 +320,9 @@ class WPZOOM_AI_Theme_Settings {
 		if ( isset( self::$sections[ $section_id ] ) ) {
 			return self::$sections[ $section_id ];
 		}
-		$section = $manager->get_section( $section_id );
-		$title   = $section ? self::text( $section->title ) : self::text( $section_id );
-		$panel   = $section && $section->panel ? $manager->get_panel( $section->panel ) : null;
+		$section                       = $manager->get_section( $section_id );
+		$title                         = $section ? self::text( $section->title ) : self::text( $section_id );
+		$panel                         = $section && $section->panel ? $manager->get_panel( $section->panel ) : null;
 		self::$sections[ $section_id ] = array(
 			'title' => $title,
 			'panel' => $panel ? self::text( $panel->title ) : '',
@@ -352,7 +358,10 @@ class WPZOOM_AI_Theme_Settings {
 			$kind    = 'choice';
 			$choices = array();
 			foreach ( get_pages( array( 'number' => 200 ) ) as $page ) {
-				$choices[] = array( 'value' => (string) $page->ID, 'label' => $page->post_title );
+				$choices[] = array(
+					'value' => (string) $page->ID,
+					'label' => $page->post_title,
+				);
 			}
 		} elseif ( ! empty( $control->choices ) && is_array( $control->choices ) && self::range_choices( $control->choices ) ) {
 			// A range slider whose "choices" are per-device ranges, not values: GeneratePress passes
@@ -400,8 +409,8 @@ class WPZOOM_AI_Theme_Settings {
 	 */
 	private static function describe_control( WP_Customize_Control $control, WP_Customize_Setting $setting, ?array $framework, WP_Customize_Manager $manager ): ?array {
 		list( $kind, $choices ) = self::kind_from_control( $control, $framework );
-		$range = 'number' === $kind && ! empty( $control->choices ) && is_array( $control->choices ) && self::range_choices( $control->choices ) ? self::range_for( $control, $setting->id ) : array();
-		$font  = empty( $choices ) && self::is_font_family( $setting->id, $framework['setting']['sanitize_callback'] ?? $setting->sanitize_callback );
+		$range                  = 'number' === $kind && ! empty( $control->choices ) && is_array( $control->choices ) && self::range_choices( $control->choices ) ? self::range_for( $control, $setting->id ) : array();
+		$font                   = empty( $choices ) && self::is_font_family( $setting->id, $framework['setting']['sanitize_callback'] ?? $setting->sanitize_callback );
 		if ( $font ) {
 			$kind    = 'choice';
 			$choices = self::font_choices();
@@ -427,8 +436,8 @@ class WPZOOM_AI_Theme_Settings {
 		} elseif ( 'typography' === $kind && preg_match( '/\[[^\]]+\]$/', $setting->id ) && ! is_array( $default ) ) {
 			$kind = 'text'; // One part of a typography control (font-family, font-size...), stored on its own.
 		}
-		$section   = self::section_info( $manager, (string) $control->section );
-		$label     = self::text( $control->label ? $control->label : ( $framework['control']['label'] ?? '' ) );
+		$section = self::section_info( $manager, (string) $control->section );
+		$label   = self::text( $control->label ? $control->label : ( $framework['control']['label'] ?? '' ) );
 		if ( '' === $label ) {
 			$label = self::humanize( $setting->id );
 		}
@@ -475,7 +484,7 @@ class WPZOOM_AI_Theme_Settings {
 			$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: comma-separated keys */ __( 'Stored as a JSON string with the keys %s; send the whole string shaped like the current value.', 'wpzoom-ai-connect' ), implode( ', ', array_map( 'strval', $json_keys ) ) ) );
 		}
 		if ( 'object' === $kind ) {
-			$keys = implode( ', ', array_map( 'strval', array_keys( $setting->default ) ) );
+			$keys                     = implode( ', ', array_map( 'strval', array_keys( $setting->default ) ) );
 			$described['description'] = trim( $described['description'] . ' ' . sprintf( /* translators: %s: comma-separated keys */ __( 'Structured setting: send an object shaped like its current value (keys: %s); colors inside it take hex or the theme\'s palette slugs.', 'wpzoom-ai-connect' ), $keys ) );
 		}
 		return $described;
@@ -590,8 +599,14 @@ class WPZOOM_AI_Theme_Settings {
 			'ast-font'           => 'text',
 			'ast-html-editor'    => 'html',
 		);
-		$out = array();
-		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		$out   = array();
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function () {
+				return true;
+			},
+			E_WARNING | E_NOTICE | E_DEPRECATED
+		);
 		ob_start();
 		try {
 			$configs = Astra_Customizer::get_js_configs();
@@ -627,7 +642,7 @@ class WPZOOM_AI_Theme_Settings {
 					if ( '' === $title ) {
 						$title = self::section_info( $manager, $section_id )['title'];
 					}
-					$panel = is_array( $section ) && ! empty( $section['panel'] ) && isset( $configs['panels'][ $section['panel'] ] ) ? self::text( $configs['panels'][ $section['panel'] ]['title'] ?? '' ) : '';
+					$panel    = is_array( $section ) && ! empty( $section['panel'] ) && isset( $configs['panels'][ $section['panel'] ] ) ? self::text( $configs['panels'][ $section['panel'] ]['title'] ?? '' ) : '';
 					$sanitize = $config['sanitize_callback'] ?? null;
 					if ( ! $sanitize && class_exists( 'Astra_Customizer_Control_Base' ) && method_exists( 'Astra_Customizer_Control_Base', 'get_sanitize_call' ) ) {
 						$sanitize = Astra_Customizer_Control_Base::get_sanitize_call( $type ); // What Astra itself runs when the Customizer saves this control.
@@ -711,8 +726,14 @@ class WPZOOM_AI_Theme_Settings {
 			'ct-background'     => 'object',
 			'ct-image-uploader' => 'image',
 		);
-		$out = array();
-		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		$out   = array();
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function () {
+				return true;
+			},
+			E_WARNING | E_NOTICE | E_DEPRECATED
+		);
 		ob_start();
 		try {
 			$collected = array();
@@ -758,8 +779,16 @@ class WPZOOM_AI_Theme_Settings {
 				if ( is_array( $default ) && $default && ! in_array( $kind, array( 'typography', 'object' ), true ) ) {
 					$kind = 'object'; // A responsive slider or multi-state value.
 				}
-				$path    = array_values( array_filter( $stack, static function ( $title, $l ) use ( $level ) { return $l < $level && '' !== $title; }, ARRAY_FILTER_USE_BOTH ) );
-				$section = $path ? end( $path ) : 'blocksy';
+				$path      = array_values(
+					array_filter(
+						$stack,
+						static function ( $title, $l ) use ( $level ) {
+							return $l < $level && '' !== $title;
+						},
+						ARRAY_FILTER_USE_BOTH
+					)
+				);
+				$section   = $path ? end( $path ) : 'blocksy';
 				$described = array(
 					'id'            => $id,
 					'label'         => self::text( $option['label'] ?? '' ) ? self::text( $option['label'] ) : self::humanize( $id ),
@@ -819,11 +848,11 @@ class WPZOOM_AI_Theme_Settings {
 		$search         = isset( $args['search'] ) ? strtolower( trim( (string) $args['search'] ) ) : '';
 		$include_values = ! isset( $args['include_values'] ) || (bool) $args['include_values'];
 
-		$grouped   = array();
-		$counts    = array();
-		$titles    = array();
+		$grouped = array();
+		$counts  = array();
+		$titles  = array();
 		foreach ( self::catalog() as $id => $described ) {
-			$section = $described['section'];
+			$section            = $described['section'];
 			$counts[ $section ] = ( $counts[ $section ] ?? 0 ) + 1;
 			$titles[ $section ] = $described['section_title'];
 			if ( $section_filter && sanitize_key( $section ) !== $section_filter ) {
@@ -845,11 +874,19 @@ class WPZOOM_AI_Theme_Settings {
 		$total    = 0;
 		foreach ( $grouped as $section => $items ) {
 			$total     += count( $items );
-			$sections[] = array( 'id' => $section, 'title' => $titles[ $section ], 'settings' => $items );
+			$sections[] = array(
+				'id'       => $section,
+				'title'    => $titles[ $section ],
+				'settings' => $items,
+			);
 		}
 		$available = array();
 		foreach ( $counts as $section => $count ) {
-			$available[] = array( 'id' => $section, 'title' => $titles[ $section ], 'settings' => $count );
+			$available[] = array(
+				'id'       => $section,
+				'title'    => $titles[ $section ],
+				'settings' => $count,
+			);
 		}
 		return array(
 			'sections'           => $sections,
@@ -1014,7 +1051,10 @@ class WPZOOM_AI_Theme_Settings {
 		if ( $updated ) {
 			self::after_write();
 		}
-		return array( 'updated' => $updated, 'preview_url' => home_url( '/' ) );
+		return array(
+			'updated'     => $updated,
+			'preview_url' => home_url( '/' ),
+		);
 	}
 
 	/**
@@ -1233,7 +1273,10 @@ class WPZOOM_AI_Theme_Settings {
 			if ( '' === $label || preg_match( '#^(https?:)?//#i', $label ) || preg_match( '/\.(png|jpe?g|svg|gif|webp)$/i', $label ) ) {
 				$label = self::humanize( (string) $value );
 			}
-			$out[] = array( 'value' => (string) $value, 'label' => $label );
+			$out[] = array(
+				'value' => (string) $value,
+				'label' => $label,
+			);
 		}
 		return $out;
 	}

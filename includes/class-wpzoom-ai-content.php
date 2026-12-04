@@ -190,7 +190,7 @@ class WPZOOM_AI_Content {
 			return $post_id;
 		}
 
-		$notes = array();
+		$notes    = array();
 		$taxonomy = get_taxonomy( 'portfolio' );
 		if ( ! empty( $in['categories'] ) && is_array( $in['categories'] ) && $taxonomy && ! current_user_can( $taxonomy->cap->assign_terms ) ) {
 			$notes[] = __( 'Categories were not set: you are not allowed to assign portfolio categories.', 'wpzoom-ai-connect' );
@@ -233,8 +233,8 @@ class WPZOOM_AI_Content {
 			update_post_meta( $post_id, '_wpzb_portfolio_video_url', esc_url_raw( (string) $in['video_url'] ) );
 		}
 
-		$out          = self::post_links( $post_id );
-		$out['notes'] = $notes;
+		$out                 = self::post_links( $post_id );
+		$out['notes']        = $notes;
 		$out['show_on_page'] = sprintf( /* translators: %s: block markup */ __( 'To list portfolio items on a page insert this block: %s', 'wpzoom-ai-connect' ), '<!-- wp:wpzoom-blocks/portfolio {"align":"full","amount":6,"columnsAmount":3,"layout":"grid","categories":["-1"],"showCategoryFilter":true} /-->' );
 		return $out;
 	}
@@ -284,7 +284,10 @@ class WPZOOM_AI_Content {
 				foreach ( (array) ( $field['options'] ?? array() ) as $option ) {
 					$label = sanitize_text_field( is_array( $option ) ? (string) ( $option['label'] ?? '' ) : (string) $option );
 					if ( '' !== $label ) {
-						$options[] = array( 'label' => $label, 'value' => sanitize_title( $label ) );
+						$options[] = array(
+							'label' => $label,
+							'value' => sanitize_title( $label ),
+						);
 					}
 				}
 				$entry['options'] = $options;
@@ -359,7 +362,12 @@ class WPZOOM_AI_Content {
 			$page_id = (int) $in['add_to_page_id'];
 			$page    = get_post( $page_id );
 			if ( $page && current_user_can( 'edit_post', $page_id ) ) {
-				wp_update_post( array( 'ID' => $page_id, 'post_content' => wp_slash( rtrim( $page->post_content ) . "\n\n" . $embed ) ) );
+				wp_update_post(
+					array(
+						'ID'           => $page_id,
+						'post_content' => wp_slash( rtrim( $page->post_content ) . "\n\n" . $embed ),
+					)
+				);
 				$out['added_to_page'] = self::post_links( $page_id );
 			} else {
 				$out['notes'] = array( sprintf( /* translators: %d: page ID */ __( 'Page %d not found or not editable; the form was created but not embedded.', 'wpzoom-ai-connect' ), $page_id ) );
@@ -381,7 +389,7 @@ class WPZOOM_AI_Content {
 		if ( ! self::has_recipes() ) {
 			return new WP_Error( 'wpzoom_no_recipes', __( 'Recipe cards are not available: install and activate Recipe Card Blocks by WPZOOM.', 'wpzoom-ai-connect' ) );
 		}
-		$title = sanitize_text_field( (string) ( $in['title'] ?? '' ) );
+		$title       = sanitize_text_field( (string) ( $in['title'] ?? '' ) );
 		$ingredients = isset( $in['ingredients'] ) && is_array( $in['ingredients'] ) ? $in['ingredients'] : array();
 		$steps       = isset( $in['steps'] ) && is_array( $in['steps'] ) ? $in['steps'] : array();
 		if ( '' === $title || ! $ingredients || ! $steps ) {
@@ -407,13 +415,19 @@ class WPZOOM_AI_Content {
 		}
 
 		$notes = array();
-		$image = array( 'id' => 0, 'url' => '' );
+		$image = array(
+			'id'  => 0,
+			'url' => '',
+		);
 		if ( ! empty( $in['image_url'] ) ) {
 			$attachment = self::sideload_image( (string) $in['image_url'], $post_id, $title );
 			if ( is_wp_error( $attachment ) ) {
 				$notes[] = sprintf( /* translators: %s: error message */ __( 'Recipe image could not be downloaded: %s', 'wpzoom-ai-connect' ), $attachment->get_error_message() );
 			} else {
-				$image = array( 'id' => $attachment, 'url' => wp_get_attachment_url( $attachment ) );
+				$image = array(
+					'id'  => $attachment,
+					'url' => wp_get_attachment_url( $attachment ),
+				);
 				set_post_thumbnail( $post_id, $attachment );
 			}
 		}
@@ -424,13 +438,22 @@ class WPZOOM_AI_Content {
 				$text  = is_array( $item ) ? (string) ( $item['text'] ?? '' ) : (string) $item;
 				$group = is_array( $item ) ? (string) ( $item['group'] ?? '' ) : '';
 				if ( '' !== $group ) {
-					$out[] = array( 'id' => $prefix . wp_unique_id(), 'isGroup' => true, $text_key => $group, $json_key => $group );
+					$out[] = array(
+						'id'      => $prefix . wp_unique_id(),
+						'isGroup' => true,
+						$text_key => $group,
+						$json_key => $group,
+					);
 				}
 				$text = sanitize_text_field( $text );
 				if ( '' === $text ) {
 					continue;
 				}
-				$out[] = array( 'id' => $prefix . wp_unique_id(), $text_key => array( $text ), $json_key => $text );
+				$out[] = array(
+					'id'      => $prefix . wp_unique_id(),
+					$text_key => array( $text ),
+					$json_key => $text,
+				);
 			}
 			return $out;
 		};
@@ -438,9 +461,9 @@ class WPZOOM_AI_Content {
 		$minutes = static function ( $value ): string {
 			return is_numeric( $value ) && $value > 0 ? (string) (int) $value : '';
 		};
-		$prep  = $minutes( $in['prep_time_minutes'] ?? 0 );
-		$cook  = $minutes( $in['cook_time_minutes'] ?? 0 );
-		$total = $minutes( $in['total_time_minutes'] ?? ( (int) $prep + (int) $cook ) );
+		$prep    = $minutes( $in['prep_time_minutes'] ?? 0 );
+		$cook    = $minutes( $in['cook_time_minutes'] ?? 0 );
+		$total   = $minutes( $in['total_time_minutes'] ?? ( (int) $prep + (int) $cook ) );
 
 		$attributes = array(
 			'id'               => 'wpzoom-recipe-card',
@@ -474,36 +497,117 @@ class WPZOOM_AI_Content {
 				),
 			),
 			'details'          => array(
-				array( 'id' => 'detail-item-1', 'iconSet' => 'oldicon', 'icon' => 'food', 'label' => 'Servings', 'unit' => 'servings', 'value' => (string) (int) ( $in['servings'] ?? 4 ) ),
-				array( 'id' => 'detail-item-2', 'iconSet' => 'oldicon', 'icon' => 'clock', 'label' => 'Prep time', 'unit' => 'minutes', 'value' => $prep ),
-				array( 'id' => 'detail-item-3', 'iconSet' => 'foodicons', 'icon' => 'cooking-food-in-a-hot-casserole', 'label' => 'Cooking time', 'unit' => 'minutes', 'value' => $cook ),
-				array( 'id' => 'detail-item-4', 'iconSet' => 'foodicons', 'icon' => 'fire-flames', 'label' => 'Calories', 'unit' => 'kcal', 'value' => $minutes( $in['calories'] ?? 0 ) ),
-				array( 'id' => 'detail-item-5', 'iconSet' => 'fa', '_prefix' => 'far', 'icon' => 'clock' ),
-				array( 'id' => 'detail-item-6', 'iconSet' => 'oldicon', 'icon' => 'chef-cooking' ),
-				array( 'id' => 'detail-item-7', 'iconSet' => 'oldicon', 'icon' => 'food-1' ),
-				array( 'id' => 'detail-item-8', 'iconSet' => 'fa', '_prefix' => 'fas', 'icon' => 'sort-amount-down' ),
-				array( 'id' => 'detail-item-9', 'iconSet' => 'fa', '_prefix' => 'far', 'icon' => 'clock', 'label' => 'Total time', 'unit' => 'minutes', 'value' => $total ),
-				array( 'id' => 'detail-item-10', 'iconSet' => 'fa', '_prefix' => 'fas', 'icon' => 'sort-amount-down', 'value' => 1 ),
+				array(
+					'id'      => 'detail-item-1',
+					'iconSet' => 'oldicon',
+					'icon'    => 'food',
+					'label'   => 'Servings',
+					'unit'    => 'servings',
+					'value'   => (string) (int) ( $in['servings'] ?? 4 ),
+				),
+				array(
+					'id'      => 'detail-item-2',
+					'iconSet' => 'oldicon',
+					'icon'    => 'clock',
+					'label'   => 'Prep time',
+					'unit'    => 'minutes',
+					'value'   => $prep,
+				),
+				array(
+					'id'      => 'detail-item-3',
+					'iconSet' => 'foodicons',
+					'icon'    => 'cooking-food-in-a-hot-casserole',
+					'label'   => 'Cooking time',
+					'unit'    => 'minutes',
+					'value'   => $cook,
+				),
+				array(
+					'id'      => 'detail-item-4',
+					'iconSet' => 'foodicons',
+					'icon'    => 'fire-flames',
+					'label'   => 'Calories',
+					'unit'    => 'kcal',
+					'value'   => $minutes( $in['calories'] ?? 0 ),
+				),
+				array(
+					'id'      => 'detail-item-5',
+					'iconSet' => 'fa',
+					'_prefix' => 'far',
+					'icon'    => 'clock',
+				),
+				array(
+					'id'      => 'detail-item-6',
+					'iconSet' => 'oldicon',
+					'icon'    => 'chef-cooking',
+				),
+				array(
+					'id'      => 'detail-item-7',
+					'iconSet' => 'oldicon',
+					'icon'    => 'food-1',
+				),
+				array(
+					'id'      => 'detail-item-8',
+					'iconSet' => 'fa',
+					'_prefix' => 'fas',
+					'icon'    => 'sort-amount-down',
+				),
+				array(
+					'id'      => 'detail-item-9',
+					'iconSet' => 'fa',
+					'_prefix' => 'far',
+					'icon'    => 'clock',
+					'label'   => 'Total time',
+					'unit'    => 'minutes',
+					'value'   => $total,
+				),
+				array(
+					'id'      => 'detail-item-10',
+					'iconSet' => 'fa',
+					'_prefix' => 'fas',
+					'icon'    => 'sort-amount-down',
+					'value'   => 1,
+				),
 			),
 			'ingredientsTitle' => 'Ingredients',
 			'directionsTitle'  => 'Directions',
 			'notesTitle'       => 'Notes',
 			'ingredients'      => $list( $ingredients, 'name', 'jsonName', 'ingredient-item-' ),
 			'steps'            => $list( $steps, 'text', 'jsonText', 'direction-step-' ),
-			'notes'            => implode( '', array_map( static function ( $n ) { return '<li>' . esc_html( sanitize_text_field( (string) $n ) ) . '</li>'; }, (array) ( $in['notes'] ?? array() ) ) ),
+			'notes'            => implode(
+				'',
+				array_map(
+					static function ( $n ) {
+						return '<li>' . esc_html( sanitize_text_field( (string) $n ) ) . '</li>'; },
+					(array) ( $in['notes'] ?? array() )
+				)
+			),
 		);
 
-		$block   = serialize_block( array( 'blockName' => 'wpzoom-recipe-card/block-recipe-card', 'attrs' => $attributes, 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) );
+		$block   = serialize_block(
+			array(
+				'blockName'    => 'wpzoom-recipe-card/block-recipe-card',
+				'attrs'        => $attributes,
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			)
+		);
 		$content = self::to_blocks( (string) ( $in['intro_content'] ?? '' ) );
 		$content = ( '' !== $content ? $content . "\n\n" : '' ) . $block;
-		$updated = wp_update_post( array( 'ID' => $post_id, 'post_content' => wp_slash( $content ) ), true );
+		$updated = wp_update_post(
+			array(
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $content ),
+			),
+			true
+		);
 		if ( is_wp_error( $updated ) ) {
 			return $updated;
 		}
 
-		$out          = self::post_links( $post_id );
+		$out              = self::post_links( $post_id );
 		$out['post_type'] = $post_type;
-		$out['notes'] = $notes;
+		$out['notes']     = $notes;
 		return $out;
 	}
 }

@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class WPZOOM_AI_Starter_Sites {
 
-	const JOB_BUILD  = 'build-page';
+	const JOB_BUILD = 'build-page';
 
 	/**
 	 * Registers the background job that builds a page.
@@ -153,15 +153,15 @@ class WPZOOM_AI_Starter_Sites {
 			// Remote list unavailable; fine.
 		}
 		return array(
-			'theme'          => wp_get_theme()->get( 'Name' ),
-			'imported_demo'  => $imported ? $imported : null,
-			'demos'          => $demos,
-			'premium_demos'  => array(
-				'note'         => __( 'Premium starter sites come with Inspiro Premium and are imported from the theme, not from here.', 'wpzoom-ai-connect' ),
-				'items'        => $premium,
+			'theme'         => wp_get_theme()->get( 'Name' ),
+			'imported_demo' => $imported ? $imported : null,
+			'demos'         => $demos,
+			'premium_demos' => array(
+				'note'  => __( 'Premium starter sites come with Inspiro Premium and are imported from the theme, not from here.', 'wpzoom-ai-connect' ),
+				'items' => $premium,
 			),
-			'importer_url'   => admin_url( 'admin.php?page=inspiro-demo' ),
-			'how_to_import'  => __( 'This connector does not import demos. Send the user to the Inspiro Starter Sites screen (importer_url) to import the one they pick, after installing any plugins listed in missing_plugins. Once it is imported, adapt its pages, menus and theme settings to their business with the other tools.', 'wpzoom-ai-connect' ),
+			'importer_url'  => admin_url( 'admin.php?page=inspiro-demo' ),
+			'how_to_import' => __( 'This connector does not import demos. Send the user to the Inspiro Starter Sites screen (importer_url) to import the one they pick, after installing any plugins listed in missing_plugins. Once it is imported, adapt its pages, menus and theme settings to their business with the other tools.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -198,7 +198,10 @@ class WPZOOM_AI_Starter_Sites {
 		foreach ( array_unique( array_merge( array( 'wpzoom-forms' ), (array) ( self::demo_plugins()[ $import_id ] ?? array() ) ) ) as $slug ) {
 			$file = self::plugin_file( (string) $slug );
 			if ( '' === $file || ! is_plugin_active( $file ) ) {
-				$missing[] = array( 'slug' => (string) $slug, 'installed' => '' !== $file );
+				$missing[] = array(
+					'slug'      => (string) $slug,
+					'installed' => '' !== $file,
+				);
 			}
 		}
 		return $missing;
@@ -437,11 +440,25 @@ class WPZOOM_AI_Starter_Sites {
 			$existing = trim( (string) $post->post_content );
 			$position = ( isset( $in['position'] ) && 'prepend' === $in['position'] ) ? 'prepend' : 'append';
 			$content  = '' === $existing ? $markup : ( 'prepend' === $position ? $markup . "\n\n" . $existing : $existing . "\n\n" . $markup );
-			$result   = wp_update_post( array( 'ID' => $page_id, 'post_content' => wp_slash( $content ) ), true );
+			$result   = wp_update_post(
+				array(
+					'ID'           => $page_id,
+					'post_content' => wp_slash( $content ),
+				),
+				true
+			);
 		} else {
 			$title   = sanitize_text_field( (string) ( $in['new_page_title'] ?? $default_title ) );
 			$title   = $title ? $title : $default_title;
-			$result  = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => $title, 'post_content' => wp_slash( $markup ) ), true );
+			$result  = wp_insert_post(
+				array(
+					'post_type'    => 'page',
+					'post_status'  => 'draft',
+					'post_title'   => $title,
+					'post_content' => wp_slash( $markup ),
+				),
+				true
+			);
 			$page_id = is_wp_error( $result ) ? 0 : (int) $result;
 			$created = true;
 		}
@@ -659,7 +676,10 @@ class WPZOOM_AI_Starter_Sites {
 		);
 		return array(
 			'job'  => WPZOOM_AI_Jobs::describe( $job ),
-			'plan' => array( 'title' => $plan['title'] ?? '', 'sections' => array_column( (array) ( $plan['sections'] ?? array() ), 'id' ) ),
+			'plan' => array(
+				'title'    => $plan['title'] ?? '',
+				'sections' => array_column( (array) ( $plan['sections'] ?? array() ), 'id' ),
+			),
 			'note' => __( 'The AI writes the copy and the page is built in the background (one to three minutes). Poll wpzoom/job-status with this job id every 20 seconds; the result carries the page link.', 'wpzoom-ai-connect' ),
 		);
 	}
@@ -698,7 +718,11 @@ class WPZOOM_AI_Starter_Sites {
 
 		$progress( 'page', __( 'Creating the page', 'wpzoom-ai-connect' ), 90 );
 		$placed = self::place_markup(
-			array( 'page_id' => $args['page_id'], 'new_page_title' => $args['new_page_title'] ? $args['new_page_title'] : ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) ), 'position' => $args['position'] ),
+			array(
+				'page_id'        => $args['page_id'],
+				'new_page_title' => $args['new_page_title'] ? $args['new_page_title'] : ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) ),
+				'position'       => $args['position'],
+			),
 			(string) $result['markup'],
 			(string) ( $result['title'] ?? __( 'Page', 'wpzoom-ai-connect' ) )
 		);

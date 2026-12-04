@@ -52,7 +52,13 @@ class WPZOOM_AI_Theme_Options {
 		if ( ! self::available() ) {
 			return $defs;
 		}
-		set_error_handler( static function () { return true; }, E_WARNING | E_NOTICE | E_DEPRECATED ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function () {
+				return true;
+			},
+			E_WARNING | E_NOTICE | E_DEPRECATED
+		);
 		try {
 			$all = (array) option::getOptionsArray();
 		} catch ( Throwable $e ) {
@@ -129,13 +135,19 @@ class WPZOOM_AI_Theme_Options {
 		$options = (array) ( $def['options'] ?? array() );
 		if ( 'select-layout' === $def['type'] ) {
 			foreach ( $options as $value => $label ) {
-				$out[] = array( 'value' => (string) $value, 'label' => self::plain( $label ) );
+				$out[] = array(
+					'value' => (string) $value,
+					'label' => self::plain( $label ),
+				);
 			}
 			return $out;
 		}
 		foreach ( $options as $key => $label ) {
 			// The framework's select saves the label itself; associative arrays are rare but keyed by value.
-			$out[] = array( 'value' => is_string( $key ) ? $key : (string) $label, 'label' => self::plain( $label ) );
+			$out[] = array(
+				'value' => is_string( $key ) ? $key : (string) $label,
+				'label' => self::plain( $label ),
+			);
 		}
 		return $out;
 	}
@@ -150,15 +162,15 @@ class WPZOOM_AI_Theme_Options {
 		$kind  = self::kind( (string) $def['type'] );
 		$value = option::get( $id );
 		$out   = array(
-			'id'          => $id,
-			'label'       => self::plain( $def['name'] ?? $id ),
-			'tab'         => $def['_tab'],
-			'section'     => $def['_section'],
-			'type'        => $kind,
-			'value'       => 'checkbox' === $kind ? ( 'on' === $value || true === $value || '1' === $value ) : $value,
-			'default'     => 'checkbox' === $kind ? ( 'on' === ( $def['std'] ?? '' ) ) : ( $def['std'] ?? '' ),
+			'id'      => $id,
+			'label'   => self::plain( $def['name'] ?? $id ),
+			'tab'     => $def['_tab'],
+			'section' => $def['_section'],
+			'type'    => $kind,
+			'value'   => 'checkbox' === $kind ? ( 'on' === $value || true === $value || '1' === $value ) : $value,
+			'default' => 'checkbox' === $kind ? ( 'on' === ( $def['std'] ?? '' ) ) : ( $def['std'] ?? '' ),
 		);
-		$desc = preg_replace( '/\s+/', ' ', self::plain( $def['desc'] ?? '' ) );
+		$desc  = preg_replace( '/\s+/', ' ', self::plain( $def['desc'] ?? '' ) );
 		if ( '' !== $desc ) {
 			$out['description'] = mb_substr( $desc, 0, 300 );
 		}
@@ -169,7 +181,7 @@ class WPZOOM_AI_Theme_Options {
 			$out['value_label'] = get_the_title( (int) $value );
 		}
 		if ( 'category' === $kind && $value ) {
-			$term = get_term( (int) $value );
+			$term               = get_term( (int) $value );
 			$out['value_label'] = $term && ! is_wp_error( $term ) ? $term->name : '';
 		}
 		return $out;
@@ -287,7 +299,12 @@ class WPZOOM_AI_Theme_Options {
 		foreach ( $settings as $id => $value ) {
 			$id = (string) $id;
 			if ( ! isset( $defs[ $id ] ) ) {
-				$close    = array_filter( array_keys( $defs ), static function ( $known ) use ( $id ) { return levenshtein( $known, $id ) <= 3 || false !== strpos( $known, $id ); } );
+				$close    = array_filter(
+					array_keys( $defs ),
+					static function ( $known ) use ( $id ) {
+						return levenshtein( $known, $id ) <= 3 || false !== strpos( $known, $id );
+					}
+				);
 				$errors[] = $close
 					/* translators: 1: option ID, 2: similar option IDs, comma-separated */
 					? sprintf( __( '%1$s: unknown option (did you mean %2$s?)', 'wpzoom-ai-connect' ), $id, implode( ', ', array_slice( $close, 0, 3 ) ) )
@@ -302,7 +319,12 @@ class WPZOOM_AI_Theme_Options {
 			}
 			$old = option::get( $id );
 			option::set( $id, $new );
-			$changed[] = array( 'id' => $id, 'label' => self::plain( $defs[ $id ]['name'] ?? $id ), 'from' => $old, 'to' => $new );
+			$changed[] = array(
+				'id'    => $id,
+				'label' => self::plain( $defs[ $id ]['name'] ?? $id ),
+				'from'  => $old,
+				'to'    => $new,
+			);
 		}
 		if ( ! $changed ) {
 			return new WP_Error( 'wpzoom_option_value', implode( ' ', $errors ) );

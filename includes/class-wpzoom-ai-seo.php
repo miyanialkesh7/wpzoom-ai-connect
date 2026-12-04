@@ -28,10 +28,18 @@ class WPZOOM_AI_SEO {
 	const FIELDS = array( 'title', 'description', 'focus_keyword', 'noindex' );
 
 	/** Yoast's WPSEO_Meta keys, without the _yoast_wpseo_ prefix. */
-	const YOAST_KEYS = array( 'title' => 'title', 'description' => 'metadesc', 'focus_keyword' => 'focuskw' );
+	const YOAST_KEYS = array(
+		'title'         => 'title',
+		'description'   => 'metadesc',
+		'focus_keyword' => 'focuskw',
+	);
 
 	/** Rank Math's post meta keys. */
-	const RANK_MATH_KEYS = array( 'title' => 'rank_math_title', 'description' => 'rank_math_description', 'focus_keyword' => 'rank_math_focus_keyword' );
+	const RANK_MATH_KEYS = array(
+		'title'         => 'rank_math_title',
+		'description'   => 'rank_math_description',
+		'focus_keyword' => 'rank_math_focus_keyword',
+	);
 
 	/** The active SEO plugin: yoast, rank_math or none. */
 	public static function plugin(): string {
@@ -214,9 +222,12 @@ class WPZOOM_AI_SEO {
 				}
 				$option   = ( 'title' === $field ? 'title-' : 'metadesc-' ) . $post->post_type;
 				$template = '' !== $value ? $value : ( class_exists( 'WPSEO_Options' ) && method_exists( 'WPSEO_Options', 'get' ) ? (string) WPSEO_Options::get( $option, '' ) : '' );
-				return self::rendered( $template, static function ( $text ) use ( $post ) {
-					return wpseo_replace_vars( $text, $post );
-				} );
+				return self::rendered(
+					$template,
+					static function ( $text ) use ( $post ) {
+						return wpseo_replace_vars( $text, $post );
+					}
+				);
 			}
 			if ( ! class_exists( '\RankMath\Helper' ) || ! method_exists( '\RankMath\Helper', 'replace_vars' ) ) {
 				return null;
@@ -224,9 +235,12 @@ class WPZOOM_AI_SEO {
 			// Rank Math's own fallback title template when the post type has none.
 			$template = '' !== $value ? $value : (string) self::rank_math_setting( "titles.pt_{$post->post_type}_{$field}", 'title' === $field ? '%title% %sep% %sitename%' : '' );
 			self::rank_math_variables();
-			return self::rendered( $template, static function ( $text ) use ( $post ) {
-				return \RankMath\Helper::replace_vars( $text, $post );
-			} );
+			return self::rendered(
+				$template,
+				static function ( $text ) use ( $post ) {
+					return \RankMath\Helper::replace_vars( $text, $post );
+				}
+			);
 		} catch ( \Throwable $e ) {
 			return null; // a template helper that needs the front end: leave the rendered value out rather than guess.
 		}
@@ -404,9 +418,14 @@ class WPZOOM_AI_SEO {
 		if ( 'focus_keyword' === $field ) {
 			// Rank Math keeps several keywords; the first is the focus keyword. Replace that one and keep the rest.
 			$keywords = self::rank_math_keywords( $post );
-			$rest     = array_values( array_filter( array_slice( $keywords, 1 ), static function ( $k ) use ( $value ) {
-				return strtolower( $k ) !== strtolower( $value );
-			} ) );
+			$rest     = array_values(
+				array_filter(
+					array_slice( $keywords, 1 ),
+					static function ( $k ) use ( $value ) {
+						return strtolower( $k ) !== strtolower( $value );
+					}
+				)
+			);
 			$value    = implode( ',', '' === $value ? $rest : array_merge( array( $value ), $rest ) );
 		}
 		self::meta_write( $post, self::RANK_MATH_KEYS[ $field ], $value );

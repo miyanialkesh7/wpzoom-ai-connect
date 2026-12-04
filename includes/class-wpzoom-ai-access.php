@@ -49,9 +49,16 @@ class WPZOOM_AI_Access {
 		} else {
 			$ids = array_map( 'intval', (array) get_option( self::OPTION, array() ) );
 		}
-		$ids = array_values( array_unique( array_filter( $ids, static function ( $id ) {
-			return $id > 0 && user_can( $id, 'manage_options' );
-		} ) ) );
+		$ids = array_values(
+			array_unique(
+				array_filter(
+					$ids,
+					static function ( $id ) {
+						return $id > 0 && user_can( $id, 'manage_options' );
+					}
+				)
+			)
+		);
 		return $ids;
 	}
 
@@ -89,9 +96,16 @@ class WPZOOM_AI_Access {
 		if ( $ids ) {
 			$ids[] = get_current_user_id();
 		}
-		$ids = array_values( array_unique( array_filter( $ids, static function ( $id ) {
-			return $id > 0 && user_can( $id, 'manage_options' );
-		} ) ) );
+		$ids = array_values(
+			array_unique(
+				array_filter(
+					$ids,
+					static function ( $id ) {
+						return $id > 0 && user_can( $id, 'manage_options' );
+					}
+				)
+			)
+		);
 		update_option( self::OPTION, $ids, false );
 	}
 

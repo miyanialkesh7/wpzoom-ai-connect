@@ -271,7 +271,11 @@ class WPZOOM_AI_Scope {
 	public static function ai_days(): array {
 		$days = get_option( self::AI_DAYS_OPTION );
 		if ( ! is_array( $days ) ) {
-			return array( 'first' => time(), 'last' => '', 'count' => 0 );
+			return array(
+				'first' => time(),
+				'last'  => '',
+				'count' => 0,
+			);
 		}
 		return array(
 			'first' => (int) ( $days['first'] ?? time() ),

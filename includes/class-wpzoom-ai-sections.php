@@ -55,7 +55,7 @@ class WPZOOM_AI_Sections {
 	 * scoped to the sections, for every slug the active theme does not register. primary, secondary,
 	 * header-footer, brown and green come from the palette (see WPZOOM_AI_Catalog::css()).
 	 */
-	const INSPIRO_COLORS = array(
+	const INSPIRO_COLORS        = array(
 		'tertiary'         => '#6c6c77',
 		'lightgrey'        => '#d9d9d9',
 		'foreground'       => '#000000',
@@ -65,14 +65,14 @@ class WPZOOM_AI_Sections {
 		'black'            => '#101010',
 		'titan-white'      => '#e0d8e2',
 	);
-	const INSPIRO_SPACING = array(
+	const INSPIRO_SPACING       = array(
 		'x-small' => '20px',
 		'small'   => '40px',
 		'medium'  => '60px',
 		'large'   => '80px',
 		'x-large' => '100px',
 	);
-	const INSPIRO_FONT_SIZES = array(
+	const INSPIRO_FONT_SIZES    = array(
 		'x-small'  => '14px',
 		'small'    => '16px',
 		'medium'   => '20px',
@@ -439,12 +439,12 @@ class WPZOOM_AI_Sections {
 	 * @return array orientation => [ { id, url } ]
 	 */
 	public static function site_media() {
-		$out = array(
+		$out   = array(
 			'landscape' => array(),
 			'portrait'  => array(),
 			'square'    => array(),
 		);
-		$ids = get_posts(
+		$ids   = get_posts(
 			array(
 				'post_type'      => 'attachment',
 				'post_status'    => 'inherit',
@@ -471,8 +471,8 @@ class WPZOOM_AI_Sections {
 			if ( ! $url ) {
 				continue;
 			}
-			$ratio = (int) $meta['width'] / (int) $meta['height'];
-			$key   = $ratio > 1.15 ? 'landscape' : ( $ratio < 0.87 ? 'portrait' : 'square' );
+			$ratio         = (int) $meta['width'] / (int) $meta['height'];
+			$key           = $ratio > 1.15 ? 'landscape' : ( $ratio < 0.87 ? 'portrait' : 'square' );
 			$out[ $key ][] = array(
 				'id'  => (int) $id,
 				'url' => $url,
@@ -554,7 +554,7 @@ class WPZOOM_AI_Sections {
 			return false;
 		}
 		list( $w, $h ) = self::PLACEHOLDER_SIZES[ $orientation ];
-		$img = imagecreatetruecolor( $w, $h );
+		$img           = imagecreatetruecolor( $w, $h );
 		if ( ! $img ) {
 			return false;
 		}
@@ -647,8 +647,14 @@ class WPZOOM_AI_Sections {
 
 		if ( $premium || $lite ) {
 			$colors = $premium
-				? array( 'primary' => '#0bb4aa', 'secondary' => '#101010' )
-				: array( 'primary' => '#101010', 'secondary' => '#0bb4aa' );
+				? array(
+					'primary'   => '#0bb4aa',
+					'secondary' => '#101010',
+				)
+				: array(
+					'primary'   => '#101010',
+					'secondary' => '#0bb4aa',
+				);
 			foreach ( $palette as $slug => $hex ) {
 				if ( isset( $colors[ $slug ] ) ) {
 					$colors[ $slug ] = $hex;

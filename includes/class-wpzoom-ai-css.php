@@ -45,7 +45,13 @@ class WPZOOM_AI_CSS {
 		$post = WP_Theme_JSON_Resolver::get_user_data_from_wp_global_styles( wp_get_theme(), true );
 		$id   = (int) ( $post['ID'] ?? 0 );
 		$data = json_decode( (string) ( $post['post_content'] ?? '' ), true );
-		return array( 'id' => $id, 'data' => is_array( $data ) ? $data : array( 'version' => 3, 'isGlobalStylesUserThemeJSON' => true ) );
+		return array(
+			'id'   => $id,
+			'data' => is_array( $data ) ? $data : array(
+				'version'                     => 3,
+				'isGlobalStylesUserThemeJSON' => true,
+			),
+		);
 	}
 
 	/**
@@ -88,12 +94,12 @@ class WPZOOM_AI_CSS {
 	public static function get(): array {
 		$css = self::current();
 		return array(
-			'css'          => $css,
-			'length'       => strlen( $css ),
-			'where'        => self::where(),
-			'theme'        => wp_get_theme()->get( 'Name' ),
-			'added_by_ai'  => array_keys( self::blocks( $css ) ),
-			'note'         => __( 'To change the look, add CSS with wpzoom/add-custom-css under a short label. Read the page with inspect_page first to pick selectors that exist.', 'wpzoom-ai-connect' ),
+			'css'         => $css,
+			'length'      => strlen( $css ),
+			'where'       => self::where(),
+			'theme'       => wp_get_theme()->get( 'Name' ),
+			'added_by_ai' => array_keys( self::blocks( $css ) ),
+			'note'        => __( 'To change the look, add CSS with wpzoom/add-custom-css under a short label. Read the page with inspect_page first to pick selectors that exist.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -147,7 +153,13 @@ class WPZOOM_AI_CSS {
 			$data                  = $styles['data'];
 			$data['styles']        = isset( $data['styles'] ) && is_array( $data['styles'] ) ? $data['styles'] : array();
 			$data['styles']['css'] = $css;
-			$result                = wp_update_post( array( 'ID' => $styles['id'], 'post_content' => wp_slash( wp_json_encode( $data ) ) ), true );
+			$result                = wp_update_post(
+				array(
+					'ID'           => $styles['id'],
+					'post_content' => wp_slash( wp_json_encode( $data ) ),
+				),
+				true
+			);
 			return is_wp_error( $result ) ? $result : true;
 		}
 		$result = wp_update_custom_css_post( $css );

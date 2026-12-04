@@ -103,7 +103,10 @@ class WPZOOM_AI_Notices {
 			$review = $choices['review'] ?? 0;
 			if ( 'done' !== $review && (int) $review <= time()
 				&& $days['count'] >= self::REVIEW_DAYS && time() - $days['first'] >= self::REVIEW_AFTER ) {
-				return array( 'id' => 'review', 'variant' => '' );
+				return array(
+					'id'      => 'review',
+					'variant' => '',
+				);
 			}
 			return '';
 		}
@@ -112,7 +115,10 @@ class WPZOOM_AI_Notices {
 		if ( $own_page || ! empty( $choices['setup'] ) || time() - $installed < self::SETUP_AFTER ) {
 			return '';
 		}
-		return array( 'id' => 'setup', 'variant' => self::setup_variant( $connections ) );
+		return array(
+			'id'      => 'setup',
+			'variant' => self::setup_variant( $connections ),
+		);
 	}
 
 	/**
@@ -155,7 +161,14 @@ class WPZOOM_AI_Notices {
 	 */
 	private static function action_url( string $notice, string $choice ): string {
 		return wp_nonce_url(
-			add_query_arg( array( 'action' => self::ACTION, 'notice' => $notice, 'choice' => $choice ), admin_url( 'admin-post.php' ) ),
+			add_query_arg(
+				array(
+					'action' => self::ACTION,
+					'notice' => $notice,
+					'choice' => $choice,
+				),
+				admin_url( 'admin-post.php' )
+			),
 			self::ACTION
 		);
 	}
@@ -188,7 +201,7 @@ class WPZOOM_AI_Notices {
 		$video  = array( __( 'Watch how it works', 'wpzoom-ai-connect' ), WPZOOM_AI_Admin::VIDEO_URL, '', 'external' );
 		switch ( self::$notice['variant'] ) {
 			case 'local':
-				$text    = sprintf(
+				$text = sprintf(
 					/* translators: %s: the site's address, e.g. mysite.local */
 					__( 'This site runs on your own computer (%s), so Claude and ChatGPT cannot reach it: they talk to your site over the internet, through WPZOOM. Install AI Connect on a live site to use it.', 'wpzoom-ai-connect' ),
 					(string) wp_parse_url( home_url(), PHP_URL_HOST )

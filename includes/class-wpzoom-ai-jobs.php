@@ -83,8 +83,8 @@ class WPZOOM_AI_Jobs {
 		);
 		update_option( self::key( $id ), $job, false );
 
-		$index   = (array) get_option( self::INDEX, array() );
-		$index[] = $id;
+		$index    = (array) get_option( self::INDEX, array() );
+		$index[]  = $id;
 		$overflow = count( $index ) - self::KEEP;
 		for ( $i = 0; $i < $overflow; $i++ ) {
 			$old = array_shift( $index );
@@ -185,7 +185,10 @@ class WPZOOM_AI_Jobs {
 				$job['progress'] = max( 0, min( 100, $percent ) );
 			}
 			if ( '' !== $message ) {
-				$job['messages'][] = array( 't' => gmdate( 'H:i:s' ), 'm' => $message );
+				$job['messages'][] = array(
+					't' => gmdate( 'H:i:s' ),
+					'm' => $message,
+				);
 				$job['messages']   = array_slice( $job['messages'], -40 );
 			}
 			self::save( $job );
