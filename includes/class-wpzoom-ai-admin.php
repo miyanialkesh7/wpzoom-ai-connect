@@ -262,9 +262,22 @@ class WPZOOM_AI_Admin {
 		return $out;
 	}
 
+	/**
+	 * A site only its owner's computer or network can reach: localhost, development names, private IP ranges. The same
+	 * rule as the connector's, which refuses to pair these because nothing on the internet can reach them.
+	 */
 	public static function is_local( string $url ): bool {
-		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
-		return in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) || preg_match( '/\.(localhost|test|local)$/', $host );
+		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+		if ( '' === $host ) {
+			return false;
+		}
+		if ( false !== strpos( $host, ':' ) ) { // IPv6
+			return '::1' === $host || (bool) preg_match( '/^(f[cd]|fe80)/', $host );
+		}
+		if ( false === strpos( $host, '.' ) || preg_match( '/\.(local|localhost|test|lan|internal|home\.arpa)$/', $host ) ) {
+			return true;
+		}
+		return (bool) preg_match( '/^(10|127)\.\d+\.\d+\.\d+$|^192\.168\.\d+\.\d+$|^169\.254\.\d+\.\d+$|^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/', $host );
 	}
 
 	/** Everything the screen needs, computed once. */
@@ -321,6 +334,8 @@ class WPZOOM_AI_Admin {
 			'https'          => $https,
 			'app_passwords'  => $app_pw,
 			'can_connect'    => $https && $app_pw,
+			// The connector can't reach a site on this computer or network, so connecting would fail after the approval.
+			'local'          => self::is_local( $home ),
 			'theme'          => $theme,
 			'theme_ok'       => $theme_ok,
 			'settings_total' => $settings_total,
@@ -535,7 +550,7 @@ class WPZOOM_AI_Admin {
 		$prompts    = self::prompts( $s );
 		$warnings   = array_values( array_filter( $s['diagnosis']['checks'], static function ( $c ) { return 'warn' === $c['status']; } ) );
 		$theme_name = $s['theme']->get( 'Name' );
-		$can_click  = $s['can_connect'] && $s['has_api'];
+		$can_click  = $s['can_connect'] && $s['has_api'] && ! $s['local'];
 		$account    = '';
 		foreach ( $s['connections'] as $c ) {
 			if ( '' !== $c['account'] ) {
@@ -550,6 +565,8 @@ class WPZOOM_AI_Admin {
 			$badge = array( 'warn', __( 'Connected, waiting for your AI', 'wpzoom-ai-connect' ) );
 		} elseif ( $connected ) {
 			$badge = array( 'ok', sprintf( /* translators: %s: user display name */ __( 'Connected as %s', 'wpzoom-ai-connect' ), $s['connections'][0]['user'] ) );
+		} elseif ( $s['local'] ) {
+			$badge = array( 'warn', __( 'Local site', 'wpzoom-ai-connect' ) );
 		} elseif ( ! $s['can_connect'] ) {
 			$badge = array( 'warn', __( 'Needs HTTPS', 'wpzoom-ai-connect' ) );
 		} else {
@@ -605,6 +622,12 @@ class WPZOOM_AI_Admin {
 					}
 					if ( ! $s['has_api'] ) {
 						self::notice( 'warn', esc_html__( 'This plugin needs WordPress 6.9 or newer. Update WordPress from Dashboard → Updates, then come back.', 'wpzoom-ai-connect' ) );
+					} elseif ( $s['local'] && ! $connected ) {
+						self::notice( 'warn', esc_html( sprintf(
+							/* translators: %s: site address, like localhost/wp */
+							__( '%s runs on your computer or a private network, so your AI can\'t reach it from the internet. Install AI Connect on a site that is online (a staging site works), or put this one online first.', 'wpzoom-ai-connect' ),
+							$s['site_label']
+						) ) );
 					} elseif ( ! $s['can_connect'] && ! $connected ) {
 						self::notice( 'warn', $s['https']
 							? esc_html__( 'Application passwords are turned off on this site, so AI assistants cannot sign in. A security plugin usually does this; allow them and reload this page.', 'wpzoom-ai-connect' )
@@ -710,7 +733,7 @@ class WPZOOM_AI_Admin {
 											<?php $connect_label = sprintf( /* translators: %s: site host */ __( 'Connect %s', 'wpzoom-ai-connect' ), $s['site_label'] ); ?>
 											<a class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" href="<?php echo esc_url( $s['connect_url'] ); ?>" title="<?php echo esc_attr( $connect_label ); ?>"><span class="wzai-btn__label"><?php echo esc_html( $connect_label ); ?></span></a>
 										<?php else : ?>
-											<span class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" aria-disabled="true"><?php esc_html_e( 'Connect this site', 'wpzoom-ai-connect' ); ?></span>
+											<span class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" aria-disabled="true"><?php echo esc_html( $s['local'] ? __( 'Put this site online to connect', 'wpzoom-ai-connect' ) : __( 'Connect this site', 'wpzoom-ai-connect' ) ); ?></span>
 										<?php endif; ?>
 									</div>
 									<div class="wzai-card__foot"><?php esc_html_e( 'You can disconnect any time from this page.', 'wpzoom-ai-connect' ); ?></div>
