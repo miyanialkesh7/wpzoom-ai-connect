@@ -45,6 +45,7 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
 		add_action( 'admin_post_wpzoom_ai_access', array( __CLASS__, 'handle_access' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'in_admin_header', array( __CLASS__, 'quiet_notices' ), PHP_INT_MAX );
 		add_filter( 'plugin_action_links_' . plugin_basename( WPZOOM_AI_CONNECT_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
@@ -95,6 +96,23 @@ class WPZOOM_AI_Admin {
 			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON ),
 			59
 		);
+	}
+
+	/**
+	 * On this screen only, other plugins' and themes' admin notices are left out ("required plugins are inactive" and the
+	 * like): the setup steps are the page. This plugin's own notices stay. in_admin_header runs just before the notice hooks.
+	 */
+	public static function quiet_notices(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'toplevel_page_' . self::PAGE !== $screen->id ) {
+			return;
+		}
+		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices' ) as $hook ) {
+			remove_all_actions( $hook );
+		}
+		if ( class_exists( 'WPZOOM_AI_Notices' ) ) {
+			add_action( 'admin_notices', array( 'WPZOOM_AI_Notices', 'render' ) );
+		}
 	}
 
 	/** Old Settings-menu links and the post-activation redirect both land on the welcome screen. */
@@ -301,13 +319,21 @@ class WPZOOM_AI_Admin {
 	}
 
 	/**
-	 * Whether a URL points at a local development host (localhost, 127.0.0.1, .test, .local), where AI apps cannot reach the site.
-	 *
-	 * @param string $url The site address.
+	 * A site only its owner's computer or network can reach: localhost, development names, private IP ranges. The same
+	 * rule as the connector's, which refuses to pair these because nothing on the internet can reach them.
 	 */
 	public static function is_local( string $url ): bool {
-		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
-		return in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) || preg_match( '/\.(localhost|test|local)$/', $host );
+		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+		if ( '' === $host ) {
+			return false;
+		}
+		if ( false !== strpos( $host, ':' ) ) { // IPv6
+			return '::1' === $host || (bool) preg_match( '/^(f[cd]|fe80)/', $host );
+		}
+		if ( false === strpos( $host, '.' ) || preg_match( '/\.(local|localhost|test|lan|internal|home\.arpa)$/', $host ) ) {
+			return true;
+		}
+		return (bool) preg_match( '/^(10|127)\.\d+\.\d+\.\d+$|^192\.168\.\d+\.\d+$|^169\.254\.\d+\.\d+$|^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/', $host );
 	}
 
 	/** Everything the screen needs, computed once. */
@@ -364,6 +390,8 @@ class WPZOOM_AI_Admin {
 			'https'          => $https,
 			'app_passwords'  => $app_pw,
 			'can_connect'    => $https && $app_pw,
+			// The connector can't reach a site on this computer or network, so connecting would fail after the approval.
+			'local'          => self::is_local( $home ),
 			'theme'          => $theme,
 			'theme_ok'       => $theme_ok,
 			'settings_total' => $settings_total,
@@ -379,15 +407,103 @@ class WPZOOM_AI_Admin {
 			'last_ai_call'   => WPZOOM_AI_Scope::last_ai_call( $connections ),
 			'abilities'      => self::abilities(),
 			'site_label'     => preg_replace( '#^https?://#', '', untrailingslashit( $home ) ),
+			// The account's Site report for this site: the connector finds it by address (it doesn't share its id with the site).
+			'report_url'     => self::CONNECTOR_ORIGIN . '/report?host=' . rawurlencode( preg_replace( '#^https?://#', '', untrailingslashit( $home ) ) ),
 			'connect_url'    => add_query_arg( array_map( 'rawurlencode', $connect ), self::CONNECTOR_ORIGIN . '/connect' ),
 		);
 	}
 
 	/**
-	 * Prompts worth trying on this particular site.
-	 *
-	 * @param array $s The screen state.
+	 * Free WPZOOM plugins from WordPress.org that the AI can drive through this plugin, with their state on this site and
+	 * the action that comes next: core's own installer and activation links, never an automatic install.
 	 */
+	private static function more_plugins(): array {
+		$list = array(
+			array(
+				'slug'   => 'wpzoom-forms',
+				'icon'   => 'form',
+				'name'   => __( 'WPZOOM Forms', 'wpzoom-ai-connect' ),
+				'about'  => __( 'Contact, booking and quote forms. Your AI builds the whole form from a description and puts it on a page.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Add a booking request form to the Contact page', 'wpzoom-ai-connect' ),
+			),
+			array(
+				'slug'   => 'wpzoom-portfolio',
+				'icon'   => 'grid',
+				'name'   => __( 'WPZOOM Portfolio', 'wpzoom-ai-connect' ),
+				'about'  => __( 'A filterable portfolio of your projects. Your AI adds the items with their images, categories and text.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Add a portfolio item for my latest project', 'wpzoom-ai-connect' ),
+			),
+			array(
+				'slug'   => 'recipe-card-blocks-by-wpzoom',
+				'icon'   => 'layout',
+				'name'   => __( 'Recipe Card Blocks', 'wpzoom-ai-connect' ),
+				'about'  => __( 'Recipe cards with ingredients, steps, times and the details search engines show. Your AI writes them from a post or a description.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Turn my latest post into a recipe card', 'wpzoom-ai-connect' ),
+			),
+		);
+		if ( did_action( 'elementor/loaded' ) ) {
+			$list[] = array(
+				'slug'   => 'wpzoom-elementor-addons',
+				'icon'   => 'brush',
+				'name'   => __( 'WPZOOM Addons for Elementor', 'wpzoom-ai-connect' ),
+				'about'  => __( 'Team members, pricing tables, sliders and more Elementor widgets. Your AI fills them in on your Elementor pages.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Update the prices in the pricing table on my homepage', 'wpzoom-ai-connect' ),
+			);
+		}
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$installed = array();
+		foreach ( array_keys( get_plugins() ) as $file ) {
+			$installed[ dirname( $file ) ][] = $file;
+		}
+		$can_install  = current_user_can( 'install_plugins' ) && ! ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );
+		$can_activate = current_user_can( 'activate_plugins' );
+		foreach ( $list as &$item ) {
+			// An active PRO version (same folder plus -pro) counts too; the free one, named on the card, is the one to activate.
+			$files          = array_merge( $installed[ $item['slug'] ] ?? array(), $installed[ $item['slug'] . '-pro' ] ?? array() );
+			$active         = array_filter( $files, 'is_plugin_active' );
+			$item['state']  = $active ? 'active' : ( $files ? 'installed' : 'missing' );
+			$item['action'] = array();
+			$page           = 'https://wordpress.org/plugins/' . $item['slug'] . '/';
+			if ( 'installed' === $item['state'] ) {
+				$item['action'] = $can_activate
+					? array( __( 'Activate', 'wpzoom-ai-connect' ), wp_nonce_url( admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $files[0] ) ), 'activate-plugin_' . $files[0] ), true )
+					: array();
+			} elseif ( 'missing' === $item['state'] ) {
+				$item['action'] = $can_install
+					? array( __( 'Install free', 'wpzoom-ai-connect' ), wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=' . $item['slug'] ), 'install-plugin_' . $item['slug'] ), true )
+					: array( __( 'See on WordPress.org', 'wpzoom-ai-connect' ), $page, false, true );
+			}
+		}
+		unset( $item );
+		return $list;
+	}
+
+	/** Inspiro Premium, first in "Give your AI more to work with": whether it is this site's theme, and the card's words. */
+	private static function inspiro_card(): array {
+		$premium = class_exists( 'WPZOOM_AI_Starter_Sites' ) && WPZOOM_AI_Starter_Sites::premium_importer();
+		$lite    = ! $premium && 'inspiro' === get_template();
+		$page    = add_query_arg(
+			array( 'utm_source' => 'ai-connect', 'utm_medium' => 'plugin', 'utm_campaign' => $lite ? 'inspiro-lite' : 'more-from-wpzoom' ),
+			'https://www.wpzoom.com/themes/inspiro/'
+		);
+		return array(
+			'active' => $premium,
+			'about'  => $lite
+				? __( 'The full version of the Inspiro theme you use: more starter sites for Elementor and the block editor, video backgrounds and more settings your AI changes by name. Its license also raises your AI Connect allowance to 500 tool calls a day.', 'wpzoom-ai-connect' )
+				: __( 'Business, portfolio and video sites, with starter sites for Elementor or the block editor. Your AI knows its settings by name: colors, fonts, header and footer layouts. Its license also raises your AI Connect allowance to 500 tool calls a day.', 'wpzoom-ai-connect' ),
+			'action' => $premium ? array() : array( $lite ? __( 'Go Premium', 'wpzoom-ai-connect' ) : __( 'Inspiro Premium', 'wpzoom-ai-connect' ), $page, true, true ),
+			'demos'  => array(
+				__( '70+ Starter Sites', 'wpzoom-ai-connect' ),
+				add_query_arg( array( 'utm_source' => 'ai-connect', 'utm_medium' => 'plugin', 'utm_campaign' => $lite ? 'inspiro-lite' : 'more-from-wpzoom' ), 'https://www.wpzoom.com/themes/inspiro/starter-sites/' ),
+				false,
+				true,
+			),
+		);
+	}
+
+	/** Prompts worth trying on this particular site. */
 	private static function prompts( array $s ): array {
 		$prompts   = array( __( 'Show me my site overview', 'wpzoom-ai-connect' ) );
 		$prompts[] = $s['diagnosis']['summary']['warnings'] > 0
@@ -615,7 +731,7 @@ class WPZOOM_AI_Admin {
 		$prompts    = self::prompts( $s );
 		$warnings   = array_values( array_filter( $s['diagnosis']['checks'], static function ( $c ) { return 'warn' === $c['status']; } ) );
 		$theme_name = $s['theme']->get( 'Name' );
-		$can_click  = $s['can_connect'] && $s['has_api'];
+		$can_click  = $s['can_connect'] && $s['has_api'] && ! $s['local'];
 		$account    = '';
 		foreach ( $s['connections'] as $c ) {
 			if ( '' !== $c['account'] ) {
@@ -630,6 +746,8 @@ class WPZOOM_AI_Admin {
 			$badge = array( 'warn', __( 'Connected, waiting for your AI', 'wpzoom-ai-connect' ) );
 		} elseif ( $connected ) {
 			$badge = array( 'ok', sprintf( /* translators: %s: user display name */ __( 'Connected as %s', 'wpzoom-ai-connect' ), $s['connections'][0]['user'] ) );
+		} elseif ( $s['local'] ) {
+			$badge = array( 'warn', __( 'Local site', 'wpzoom-ai-connect' ) );
 		} elseif ( ! $s['can_connect'] ) {
 			$badge = array( 'warn', __( 'Needs HTTPS', 'wpzoom-ai-connect' ) );
 		} else {
@@ -685,6 +803,12 @@ class WPZOOM_AI_Admin {
 					}
 					if ( ! $s['has_api'] ) {
 						self::notice( 'warn', esc_html__( 'This plugin needs WordPress 6.9 or newer. Update WordPress from Dashboard → Updates, then come back.', 'wpzoom-ai-connect' ) );
+					} elseif ( $s['local'] && ! $connected ) {
+						self::notice( 'warn', esc_html( sprintf(
+							/* translators: %s: site address, like localhost/wp */
+							__( '%s runs on your computer or a private network, so your AI can\'t reach it from the internet. Install AI Connect on a site that is online (a staging site works), or put this one online first.', 'wpzoom-ai-connect' ),
+							$s['site_label']
+						) ) );
 					} elseif ( ! $s['can_connect'] && ! $connected ) {
 						self::notice( 'warn', $s['https']
 							? esc_html__( 'Application passwords are turned off on this site, so AI assistants cannot sign in. A security plugin usually does this; allow them and reload this page.', 'wpzoom-ai-connect' )
@@ -714,6 +838,7 @@ class WPZOOM_AI_Admin {
 								<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( self::tab_url( 'can' ) ); ?>"><?php esc_html_e( 'What can it do?', 'wpzoom-ai-connect' ); ?> &rarr;</a>
 							<?php elseif ( $connected ) : ?>
 								<a class="wzai-btn wzai-btn--primary" href="https://claude.ai/new" target="_blank" rel="noopener" data-open-ai><?php esc_html_e( 'Open Claude', 'wpzoom-ai-connect' ); ?></a>
+								<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( $s['report_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Your site report', 'wpzoom-ai-connect' ); ?> &nearr;</a>
 								<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( self::tab_url( 'can' ) ); ?>"><?php esc_html_e( 'What can it do?', 'wpzoom-ai-connect' ); ?> &rarr;</a>
 							<?php elseif ( $can_click ) : ?>
 								<a class="wzai-btn wzai-btn--primary" href="<?php echo esc_url( $s['connect_url'] ); ?>"><?php esc_html_e( 'Connect this site', 'wpzoom-ai-connect' ); ?></a>
@@ -789,7 +914,7 @@ class WPZOOM_AI_Admin {
 											<?php $connect_label = sprintf( /* translators: %s: site host */ __( 'Connect %s', 'wpzoom-ai-connect' ), $s['site_label'] ); ?>
 											<a class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" href="<?php echo esc_url( $s['connect_url'] ); ?>" title="<?php echo esc_attr( $connect_label ); ?>"><span class="wzai-btn__label"><?php echo esc_html( $connect_label ); ?></span></a>
 										<?php else : ?>
-											<span class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" aria-disabled="true"><?php esc_html_e( 'Connect this site', 'wpzoom-ai-connect' ); ?></span>
+											<span class="wzai-btn wzai-btn--primary wzai-btn--lg wzai-btn--block" aria-disabled="true"><?php echo esc_html( $s['local'] ? __( 'Put this site online to connect', 'wpzoom-ai-connect' ) : __( 'Connect this site', 'wpzoom-ai-connect' ) ); ?></span>
 										<?php endif; ?>
 									</div>
 									<div class="wzai-card__foot"><?php esc_html_e( 'You can disconnect any time from this page.', 'wpzoom-ai-connect' ); ?></div>
@@ -918,14 +1043,17 @@ class WPZOOM_AI_Admin {
 								$kinds
 									? sprintf( /* translators: %s: list of content types */ __( 'Ready on this site: %s. Describe what you need and it builds it.', 'wpzoom-ai-connect' ), implode( ', ', array_map( static function ( $k ) use ( $kind_label ) { return $kind_label[ $k ]; }, $kinds ) ) )
 									: __( 'Add WPZOOM Forms, Portfolio or Recipe Card and your AI can create them by description.', 'wpzoom-ai-connect' ),
-								array(), $kinds ? '' : 'wzai-card--soft', '',
+								$kinds ? array() : array( array( __( 'Get the plugins', 'wpzoom-ai-connect' ), self::tab_url( 'can', 'wzai-more' ) ) ), $kinds ? '' : 'wzai-card--soft', '',
 								in_array( 'forms', $kinds, true ) ? __( 'Add a booking request form to the Contact page', 'wpzoom-ai-connect' )
 									: ( in_array( 'portfolio', $kinds, true ) ? __( 'Add a portfolio item for my latest project', 'wpzoom-ai-connect' )
 									: ( in_array( 'recipes', $kinds, true ) ? __( 'Turn my latest post into a recipe card', 'wpzoom-ai-connect' )
 									: __( 'Add a contact section to my homepage', 'wpzoom-ai-connect' ) ) ) );
 							self::card( 'shield', __( 'Checkups', 'wpzoom-ai-connect' ),
 								$s['diagnosis']['summary']['verdict'] ? $s['diagnosis']['summary']['verdict'] . ' ' . __( 'License, HTTPS, permalinks, front page, slideshow and menus are checked.', 'wpzoom-ai-connect' ) : __( 'Ask your AI for a checkup of license, HTTPS, permalinks, front page and menus.', 'wpzoom-ai-connect' ),
-								array( array( $warnings ? __( 'See what to fix', 'wpzoom-ai-connect' ) : __( 'See the checkup', 'wpzoom-ai-connect' ), self::tab_url( 'checkup' ) ) ),
+								array_merge(
+									array( array( $warnings ? __( 'See what to fix', 'wpzoom-ai-connect' ) : __( 'See the checkup', 'wpzoom-ai-connect' ), self::tab_url( 'checkup' ) ) ),
+									$connected ? array( array( __( 'Site report', 'wpzoom-ai-connect' ), $s['report_url'], false, true ) ) : array()
+								),
 								'wzai-card--soft',
 								$warnings ? ' <span class="wzai-badge wzai-badge--warn">' . esc_html( sprintf( /* translators: %d: count */ _n( '%d to fix', '%d to fix', count( $warnings ), 'wpzoom-ai-connect' ), count( $warnings ) ) ) . '</span>' : ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'All good', 'wpzoom-ai-connect' ) . '</span>',
 								__( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' ) );
@@ -933,6 +1061,38 @@ class WPZOOM_AI_Admin {
 								__( 'Your AI works as the WordPress user who connected, asks before changing anything, and loses access the moment you disconnect.', 'wpzoom-ai-connect' ),
 								array( array( __( 'Your WPZOOM AI account', 'wpzoom-ai-connect' ), self::CONNECTOR_ORIGIN . '/sites', false, true ) ), 'wzai-card--soft', '',
 								__( 'Show me what you changed this week and undo the last change', 'wpzoom-ai-connect' ) );
+							?>
+						</div>
+					</section>
+
+					<section class="wzai-section" id="wzai-more">
+						<div class="wzai-section__head">
+							<h2><?php esc_html_e( 'Give your AI more to work with', 'wpzoom-ai-connect' ); ?></h2>
+							<p><?php esc_html_e( 'The WPZOOM theme and free plugins your AI can use through AI Connect.', 'wpzoom-ai-connect' ); ?></p>
+						</div>
+						<div class="wzai-grid wzai-grid--3">
+							<?php
+							$inspiro = self::inspiro_card();
+							self::card(
+								'palette',
+								__( 'Inspiro Premium theme', 'wpzoom-ai-connect' ),
+								$inspiro['about'],
+								array_values( array_filter( array( $inspiro['action'], $inspiro['demos'] ) ) ),
+								$inspiro['active'] ? '' : 'wzai-card--soft',
+								$inspiro['active'] ? ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'Active', 'wpzoom-ai-connect' ) . '</span>' : '',
+								__( 'Make the header dark and use a serif font for headings', 'wpzoom-ai-connect' )
+							);
+							foreach ( self::more_plugins() as $item ) {
+								self::card(
+									$item['icon'],
+									$item['name'],
+									$item['about'],
+									$item['action'] ? array( $item['action'] ) : array(),
+									'active' === $item['state'] ? '' : 'wzai-card--soft',
+									'active' === $item['state'] ? ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'Active', 'wpzoom-ai-connect' ) . '</span>' : '',
+									$item['prompt']
+								);
+							}
 							?>
 						</div>
 					</section>
@@ -944,7 +1104,17 @@ class WPZOOM_AI_Admin {
 						$checks = $s['diagnosis']['checks'];
 						usort( $checks, static function ( $a, $b ) use ( $order ) { return ( $order[ $a['status'] ] ?? 1 ) <=> ( $order[ $b['status'] ] ?? 1 ); } );
 						?>
-						<section class="wzai-section wzai-section--first" id="wzai-checkups">
+						<?php if ( $connected ) : ?>
+						<section class="wzai-section wzai-section--first" id="wzai-report">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Site report', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'WPZOOM also opens your home page in a real browser, on a computer and a phone, and grades design, content, search, accessibility, phone and errors. Each finding says what to tell your AI to fix it.', 'wpzoom-ai-connect' ); ?></p>
+							</div>
+							<div class="wzai-card__actions"><a class="wzai-btn wzai-btn--primary" href="<?php echo esc_url( $s['report_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See your site report', 'wpzoom-ai-connect' ); ?> &nearr;</a></div>
+							<div class="wzai-card__foot"><?php esc_html_e( 'It opens in your WPZOOM AI account. Sign in with the email you connected this site with.', 'wpzoom-ai-connect' ); ?></div>
+						</section>
+						<?php endif; ?>
+						<section class="wzai-section<?php echo $connected ? '' : ' wzai-section--first'; ?>" id="wzai-checkups">
 							<div class="wzai-section__head">
 								<h2><?php echo esc_html( $warnings ? __( 'Worth fixing', 'wpzoom-ai-connect' ) : __( 'All good', 'wpzoom-ai-connect' ) ); ?></h2>
 								<p><?php echo esc_html( $warnings ? __( 'Your AI can do most of these: say "run a checkup and fix what you can".', 'wpzoom-ai-connect' ) : __( 'Nothing to fix on this site right now. Your AI runs the same checkup when you ask for one.', 'wpzoom-ai-connect' ) ); ?></p>

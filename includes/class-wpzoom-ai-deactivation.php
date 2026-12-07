@@ -139,6 +139,7 @@ class WPZOOM_AI_Deactivation {
 							</div>
 						<?php endforeach; ?>
 
+						<?php if ( 'in_use' === self::setup_stage() ) : // "Would you recommend it" means nothing before an AI has used the site ?>
 						<div class="wzai-deact__nps">
 							<h3><?php esc_html_e( 'One more quick question:', 'wpzoom-ai-connect' ); ?></h3>
 							<p><?php esc_html_e( 'How likely are you to recommend AI Connect to a friend or colleague?', 'wpzoom-ai-connect' ); ?></p>
@@ -152,6 +153,7 @@ class WPZOOM_AI_Deactivation {
 								<span><?php esc_html_e( 'Extremely likely', 'wpzoom-ai-connect' ); ?></span>
 							</div>
 						</div>
+						<?php endif; ?>
 					</form>
 				</div>
 				<div class="wzai-deact__footer">
@@ -241,7 +243,7 @@ class WPZOOM_AI_Deactivation {
 				$data[ $field ] = mb_substr( sanitize_textarea_field( (string) $input[ $field ] ), 0, 1000 );
 			}
 		}
-		if ( isset( $input['nps_score'] ) && '' !== $input['nps_score'] && is_numeric( $input['nps_score'] ) ) {
+		if ( isset( $input['nps_score'] ) && '' !== $input['nps_score'] && is_numeric( $input['nps_score'] ) && 'in_use' === self::setup_stage() ) {
 			$data['nps_score'] = (string) max( 0, min( 5, (int) $input['nps_score'] ) );
 		}
 		if ( '1' === $data['user_consent'] ) {
