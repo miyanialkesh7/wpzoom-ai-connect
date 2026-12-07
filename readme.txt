@@ -134,7 +134,6 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 
 = 0.14.0 =
 * New: link to your site report
-* New: Inspiro Premium and free WPZOOM plugins your AI can use
 * Local sites are flagged before you try to connect
 * Other plugins' notices are hidden on the AI Connect screen
 * Fixes & improvements
