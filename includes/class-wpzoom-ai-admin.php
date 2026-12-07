@@ -375,6 +375,73 @@ class WPZOOM_AI_Admin {
 		);
 	}
 
+	/**
+	 * Free WPZOOM plugins from WordPress.org that the AI can drive through this plugin, with their state on this site and
+	 * the action that comes next: core's own installer and activation links, never an automatic install.
+	 */
+	private static function more_plugins(): array {
+		$list = array(
+			array(
+				'slug'   => 'wpzoom-forms',
+				'icon'   => 'form',
+				'name'   => __( 'WPZOOM Forms', 'wpzoom-ai-connect' ),
+				'about'  => __( 'Contact, booking and quote forms. Your AI builds the whole form from a description and puts it on a page.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Add a booking request form to the Contact page', 'wpzoom-ai-connect' ),
+			),
+			array(
+				'slug'   => 'wpzoom-portfolio',
+				'icon'   => 'grid',
+				'name'   => __( 'WPZOOM Portfolio', 'wpzoom-ai-connect' ),
+				'about'  => __( 'A filterable portfolio of your projects. Your AI adds the items with their images, categories and text.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Add a portfolio item for my latest project', 'wpzoom-ai-connect' ),
+			),
+			array(
+				'slug'   => 'recipe-card-blocks-by-wpzoom',
+				'icon'   => 'layout',
+				'name'   => __( 'Recipe Card Blocks', 'wpzoom-ai-connect' ),
+				'about'  => __( 'Recipe cards with ingredients, steps, times and the details search engines show. Your AI writes them from a post or a description.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Turn my latest post into a recipe card', 'wpzoom-ai-connect' ),
+			),
+		);
+		if ( did_action( 'elementor/loaded' ) ) {
+			$list[] = array(
+				'slug'   => 'wpzoom-elementor-addons',
+				'icon'   => 'brush',
+				'name'   => __( 'WPZOOM Addons for Elementor', 'wpzoom-ai-connect' ),
+				'about'  => __( 'Team members, pricing tables, sliders and more Elementor widgets. Your AI fills them in on your Elementor pages.', 'wpzoom-ai-connect' ),
+				'prompt' => __( 'Update the prices in the pricing table on my homepage', 'wpzoom-ai-connect' ),
+			);
+		}
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$installed = array();
+		foreach ( array_keys( get_plugins() ) as $file ) {
+			$installed[ dirname( $file ) ][] = $file;
+		}
+		$can_install  = current_user_can( 'install_plugins' ) && ! ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );
+		$can_activate = current_user_can( 'activate_plugins' );
+		foreach ( $list as &$item ) {
+			// An active PRO version (same folder plus -pro) counts too; the free one, named on the card, is the one to activate.
+			$files          = array_merge( $installed[ $item['slug'] ] ?? array(), $installed[ $item['slug'] . '-pro' ] ?? array() );
+			$active         = array_filter( $files, 'is_plugin_active' );
+			$item['state']  = $active ? 'active' : ( $files ? 'installed' : 'missing' );
+			$item['action'] = array();
+			$page           = 'https://wordpress.org/plugins/' . $item['slug'] . '/';
+			if ( 'installed' === $item['state'] ) {
+				$item['action'] = $can_activate
+					? array( __( 'Activate', 'wpzoom-ai-connect' ), wp_nonce_url( admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $files[0] ) ), 'activate-plugin_' . $files[0] ), true )
+					: array();
+			} elseif ( 'missing' === $item['state'] ) {
+				$item['action'] = $can_install
+					? array( __( 'Install free', 'wpzoom-ai-connect' ), wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=' . $item['slug'] ), 'install-plugin_' . $item['slug'] ), true )
+					: array( __( 'See on WordPress.org', 'wpzoom-ai-connect' ), $page, false, true );
+			}
+		}
+		unset( $item );
+		return $list;
+	}
+
 	/** Prompts worth trying on this particular site. */
 	private static function prompts( array $s ): array {
 		$prompts   = array( __( 'Show me my site overview', 'wpzoom-ai-connect' ) );
@@ -880,7 +947,7 @@ class WPZOOM_AI_Admin {
 								$kinds
 									? sprintf( /* translators: %s: list of content types */ __( 'Ready on this site: %s. Describe what you need and it builds it.', 'wpzoom-ai-connect' ), implode( ', ', array_map( static function ( $k ) use ( $kind_label ) { return $kind_label[ $k ]; }, $kinds ) ) )
 									: __( 'Add WPZOOM Forms, Portfolio or Recipe Card and your AI can create them by description.', 'wpzoom-ai-connect' ),
-								array(), $kinds ? '' : 'wzai-card--soft', '',
+								$kinds ? array() : array( array( __( 'Get the plugins', 'wpzoom-ai-connect' ), self::tab_url( 'can', 'wzai-more' ) ) ), $kinds ? '' : 'wzai-card--soft', '',
 								in_array( 'forms', $kinds, true ) ? __( 'Add a booking request form to the Contact page', 'wpzoom-ai-connect' )
 									: ( in_array( 'portfolio', $kinds, true ) ? __( 'Add a portfolio item for my latest project', 'wpzoom-ai-connect' )
 									: ( in_array( 'recipes', $kinds, true ) ? __( 'Turn my latest post into a recipe card', 'wpzoom-ai-connect' )
@@ -898,6 +965,28 @@ class WPZOOM_AI_Admin {
 								__( 'Your AI works as the WordPress user who connected, asks before changing anything, and loses access the moment you disconnect.', 'wpzoom-ai-connect' ),
 								array( array( __( 'Your WPZOOM AI account', 'wpzoom-ai-connect' ), self::CONNECTOR_ORIGIN . '/sites', false, true ) ), 'wzai-card--soft', '',
 								__( 'Show me what you changed this week and undo the last change', 'wpzoom-ai-connect' ) );
+							?>
+						</div>
+					</section>
+
+					<section class="wzai-section" id="wzai-more">
+						<div class="wzai-section__head">
+							<h2><?php esc_html_e( 'Give your AI more to work with', 'wpzoom-ai-connect' ); ?></h2>
+							<p><?php esc_html_e( 'Free WPZOOM plugins from WordPress.org that your AI can use through AI Connect.', 'wpzoom-ai-connect' ); ?></p>
+						</div>
+						<div class="wzai-grid wzai-grid--3">
+							<?php
+							foreach ( self::more_plugins() as $item ) {
+								self::card(
+									$item['icon'],
+									$item['name'],
+									$item['about'],
+									$item['action'] ? array( $item['action'] ) : array(),
+									'active' === $item['state'] ? '' : 'wzai-card--soft',
+									'active' === $item['state'] ? ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'Active', 'wpzoom-ai-connect' ) . '</span>' : '',
+									$item['prompt']
+								);
+							}
 							?>
 						</div>
 					</section>
