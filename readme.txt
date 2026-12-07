@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.13.0
+Stable tag: 0.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,10 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 8. Settings: choose which custom post types your AI may read or edit.
 
 == Changelog ==
+
+= 0.14.0 =
+* New: Site report. Once the site is connected, "Your site report" opens its report in your WPZOOM AI account: your home page checked in a real browser on a computer and a phone, with grades for design, content, search, accessibility, phone and errors, and what to tell your AI to fix each finding. Find it at the top of the AI Connect screen, on the Checkups card and on the Site checkup tab.
+* Improved: the Get started tab says what the free plan includes and links to today's usage and the plans.
 
 = 0.13.0 =
 * New: the AI Connect screen is split into tabs (Get started, What it can do, Site checkup, Settings and Developers), so there is less scrolling. It opens on Get started until your AI has used the site, then on What it can do.

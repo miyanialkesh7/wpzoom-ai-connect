@@ -336,6 +336,8 @@ class WPZOOM_AI_Admin {
 			'last_ai_call'   => WPZOOM_AI_Scope::last_ai_call( $connections ),
 			'abilities'      => self::abilities(),
 			'site_label'     => preg_replace( '#^https?://#', '', untrailingslashit( $home ) ),
+			// The account's Site report for this site: the connector finds it by address (it doesn't share its id with the site).
+			'report_url'     => self::CONNECTOR_ORIGIN . '/report?host=' . rawurlencode( preg_replace( '#^https?://#', '', untrailingslashit( $home ) ) ),
 			'connect_url'    => add_query_arg( array_map( 'rawurlencode', $connect ), self::CONNECTOR_ORIGIN . '/connect' ),
 		);
 	}
@@ -632,6 +634,7 @@ class WPZOOM_AI_Admin {
 								<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( self::tab_url( 'can' ) ); ?>"><?php esc_html_e( 'What can it do?', 'wpzoom-ai-connect' ); ?> &rarr;</a>
 							<?php elseif ( $connected ) : ?>
 								<a class="wzai-btn wzai-btn--primary" href="https://claude.ai/new" target="_blank" rel="noopener" data-open-ai><?php esc_html_e( 'Open Claude', 'wpzoom-ai-connect' ); ?></a>
+								<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( $s['report_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Your site report', 'wpzoom-ai-connect' ); ?> &nearr;</a>
 								<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( self::tab_url( 'can' ) ); ?>"><?php esc_html_e( 'What can it do?', 'wpzoom-ai-connect' ); ?> &rarr;</a>
 							<?php elseif ( $can_click ) : ?>
 								<a class="wzai-btn wzai-btn--primary" href="<?php echo esc_url( $s['connect_url'] ); ?>"><?php esc_html_e( 'Connect this site', 'wpzoom-ai-connect' ); ?></a>
@@ -843,7 +846,10 @@ class WPZOOM_AI_Admin {
 									: __( 'Add a contact section to my homepage', 'wpzoom-ai-connect' ) ) ) );
 							self::card( 'shield', __( 'Checkups', 'wpzoom-ai-connect' ),
 								$s['diagnosis']['summary']['verdict'] ? $s['diagnosis']['summary']['verdict'] . ' ' . __( 'License, HTTPS, permalinks, front page, slideshow and menus are checked.', 'wpzoom-ai-connect' ) : __( 'Ask your AI for a checkup of license, HTTPS, permalinks, front page and menus.', 'wpzoom-ai-connect' ),
-								array( array( $warnings ? __( 'See what to fix', 'wpzoom-ai-connect' ) : __( 'See the checkup', 'wpzoom-ai-connect' ), self::tab_url( 'checkup' ) ) ),
+								array_merge(
+									array( array( $warnings ? __( 'See what to fix', 'wpzoom-ai-connect' ) : __( 'See the checkup', 'wpzoom-ai-connect' ), self::tab_url( 'checkup' ) ) ),
+									$connected ? array( array( __( 'Site report', 'wpzoom-ai-connect' ), $s['report_url'], false, true ) ) : array()
+								),
 								'wzai-card--soft',
 								$warnings ? ' <span class="wzai-badge wzai-badge--warn">' . esc_html( sprintf( /* translators: %d: count */ _n( '%d to fix', '%d to fix', count( $warnings ), 'wpzoom-ai-connect' ), count( $warnings ) ) ) . '</span>' : ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'All good', 'wpzoom-ai-connect' ) . '</span>',
 								__( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' ) );
@@ -862,7 +868,17 @@ class WPZOOM_AI_Admin {
 						$checks = $s['diagnosis']['checks'];
 						usort( $checks, static function ( $a, $b ) use ( $order ) { return ( $order[ $a['status'] ] ?? 1 ) <=> ( $order[ $b['status'] ] ?? 1 ); } );
 						?>
-						<section class="wzai-section wzai-section--first" id="wzai-checkups">
+						<?php if ( $connected ) : ?>
+						<section class="wzai-section wzai-section--first" id="wzai-report">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Site report', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'WPZOOM also opens your home page in a real browser, on a computer and a phone, and grades design, content, search, accessibility, phone and errors. Each finding says what to tell your AI to fix it.', 'wpzoom-ai-connect' ); ?></p>
+							</div>
+							<div class="wzai-card__actions"><a class="wzai-btn wzai-btn--primary" href="<?php echo esc_url( $s['report_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See your site report', 'wpzoom-ai-connect' ); ?> &nearr;</a></div>
+							<div class="wzai-card__foot"><?php esc_html_e( 'It opens in your WPZOOM AI account. Sign in with the email you connected this site with.', 'wpzoom-ai-connect' ); ?></div>
+						</section>
+						<?php endif; ?>
+						<section class="wzai-section<?php echo $connected ? '' : ' wzai-section--first'; ?>" id="wzai-checkups">
 							<div class="wzai-section__head">
 								<h2><?php echo esc_html( $warnings ? __( 'Worth fixing', 'wpzoom-ai-connect' ) : __( 'All good', 'wpzoom-ai-connect' ) ); ?></h2>
 								<p><?php echo esc_html( $warnings ? __( 'Your AI can do most of these: say "run a checkup and fix what you can".', 'wpzoom-ai-connect' ) : __( 'Nothing to fix on this site right now. Your AI runs the same checkup when you ask for one.', 'wpzoom-ai-connect' ) ); ?></p>
