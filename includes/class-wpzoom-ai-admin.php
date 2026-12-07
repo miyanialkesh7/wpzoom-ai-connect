@@ -456,6 +456,12 @@ class WPZOOM_AI_Admin {
 				? __( 'The full version of the Inspiro theme you use: more starter sites for Elementor and the block editor, video backgrounds and more settings your AI changes by name. Its license also raises your AI Connect allowance to 500 tool calls a day.', 'wpzoom-ai-connect' )
 				: __( 'Business, portfolio and video sites, with starter sites for Elementor or the block editor. Your AI knows its settings by name: colors, fonts, header and footer layouts. Its license also raises your AI Connect allowance to 500 tool calls a day.', 'wpzoom-ai-connect' ),
 			'action' => $premium ? array() : array( $lite ? __( 'Upgrade to Premium', 'wpzoom-ai-connect' ) : __( 'See Inspiro Premium', 'wpzoom-ai-connect' ), $page, true, true ),
+			'demos'  => array(
+				__( 'View 70+ Starter Sites', 'wpzoom-ai-connect' ),
+				add_query_arg( array( 'utm_source' => 'ai-connect', 'utm_medium' => 'plugin', 'utm_campaign' => $lite ? 'inspiro-lite' : 'more-from-wpzoom' ), 'https://www.wpzoom.com/themes/inspiro/starter-sites/' ),
+				false,
+				true,
+			),
 		);
 	}
 
@@ -998,7 +1004,7 @@ class WPZOOM_AI_Admin {
 								'palette',
 								__( 'Inspiro Premium theme', 'wpzoom-ai-connect' ),
 								$inspiro['about'],
-								$inspiro['action'] ? array( $inspiro['action'] ) : array(),
+								array_values( array_filter( array( $inspiro['action'], $inspiro['demos'] ) ) ),
 								$inspiro['active'] ? '' : 'wzai-card--soft',
 								$inspiro['active'] ? ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'Active', 'wpzoom-ai-connect' ) . '</span>' : '',
 								__( 'Make the header dark and use a serif font for headings', 'wpzoom-ai-connect' )
