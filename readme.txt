@@ -135,6 +135,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 = 0.14.0 =
 * New: Site report. Once the site is connected, "Your site report" opens its report in your WPZOOM AI account: your home page checked in a real browser on a computer and a phone, with grades for design, content, search, accessibility, phone and errors, and what to tell your AI to fix each finding. Find it at the top of the AI Connect screen, on the Checkups card and on the Site checkup tab.
 * Improved: on a site that runs on your computer or a private network (localhost, .local, .test, private IP addresses), the screen says up front that your AI can't reach it, instead of a Connect button that fails after you approve.
+* Improved: notices from other plugins and themes no longer show on the AI Connect screen, so the setup steps come first.
 * Improved: the Get started tab says what the free plan includes and links to today's usage and the plans.
 
 = 0.13.0 =

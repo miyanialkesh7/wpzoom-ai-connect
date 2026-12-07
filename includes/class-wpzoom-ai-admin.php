@@ -39,6 +39,7 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
 		add_action( 'admin_post_wpzoom_ai_access', array( __CLASS__, 'handle_access' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'in_admin_header', array( __CLASS__, 'quiet_notices' ), PHP_INT_MAX );
 		add_filter( 'plugin_action_links_' . plugin_basename( WPZOOM_AI_CONNECT_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
@@ -75,6 +76,23 @@ class WPZOOM_AI_Admin {
 			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON ),
 			59
 		);
+	}
+
+	/**
+	 * On this screen only, other plugins' and themes' admin notices are left out ("required plugins are inactive" and the
+	 * like): the setup steps are the page. This plugin's own notices stay. in_admin_header runs just before the notice hooks.
+	 */
+	public static function quiet_notices(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'toplevel_page_' . self::PAGE !== $screen->id ) {
+			return;
+		}
+		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices' ) as $hook ) {
+			remove_all_actions( $hook );
+		}
+		if ( class_exists( 'WPZOOM_AI_Notices' ) ) {
+			add_action( 'admin_notices', array( 'WPZOOM_AI_Notices', 'render' ) );
+		}
 	}
 
 	/** Old Settings-menu links and the post-activation redirect both land on the welcome screen. */
