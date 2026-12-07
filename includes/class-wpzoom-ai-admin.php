@@ -442,6 +442,23 @@ class WPZOOM_AI_Admin {
 		return $list;
 	}
 
+	/** Inspiro Premium, first in "Give your AI more to work with": whether it is this site's theme, and the card's words. */
+	private static function inspiro_card(): array {
+		$premium = class_exists( 'WPZOOM_AI_Starter_Sites' ) && WPZOOM_AI_Starter_Sites::premium_importer();
+		$lite    = ! $premium && 'inspiro' === get_template();
+		$page    = add_query_arg(
+			array( 'utm_source' => 'ai-connect', 'utm_medium' => 'plugin', 'utm_campaign' => $lite ? 'inspiro-lite' : 'more-from-wpzoom' ),
+			'https://www.wpzoom.com/themes/inspiro/'
+		);
+		return array(
+			'active' => $premium,
+			'about'  => $lite
+				? __( 'The full version of the Inspiro theme you use: more starter sites for Elementor and the block editor, video backgrounds and more settings your AI changes by name. Its license also raises your AI Connect allowance to 500 tool calls a day.', 'wpzoom-ai-connect' )
+				: __( 'Business, portfolio and video sites, with starter sites for Elementor or the block editor. Your AI knows its settings by name: colors, fonts, header and footer layouts. Its license also raises your AI Connect allowance to 500 tool calls a day.', 'wpzoom-ai-connect' ),
+			'action' => $premium ? array() : array( $lite ? __( 'Upgrade to Premium', 'wpzoom-ai-connect' ) : __( 'See Inspiro Premium', 'wpzoom-ai-connect' ), $page, true, true ),
+		);
+	}
+
 	/** Prompts worth trying on this particular site. */
 	private static function prompts( array $s ): array {
 		$prompts   = array( __( 'Show me my site overview', 'wpzoom-ai-connect' ) );
@@ -972,10 +989,20 @@ class WPZOOM_AI_Admin {
 					<section class="wzai-section" id="wzai-more">
 						<div class="wzai-section__head">
 							<h2><?php esc_html_e( 'Give your AI more to work with', 'wpzoom-ai-connect' ); ?></h2>
-							<p><?php esc_html_e( 'Free WPZOOM plugins from WordPress.org that your AI can use through AI Connect.', 'wpzoom-ai-connect' ); ?></p>
+							<p><?php esc_html_e( 'The WPZOOM theme and free plugins your AI can use through AI Connect.', 'wpzoom-ai-connect' ); ?></p>
 						</div>
 						<div class="wzai-grid wzai-grid--3">
 							<?php
+							$inspiro = self::inspiro_card();
+							self::card(
+								'palette',
+								__( 'Inspiro Premium theme', 'wpzoom-ai-connect' ),
+								$inspiro['about'],
+								$inspiro['action'] ? array( $inspiro['action'] ) : array(),
+								$inspiro['active'] ? '' : 'wzai-card--soft',
+								$inspiro['active'] ? ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'Active', 'wpzoom-ai-connect' ) . '</span>' : '',
+								__( 'Make the header dark and use a serif font for headings', 'wpzoom-ai-connect' )
+							);
 							foreach ( self::more_plugins() as $item ) {
 								self::card(
 									$item['icon'],
