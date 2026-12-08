@@ -79,8 +79,9 @@ also sends `X-WPZOOM-Authorization`; `includes/auth-fallback.php` populates PHP'
 found none.
 
 **Scope of the connection** (`includes/class-wpzoom-ai-scope.php`): requests authenticated with the "WPZOOM AI
-Connect" application password get a permission ceiling through `map_meta_cap` (no install/update/delete of plugins
-and themes, no user or application-password management, no Settings writes, no file editing, no `unfiltered_html`),
+Connect" application password get a permission ceiling through `map_meta_cap` (no install/delete of plugins
+and themes, and no updates unless the site owner switches on "Let your AI install updates" on the Settings tab:
+option `wpzoom_ai_connect_allow_updates`, off by default, which `wpzoom/install-update` needs, no user or application-password management, no Settings writes, no file editing, no `unfiltered_html`),
 may only call `wp/v2` (plugins, themes, users and settings read-only; no application passwords or block directory),
 `wp-abilities/v1`, oEmbed and the index, and are refused by XML-RPC. `wpzoom_ai_connect_allowed_route` adjusts the
 route rule. The user's own sessions and other application passwords are untouched.
