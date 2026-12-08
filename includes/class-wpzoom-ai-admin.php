@@ -36,6 +36,7 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_init', array( __CLASS__, 'maybe_redirect' ) );
 		add_action( 'admin_post_wpzoom_ai_disconnect', array( __CLASS__, 'handle_disconnect' ) );
 		add_action( 'admin_post_wpzoom_ai_css_setting', array( __CLASS__, 'handle_css_setting' ) );
+		add_action( 'admin_post_wpzoom_ai_updates_setting', array( __CLASS__, 'handle_updates_setting' ) );
 		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
 		add_action( 'admin_post_wpzoom_ai_access', array( __CLASS__, 'handle_access' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
@@ -230,6 +231,17 @@ class WPZOOM_AI_Admin {
 		}
 		update_option( WPZOOM_AI_CSS::OPTION, empty( $_POST['allow_css'] ) ? '0' : '1', false );
 		wp_safe_redirect( self::tab_url( 'settings', 'wzai-css', array( 'wzai_css_saved' => 1 ) ) );
+		exit;
+	}
+
+	/** Lets the site owner allow or stop the connection installing theme and plugin updates (off by default). */
+	public static function handle_updates_setting(): void {
+		check_admin_referer( 'wpzoom_ai_updates_setting' );
+		if ( ! WPZOOM_AI_Access::can_see() || ! ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ) ) {
+			wp_die( esc_html__( 'You are not allowed to change this setting.', 'wpzoom-ai-connect' ) );
+		}
+		update_option( WPZOOM_AI_Updates::OPTION, empty( $_POST['allow_updates'] ) ? '0' : '1', false );
+		wp_safe_redirect( self::tab_url( 'settings', 'wzai-updates', array( 'wzai_updates_saved' => 1 ) ) );
 		exit;
 	}
 
@@ -719,6 +731,11 @@ class WPZOOM_AI_Admin {
 							? esc_html__( 'Saved. Your AI may add Additional CSS on this site.', 'wpzoom-ai-connect' )
 							: esc_html__( 'Saved. Your AI can no longer change Additional CSS on this site.', 'wpzoom-ai-connect' ) );
 					}
+					if ( isset( $_GET['wzai_updates_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						self::notice( 'ok', WPZOOM_AI_Updates::allowed_for_connection()
+							? esc_html__( 'Saved. Your AI may install theme and plugin updates on this site, one at a time after you confirm.', 'wpzoom-ai-connect' )
+							: esc_html__( 'Saved. Your AI can no longer install updates on this site.', 'wpzoom-ai-connect' ) );
+					}
 					if ( isset( $_GET['wzai_access_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						$chosen = WPZOOM_AI_Access::chosen();
 						self::notice( 'ok', $chosen
@@ -1072,6 +1089,20 @@ class WPZOOM_AI_Admin {
 								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
 							</form>
 						</section>
+
+					<?php if ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ) : ?>
+						<section class="wzai-section" id="wzai-updates">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Updates', 'wpzoom-ai-connect' ); ?></h2>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'wpzoom_ai_updates_setting' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_updates_setting">
+								<label class="wzai-setting"><input type="checkbox" name="allow_updates" value="1" <?php checked( WPZOOM_AI_Updates::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install updates', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Theme and plugin updates only, one at a time after you confirm. Your AI checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is still updated by you in Dashboard → Updates.', 'wpzoom-ai-connect' ); ?></span></span></label>
+								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
+							</form>
+						</section>
+					<?php endif; ?>
 
 					<?php if ( $post_types ) : ?>
 						<section class="wzai-section" id="wzai-post-types">
