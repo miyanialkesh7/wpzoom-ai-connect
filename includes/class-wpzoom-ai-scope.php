@@ -6,7 +6,8 @@
  * the WPZOOM connector (mcp.wpzoom.com). Requests made with it get a reduced copy of that user's permissions, so
  * even an administrator's connection only works on content, media, menus, design settings and the site's abilities.
  * Whatever happens on the connector's side, through this password it cannot:
- *   - install, update, activate, deactivate or delete plugins and themes, or switch themes;
+ *   - install, activate, deactivate or delete plugins and themes, or switch themes; nor update them unless the site
+ *     owner switches on "Let your AI install updates" on the AI Connect screen (off by default, WPZOOM_AI_Updates);
  *   - create, edit, promote or delete users (itself included), or add and remove application passwords;
  *   - change site options (the Settings screens), languages, privacy tools or multisite settings;
  *   - edit theme or plugin files, or save unfiltered HTML and uploads (content goes through the same filters as
@@ -76,6 +77,9 @@ class WPZOOM_AI_Scope {
 
 	/** Per-user meta capabilities the connection never has, even for the connected user's own account. */
 	const DENIED_USER_CAPS = array( 'edit_user', 'delete_user', 'promote_user', 'remove_user' );
+
+	/** Capabilities the connection has only when the site owner lets the AI install updates (WPZOOM_AI_Updates). */
+	const UPDATE_CAPS = array( 'update_plugins', 'update_themes' );
 
 	/** Capabilities the connection has for reading only (GET and HEAD): the plugin list and the Settings values. */
 	const READ_ONLY_CAPS = array( 'activate_plugins', 'manage_options' );
@@ -177,6 +181,9 @@ class WPZOOM_AI_Scope {
 			return $caps;
 		}
 		$denied = in_array( $cap, self::DENIED_CAPS, true ) || in_array( $cap, self::DENIED_USER_CAPS, true ) || array_intersect( $caps, self::DENIED_CAPS );
+		if ( ! $denied && ! self::is_read_request() && ! WPZOOM_AI_Updates::allowed_for_connection() ) {
+			$denied = in_array( $cap, self::UPDATE_CAPS, true ) || array_intersect( $caps, self::UPDATE_CAPS );
+		}
 		if ( ! $denied && ! self::is_read_request() ) {
 			$read_only = self::$options_ability ? array_diff( self::READ_ONLY_CAPS, array( 'manage_options' ) ) : self::READ_ONLY_CAPS;
 			$denied    = in_array( $cap, $read_only, true ) || array_intersect( $caps, $read_only );

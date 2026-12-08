@@ -42,6 +42,7 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_init', array( __CLASS__, 'maybe_redirect' ) );
 		add_action( 'admin_post_wpzoom_ai_disconnect', array( __CLASS__, 'handle_disconnect' ) );
 		add_action( 'admin_post_wpzoom_ai_css_setting', array( __CLASS__, 'handle_css_setting' ) );
+		add_action( 'admin_post_wpzoom_ai_updates_setting', array( __CLASS__, 'handle_updates_setting' ) );
 		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
 		add_action( 'admin_post_wpzoom_ai_access', array( __CLASS__, 'handle_access' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
@@ -264,6 +265,29 @@ class WPZOOM_AI_Admin {
 		update_option( WPZOOM_AI_CSS::OPTION, empty( $_POST['allow_css'] ) ? '0' : '1', false );
 		wp_safe_redirect( self::tab_url( 'settings', 'wzai-css', array( 'wzai_css_saved' => 1 ) ) );
 		exit;
+	}
+
+	/** Lets the site owner allow or stop the connection installing theme and plugin updates (off by default). */
+	public static function handle_updates_setting(): void {
+		check_admin_referer( 'wpzoom_ai_updates_setting' );
+		if ( ! WPZOOM_AI_Access::can_see() || ! ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ) ) {
+			wp_die( esc_html__( 'You are not allowed to change this setting.', 'wpzoom-ai-connect' ) );
+		}
+		update_option( WPZOOM_AI_Updates::OPTION, empty( $_POST['allow_updates'] ) ? '0' : '1', false );
+		if ( ! empty( $_POST['allow_updates'] ) && ! empty( $_POST['back_to_sites'] ) ) {
+			// Turned on from the Sites page on mcp.wpzoom.com: back there, where Update safely is now offered.
+			add_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_connector_host' ) );
+			wp_safe_redirect( self::CONNECTOR_ORIGIN . '/sites/updates-on?host=' . rawurlencode( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+			exit;
+		}
+		wp_safe_redirect( self::tab_url( 'settings', 'wzai-updates', array( 'wzai_updates_saved' => 1 ) ) );
+		exit;
+	}
+
+	/** The connector's host, for wp_safe_redirect back to its Sites page. */
+	public static function allow_connector_host( array $hosts ): array {
+		$hosts[] = (string) wp_parse_url( self::CONNECTOR_ORIGIN, PHP_URL_HOST );
+		return $hosts;
 	}
 
 	/** Saves which custom post types the connection may read or change. */
@@ -792,6 +816,11 @@ class WPZOOM_AI_Admin {
 							? esc_html__( 'Saved. Your AI may add Additional CSS on this site.', 'wpzoom-ai-connect' )
 							: esc_html__( 'Saved. Your AI can no longer change Additional CSS on this site.', 'wpzoom-ai-connect' ) );
 					}
+					if ( isset( $_GET['wzai_updates_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						self::notice( 'ok', WPZOOM_AI_Updates::allowed_for_connection()
+							? esc_html__( 'Saved. Your AI may install theme and plugin updates on this site, one at a time after you confirm.', 'wpzoom-ai-connect' )
+							: esc_html__( 'Saved. Your AI can no longer install updates on this site.', 'wpzoom-ai-connect' ) );
+					}
 					if ( isset( $_GET['wzai_access_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						$chosen = WPZOOM_AI_Access::chosen();
 						self::notice( 'ok', $chosen
@@ -1134,7 +1163,29 @@ class WPZOOM_AI_Admin {
 					<?php endif; ?>
 
 					<?php if ( 'settings' === $tab ) : ?>
-						<section class="wzai-section wzai-section--first" id="wzai-css">
+						<?php
+						// Linked from the Sites page on mcp.wpzoom.com ("Turn on in WordPress"): the one question, ready to answer.
+						$ask_updates = isset( $_GET['wzai_ask'] ) && 'updates' === sanitize_key( wp_unslash( $_GET['wzai_ask'] ) ) && ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						?>
+						<?php if ( $ask_updates && ! WPZOOM_AI_Updates::allowed_for_connection() ) : ?>
+							<section class="wzai-section wzai-section--first wzai-ask" id="wzai-ask-updates">
+								<div class="wzai-section__head">
+									<h2><?php esc_html_e( 'Let your AI install updates on this site?', 'wpzoom-ai-connect' ); ?></h2>
+									<p><?php esc_html_e( 'Your AI and the Update safely button on mcp.wpzoom.com can then install theme and plugin updates here, one at a time. After each update the homepage is checked, and an update that breaks the site is put back. WordPress itself stays for you to update. You can switch this off below at any time.', 'wpzoom-ai-connect' ); ?></p>
+								</div>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+									<?php wp_nonce_field( 'wpzoom_ai_updates_setting' ); ?>
+									<input type="hidden" name="action" value="wpzoom_ai_updates_setting">
+									<input type="hidden" name="allow_updates" value="1">
+									<input type="hidden" name="back_to_sites" value="1">
+									<button type="submit" class="wzai-btn wzai-btn--primary"><?php esc_html_e( 'Turn on and go back', 'wpzoom-ai-connect' ); ?></button>
+									<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( self::tab_url( 'settings' ) ); ?>"><?php esc_html_e( 'Not now', 'wpzoom-ai-connect' ); ?></a>
+								</form>
+							</section>
+						<?php elseif ( $ask_updates ) : ?>
+							<?php self::notice( 'ok', esc_html__( 'Your AI may already install updates on this site.', 'wpzoom-ai-connect' ) . ' <a href="' . esc_url( self::CONNECTOR_ORIGIN . '/sites' ) . '">' . esc_html__( 'Back to your sites', 'wpzoom-ai-connect' ) . '</a>' ); ?>
+						<?php endif; ?>
+						<section class="wzai-section<?php echo $ask_updates && ! WPZOOM_AI_Updates::allowed_for_connection() ? '' : ' wzai-section--first'; ?>" id="wzai-css">
 							<div class="wzai-section__head">
 								<h2><?php esc_html_e( 'Design', 'wpzoom-ai-connect' ); ?></h2>
 							</div>
@@ -1145,6 +1196,20 @@ class WPZOOM_AI_Admin {
 								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
 							</form>
 						</section>
+
+					<?php if ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ) : ?>
+						<section class="wzai-section" id="wzai-updates">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Updates', 'wpzoom-ai-connect' ); ?></h2>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'wpzoom_ai_updates_setting' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_updates_setting">
+								<label class="wzai-setting"><input type="checkbox" name="allow_updates" value="1" <?php checked( WPZOOM_AI_Updates::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install updates', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Theme and plugin updates only, one at a time after you confirm. Your AI checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is still updated by you in Dashboard → Updates.', 'wpzoom-ai-connect' ); ?></span></span></label>
+								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
+							</form>
+						</section>
+					<?php endif; ?>
 
 					<?php if ( $post_types ) : ?>
 						<section class="wzai-section" id="wzai-post-types">
