@@ -162,6 +162,7 @@ function wpzoom_ai_connect_register_site_abilities() {
 			array(
 				'type' => array( 'type' => 'string', 'enum' => array( 'theme', 'plugin' ) ),
 				'slug' => array( 'type' => 'string', 'description' => __( 'From wpzoom/list-updates: the theme folder (e.g. "inspiro") or the plugin file (e.g. "akismet/akismet.php"; the folder name works too)', 'wpzoom-ai-connect' ) ),
+				'version' => array( 'type' => 'string', 'description' => __( 'The new version the user approved, from wpzoom/list-updates. If the update on offer is another version by now, nothing is installed.', 'wpzoom-ai-connect' ) ),
 			),
 			array( 'type', 'slug' )
 		),

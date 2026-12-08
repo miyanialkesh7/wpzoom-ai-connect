@@ -194,6 +194,7 @@ class WPZOOM_AI_Updates {
 			'listed'          => array( 'themes' => $can_themes, 'plugins' => $can_plugins ),
 			'update_url'      => self_admin_url( 'update-core.php' ),
 			'ai_can_install'  => self::allowed_for_connection(),
+			'self_update'     => ( $self = get_option( self::SELF_OPTION ) ) && is_array( $self ) && ( time() - (int) ( $self['at'] ?? 0 ) ) < DAY_IN_SECONDS ? $self : null,
 			'note'            => ! $count
 				? __( 'Everything listed is up to date. Pass refresh: true to ask the update servers again.', 'wpzoom-ai-connect' )
 				: ( self::allowed_for_connection()
@@ -228,14 +229,137 @@ class WPZOOM_AI_Updates {
 		return array( 'state' => 'ok', 'detail' => __( 'The homepage loads.', 'wpzoom-ai-connect' ) );
 	}
 
+	/** Option holding the outcome of AI Connect updating itself, which runs after the answer is sent. */
+	const SELF_OPTION = 'wpzoom_ai_connect_self_update';
+
+	/** Lock name for WP_Upgrader::create_lock: one update at a time (AI apps send several calls at once). */
+	const LOCK = 'wpzoom_ai_update';
+
+	/** A failed update as something to act on, with links reduced to their host (a premium package URL can carry a license key). */
+	private static function failure_text( $error, $skin = null ): string {
+		$text = is_wp_error( $error ) ? $error->get_error_message() : (string) $error;
+		if ( $skin && $skin->get_errors()->has_errors() ) {
+			$text .= ' ' . implode( ' ', (array) $skin->get_error_messages() );
+		}
+		$text = (string) preg_replace( '#\b(https?://)(?:[^/\s@?\#]*@)?([^/\s?\#&]+)\S*#i', '$1$2/…', wp_strip_all_tags( $text ) );
+		if ( is_wp_error( $error ) && 0 === strpos( (string) $error->get_error_code(), 'copy_failed' ) ) {
+			$text .= ' ' . __( 'WordPress could not write the new files. Some managed hosts (WP Engine among them) only allow that from wp-admin, so retrying here fails the same way: install the update in Dashboard → Updates.', 'wpzoom-ai-connect' );
+		}
+		return trim( $text );
+	}
+
+	/**
+	 * Runs one update the way Dashboard → Updates does (bulk_upgrade: an active plugin stays active, the site is in
+	 * maintenance mode for the seconds the files are swapped), then loads the homepage and puts the old version back
+	 * if the update broke the site.
+	 *
+	 * @return array|WP_Error
+	 */
+	private static function run_update( string $type, array $item ) {
+		$file           = $item['slug'];
+		$was_active     = 'plugin' === $type && is_plugin_active( $file );
+		$network_active = 'plugin' === $type && is_multisite() && is_plugin_active_for_network( $file );
+		$backup         = 'plugin' === $type
+			? array( 'dir' => 'plugins', 'slug' => dirname( $file ), 'src' => WP_PLUGIN_DIR )
+			: array( 'dir' => 'themes', 'slug' => $file, 'src' => get_theme_root( $file ) );
+
+		$skin     = new WP_Ajax_Upgrader_Skin();
+		$upgrader = 'plugin' === $type ? new Plugin_Upgrader( $skin ) : new Theme_Upgrader( $skin );
+		ob_start();
+		$bulk = $upgrader->bulk_upgrade( array( $file ) );
+		ob_end_clean();
+		$result = is_array( $bulk ) && array_key_exists( $file, $bulk ) ? $bulk[ $file ] : $bulk;
+
+		if ( ! $result || is_wp_error( $result ) ) {
+			/* translators: 1: theme or plugin name, 2: error message */
+			return new WP_Error( 'wpzoom_update_failed', sprintf( __( 'Updating %1$s failed: %2$s Nothing changed; the previous version is still installed.', 'wpzoom-ai-connect' ), $item['name'], self::failure_text( $result ? $result : __( 'The upgrader reported a failure.', 'wpzoom-ai-connect' ), $skin ) ) );
+		}
+		if ( $was_active && ! is_plugin_active( $file ) ) {
+			activate_plugin( $file, '', $network_active, true );
+		}
+
+		$health = self::homepage_ok();
+		if ( 'broken' === $health['state'] ) {
+			$restored = $upgrader->restore_temp_backup( array( $backup ) );
+			'plugin' === $type ? wp_clean_plugins_cache() : wp_clean_themes_cache();
+			if ( is_wp_error( $restored ) || false === $restored ) {
+				/* translators: 1: name, 2: new version, 3: what broke, 4: name */
+				return new WP_Error( 'wpzoom_update_rollback_failed', sprintf( __( '%1$s %2$s broke the site (%3$s) and the previous version could not be restored. Restore %4$s from a backup or reinstall it.', 'wpzoom-ai-connect' ), $item['name'], $item['update']['new_version'], $health['detail'], $item['name'] ) );
+			}
+			/* translators: 1: name, 2: new version, 3: what broke, 4: previous version */
+			return new WP_Error( 'wpzoom_update_rolled_back', sprintf( __( '%1$s %2$s broke the site (%3$s), so version %4$s was put back and the site works as before. Tell the user; the vendor may need to fix the update.', 'wpzoom-ai-connect' ), $item['name'], $item['update']['new_version'], $health['detail'], $item['version'] ) );
+		}
+
+		'plugin' === $type ? wp_clean_plugins_cache() : wp_clean_themes_cache();
+		return array(
+			'updated'    => true,
+			'type'       => $type,
+			'name'       => $item['name'],
+			'from'       => $item['version'],
+			'to'         => $item['update']['new_version'],
+			'active'     => 'plugin' === $type ? ( $was_active ? 'still active' : 'not active' ) : ( $item['active'] ? 'active theme' : 'not the active theme' ),
+			'site_check' => $health,
+			'note'       => 'unknown' === $health['state'] ? __( 'Updated, but the homepage check could not run: ask the user to look at the site.', 'wpzoom-ai-connect' ) : __( 'Updated, and the homepage still loads.', 'wpzoom-ai-connect' ),
+		);
+	}
+
+	/**
+	 * AI Connect updating itself: the request serving this call must not replace its own files and then keep
+	 * running, so the update starts once the answer is sent (the connection is released first where PHP-FPM or
+	 * LiteSpeed allows it), and its outcome is kept in SELF_OPTION for wpzoom/list-updates.
+	 */
+	private static function update_self_later( array $item ): array {
+		$state = array( 'state' => 'running', 'from' => $item['version'], 'to' => $item['update']['new_version'], 'at' => time() );
+		update_option( self::SELF_OPTION, $state, false );
+		register_shutdown_function(
+			static function () use ( $item, $state ) {
+				if ( function_exists( 'fastcgi_finish_request' ) ) {
+					fastcgi_finish_request();
+				} elseif ( function_exists( 'litespeed_finish_request' ) ) {
+					litespeed_finish_request();
+				}
+				ignore_user_abort( true );
+				if ( function_exists( 'set_time_limit' ) ) {
+					@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- an update can outlast a 30-second limit; core's own updater raises it too.
+				}
+				try {
+					$outcome = self::run_update( 'plugin', $item );
+				} catch ( Throwable $e ) {
+					$outcome = new WP_Error( 'wpzoom_update_failed', $e->getMessage() );
+				}
+				// Core deletes its temporary backup on the shutdown action, which has already run by now.
+				$backups = WP_CONTENT_DIR . '/upgrade-temp-backup/plugins/' . dirname( $item['slug'] );
+				global $wp_filesystem;
+				if ( $wp_filesystem && $wp_filesystem->exists( $backups ) ) {
+					$wp_filesystem->delete( $backups, true );
+				}
+				WP_Upgrader::release_lock( self::LOCK );
+				update_option(
+					self::SELF_OPTION,
+					array_merge( $state, array( 'state' => is_wp_error( $outcome ) ? $outcome->get_error_code() : 'updated', 'message' => is_wp_error( $outcome ) ? $outcome->get_error_message() : $outcome['note'], 'at' => time() ) ),
+					false
+				);
+			}
+		);
+		return array(
+			'updated'   => false,
+			'scheduled' => true,
+			'name'      => $item['name'],
+			'from'      => $item['version'],
+			'to'        => $item['update']['new_version'],
+			'note'      => __( 'WPZOOM AI Connect updates itself right after this answer, which takes up to a minute. Then call wpzoom/list-updates: its self_update field says how it went.', 'wpzoom-ai-connect' ),
+		);
+	}
+
 	/** wpzoom/install-update: one theme or plugin to its latest version, rolled back if it breaks the site. */
 	public static function update( array $in ) {
 		self::load_admin();
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/misc.php';
 		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-		$type = (string) ( $in['type'] ?? '' );
-		$slug = trim( (string) ( $in['slug'] ?? '' ) );
+		$type   = (string) ( $in['type'] ?? '' );
+		$slug   = trim( (string) ( $in['slug'] ?? '' ) );
+		$expect = trim( (string) ( $in['version'] ?? '' ) );
 		if ( ! in_array( $type, array( 'theme', 'plugin' ), true ) || '' === $slug ) {
 			return new WP_Error( 'wpzoom_update_input', __( 'Pass type ("theme" or "plugin") and slug from wpzoom/list-updates.', 'wpzoom-ai-connect' ) );
 		}
@@ -268,6 +392,10 @@ class WPZOOM_AI_Updates {
 			/* translators: %s: theme or plugin name */
 			return array( 'updated' => false, 'name' => $item['name'], 'version' => $item['version'], 'note' => sprintf( __( '%s is already at the latest version WordPress knows of.', 'wpzoom-ai-connect' ), $item['name'] ) );
 		}
+		if ( '' !== $expect && $expect !== $item['update']['new_version'] ) {
+			/* translators: 1: name, 2: version the user approved, 3: version on offer now */
+			return new WP_Error( 'wpzoom_update_version_changed', sprintf( __( 'Not updated: the user approved %1$s %2$s, but the update on offer now is %3$s. Tell them and ask again.', 'wpzoom-ai-connect' ), $item['name'], $expect, $item['update']['new_version'] ) );
+		}
 		if ( ! $item['update']['download'] ) {
 			return new WP_Error( 'wpzoom_update_no_package', self::no_package_reason( $type, $item['name'], $item['author'] ) );
 		}
@@ -276,94 +404,22 @@ class WPZOOM_AI_Updates {
 			return new WP_Error( 'wpzoom_update_requirements', sprintf( '%s %s %s.', $item['name'], $item['update']['new_version'], implode( '; ', $blockers ) ) );
 		}
 
-		$file           = $item['slug'];
-		$was_active     = 'plugin' === $type && is_plugin_active( $file );
-		$network_active = 'plugin' === $type && is_multisite() && is_plugin_active_for_network( $file );
-		$backup         = 'plugin' === $type
-			? array( 'dir' => 'plugins', 'slug' => dirname( $file ), 'src' => WP_PLUGIN_DIR )
-			: array( 'dir' => 'themes', 'slug' => $file, 'src' => get_theme_root( $file ) );
-
-		$skin     = new WP_Ajax_Upgrader_Skin();
-		$upgrader = 'plugin' === $type ? new Plugin_Upgrader( $skin ) : new Theme_Upgrader( $skin );
-		ob_start();
-		$result = $upgrader->upgrade( $file );
-		ob_end_clean();
-
-		if ( ! $result || is_wp_error( $result ) || $skin->get_errors()->has_errors() ) {
-			$message = is_wp_error( $result ) ? $result->get_error_message() : ( $skin->get_errors()->has_errors() ? $skin->get_error_messages() : __( 'The upgrader reported a failure.', 'wpzoom-ai-connect' ) );
-			if ( $was_active && ! is_plugin_active( $file ) ) {
-				activate_plugin( $file, '', $network_active, true ); // The old version is still in place: keep it running.
-			}
-			/* translators: 1: theme or plugin name, 2: error message */
-			return new WP_Error( 'wpzoom_update_failed', sprintf( __( 'Updating %1$s failed: %2$s Nothing changed; the previous version is still installed.', 'wpzoom-ai-connect' ), $item['name'], wp_strip_all_tags( (string) $message ) ) );
+		// One update at a time on a site: two at once would share maintenance mode and the backup folder.
+		if ( ! WP_Upgrader::create_lock( self::LOCK, 10 * MINUTE_IN_SECONDS ) ) {
+			return new WP_Error( 'wpzoom_update_busy', __( 'Another update is running on this site. Wait for it to finish, then try again; install updates one after another, not at the same time.', 'wpzoom-ai-connect' ) );
 		}
-
-		$rollback = static function ( string $why ) use ( $upgrader, $backup, $type, $file, $was_active, $network_active, $item ) {
-			$restored = $upgrader->restore_temp_backup( array( $backup ) );
-			if ( 'plugin' === $type ) {
-				wp_clean_plugins_cache();
-				if ( $was_active && ! is_plugin_active( $file ) ) {
-					activate_plugin( $file, '', $network_active, true );
-				}
-			} else {
-				wp_clean_themes_cache();
-			}
-			if ( is_wp_error( $restored ) ) {
-				/* translators: 1: name, 2: new version, 3: what broke, 4: error message, 5: name */
-				return new WP_Error( 'wpzoom_update_rollback_failed', sprintf( __( '%1$s %2$s broke the site (%3$s) and the previous version could not be restored: %4$s. Restore %5$s from a backup or reinstall it.', 'wpzoom-ai-connect' ), $item['name'], $item['update']['new_version'], $why, $restored->get_error_message(), $item['name'] ) );
-			}
-			/* translators: 1: name, 2: new version, 3: what broke, 4: previous version */
-			return new WP_Error( 'wpzoom_update_rolled_back', sprintf( __( '%1$s %2$s broke the site (%3$s), so version %4$s was put back and the site works as before. Tell the user; the vendor may need to fix the update.', 'wpzoom-ai-connect' ), $item['name'], $item['update']['new_version'], $why, $item['version'] ) );
-		};
-
-		if ( $was_active ) {
-			// A fatal error the reactivation cannot catch (a redeclared function, memory) still gets the old version back.
-			$guard = true;
-			register_shutdown_function(
-				static function () use ( &$guard, $upgrader, $backup, $file ) {
-					$error = error_get_last();
-					if ( $guard && $error && in_array( $error['type'], array( E_ERROR, E_PARSE, E_COMPILE_ERROR, E_CORE_ERROR ), true ) ) {
-						$upgrader->restore_temp_backup( array( $backup ) );
-						$active = (array) get_option( 'active_plugins', array() );
-						if ( ! in_array( $file, $active, true ) ) {
-							$active[] = $file;
-							update_option( 'active_plugins', $active );
-						}
-					}
-				}
-			);
-			try {
-				$reactivated = activate_plugin( $file, '', $network_active, true );
-			} catch ( Throwable $e ) {
-				$reactivated = new WP_Error( 'wpzoom_update_activation', $e->getMessage() );
-			}
-			$guard = false;
-			if ( is_wp_error( $reactivated ) ) {
-				/* translators: %s: error message */
-				return $rollback( sprintf( __( 'it failed to activate: %s', 'wpzoom-ai-connect' ), $reactivated->get_error_message() ) );
-			}
+		if ( 'plugin' === $type && plugin_basename( WPZOOM_AI_CONNECT_FILE ) === $item['slug'] ) {
+			return self::update_self_later( $item ); // Releases the lock when it is done.
 		}
-
-		$health = self::homepage_ok();
-		if ( 'broken' === $health['state'] ) {
-			return $rollback( $health['detail'] );
+		ignore_user_abort( true );
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- an update can outlast a 30-second limit; core's own updater raises it too.
 		}
-
-		if ( 'plugin' === $type ) {
-			wp_clean_plugins_cache();
-		} else {
-			wp_clean_themes_cache();
+		try {
+			return self::run_update( $type, $item );
+		} finally {
+			WP_Upgrader::release_lock( self::LOCK );
 		}
-		return array(
-			'updated'    => true,
-			'type'       => $type,
-			'name'       => $item['name'],
-			'from'       => $item['version'],
-			'to'         => $item['update']['new_version'],
-			'active'     => 'plugin' === $type ? ( $was_active ? 'reactivated' : 'not active' ) : ( $item['active'] ? 'active theme' : 'not the active theme' ),
-			'site_check' => $health,
-			'note'       => 'unknown' === $health['state'] ? __( 'Updated, but the homepage check could not run: ask the user to look at the site.', 'wpzoom-ai-connect' ) : __( 'Updated, and the homepage still loads.', 'wpzoom-ai-connect' ),
-		);
 	}
 
 	/** For the checkup: updates WordPress already knows about for what the site actually runs (no network calls). */
