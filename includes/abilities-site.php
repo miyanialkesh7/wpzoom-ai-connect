@@ -157,6 +157,31 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'meta'                => $meta( true, true ),
 	) );
 
+	wp_register_ability( 'wpzoom/install-update', array(
+		'label'               => __( 'Install a theme or plugin update', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Updates one theme or plugin to its latest version with WordPress\'s own upgrader, like Dashboard → Updates; premium WPZOOM items update through their license. An active plugin is reactivated, then the homepage is loaded, and if the update broke the site the previous version is put back. Works only when the site owner switched on "Let your AI install updates" on the AI Connect screen; WordPress itself is never updated here. Confirm with the user first and install one update at a time.', 'wpzoom-ai-connect' ),
+		'category'            => 'wpzoom',
+		'input_schema'        => $input(
+			array(
+				'type' => array( 'type' => 'string', 'enum' => array( 'theme', 'plugin' ) ),
+				'slug' => array( 'type' => 'string', 'description' => __( 'From wpzoom/list-updates: the theme folder (e.g. "inspiro") or the plugin file (e.g. "akismet/akismet.php"; the folder name works too)', 'wpzoom-ai-connect' ) ),
+				'version' => array( 'type' => 'string', 'description' => __( 'The new version the user approved, from wpzoom/list-updates. If the update on offer is another version by now, nothing is installed.', 'wpzoom-ai-connect' ) ),
+			),
+			array( 'type', 'slug' )
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Updates::update( (array) $in );
+		},
+		'permission_callback' => static function () {
+			if ( WPZOOM_AI_Scope::is_connector_request() && ! WPZOOM_AI_Updates::allowed_for_connection() ) {
+				return new WP_Error( 'wpzoom_updates_off', WPZOOM_AI_Updates::off_message(), array( 'status' => 403 ) );
+			}
+			return current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' );
+		},
+		'meta'                => $meta( false, false, true ),
+	) );
+
 	/* ----- existing recipes ----- */
 
 	wp_register_ability( 'wpzoom/list-recipes', array(

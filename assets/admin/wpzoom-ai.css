@@ -255,3 +255,6 @@
 	.wzai-hero, .wzai-section { padding: 20px; }
 	.wzai-grid--2, .wzai-grid--3 { grid-template-columns: 1fr; }
 }
+
+/* The "Let your AI install updates?" question, when the Sites page on mcp.wpzoom.com links here. */
+.wzai .wzai-ask form { display: flex; flex-wrap: wrap; gap: 8px; }
