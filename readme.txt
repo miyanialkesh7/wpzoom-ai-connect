@@ -142,6 +142,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 * New: a small CRM for leads from WPZOOM Forms, with statuses and a dashboard widget
 * New: "AI Connect Entries" block to show services, testimonials or FAQs on a page
 * New: business details and opening hours, with the "AI Connect Business Info" block
+* New: install the Custom Features add-on with one click from your WPZOOM AI account
 * Fixed: form fields your AI made without a width
 
 = 0.16.0 =

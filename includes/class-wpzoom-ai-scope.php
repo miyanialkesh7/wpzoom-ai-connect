@@ -94,6 +94,23 @@ class WPZOOM_AI_Scope {
 	/** Whether the current request runs one of OPTIONS_WRITE_ABILITIES (set in pre_dispatch). */
 	private static $options_ability = false;
 
+	/** Whether the current request runs the one-click add-on installer (WPZOOM_AI_Addon), set in pre_dispatch. */
+	private static $addon_install = false;
+
+	/**
+	 * OPTIONS_WRITE_ABILITIES plus those the WPZOOM AI Custom Features add-on registers (filter
+	 * wpzoom_ai_connect_options_write_abilities; only names starting with wpzoom/custom-feature are taken).
+	 */
+	private static function options_write_abilities(): array {
+		$extra = array_filter(
+			(array) apply_filters( 'wpzoom_ai_connect_options_write_abilities', array() ),
+			static function ( $name ) {
+				return is_string( $name ) && 0 === strpos( $name, 'wpzoom/custom-feature' );
+			}
+		);
+		return array_merge( self::OPTIONS_WRITE_ABILITIES, $extra );
+	}
+
 	/** When an AI last used the connection (epoch seconds), for the AI Connect screen's "waiting for your AI" state. */
 	const LAST_AI_CALL_OPTION = 'wpzoom_ai_connect_last_ai_call';
 
@@ -159,6 +176,10 @@ class WPZOOM_AI_Scope {
 			if ( ! WPZOOM_AI_CSS::allowed_for_connection() && ! in_array( 'do_not_allow', $caps, true ) ) {
 				$caps[] = 'do_not_allow';
 			}
+			return $caps;
+		}
+		// The one-click add-on install may install and activate that one plugin (WPZOOM_AI_Addon checks which).
+		if ( self::$addon_install && ! self::is_read_request() && in_array( $cap, array( 'install_plugins', 'activate_plugins', 'activate_plugin' ), true ) ) {
 			return $caps;
 		}
 		$denied = in_array( $cap, self::DENIED_CAPS, true ) || in_array( $cap, self::DENIED_USER_CAPS, true ) || array_intersect( $caps, self::DENIED_CAPS );
@@ -287,8 +308,9 @@ class WPZOOM_AI_Scope {
 		}
 		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
 			self::note_ai_call( $request->get_route() );
-			self::$options_ability = (bool) preg_match( '#^/wp-abilities/v1/abilities/(.+)/run$#', '/' . ltrim( $request->get_route(), '/' ), $m )
-				&& in_array( $m[1], self::OPTIONS_WRITE_ABILITIES, true );
+			$run                   = (bool) preg_match( '#^/wp-abilities/v1/abilities/(.+)/run$#', '/' . ltrim( $request->get_route(), '/' ), $m );
+			self::$options_ability = $run && in_array( $m[1], self::options_write_abilities(), true );
+			self::$addon_install   = $run && WPZOOM_AI_Addon::ABILITY === $m[1];
 			return $result;
 		}
 		if ( null !== WPZOOM_AI_Post_Types::mode_for_route( '/' . ltrim( $request->get_route(), '/' ) ) ) {

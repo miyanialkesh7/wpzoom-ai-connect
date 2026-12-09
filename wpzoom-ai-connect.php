@@ -45,6 +45,7 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-post-types.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-custom-types.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-display.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-business.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-addon.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-scope.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-cache.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/connector-header.php';
