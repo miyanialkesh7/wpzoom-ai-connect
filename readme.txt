@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.15.1
+Stable tag: 0.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
-* Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page.
+* Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page, plus Yoast SEO Premium's synonyms and related keyphrases, and read the SEO and readability scores.
 * Check a page for common accessibility problems (missing alt text, empty links, skipped headings, unlabelled fields, missing page language, untitled embeds, low contrast in the theme's colors) and fix them with the tools above.
 * Change the site title and tagline. The other Settings stay read-only for the connection.
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
@@ -133,6 +133,11 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 8. Settings: choose which custom post types your AI may read or edit.
 
 == Changelog ==
+
+= 0.16.0 =
+* New: keyphrase synonyms and related keyphrases (Yoast SEO Premium)
+* New: your AI can read a post's SEO and readability scores
+* Fixed: apostrophes in Yoast SEO titles saved with a backslash
 
 = 0.15.1 =
 * Improved: turn on AI updates in one click from your sites page on mcp.wpzoom.com

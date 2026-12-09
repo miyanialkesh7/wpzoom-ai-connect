@@ -277,8 +277,8 @@ function wpzoom_ai_connect_register_site_abilities() {
 	};
 
 	wp_register_ability( 'wpzoom/get-seo', array(
-		'label'               => __( 'Read the SEO title, description, focus keyword and noindex', 'wpzoom-ai-connect' ),
-		'description'         => __( 'Reads the Yoast SEO or Rank Math fields of a post or page: SEO title, meta description, focus keyword and noindex, as stored (an empty string means the plugin\'s template applies), plus rendered_title and rendered_description, the text a search result shows with the template variables filled in, when the plugin can resolve them. Flags a title over 60 characters or a description over 160 (title_too_long, description_too_long). With neither plugin active it returns plugin "none" and the post\'s own title and excerpt, roughly what search engines use. Changes nothing. Canonical URLs, social previews and schema are not covered.', 'wpzoom-ai-connect' ),
+		'label'               => __( 'Read the SEO fields and scores of a post', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Reads the Yoast SEO or Rank Math fields of a post or page: SEO title, meta description, focus keyword and noindex, as stored (an empty string means the plugin\'s template applies), plus rendered_title and rendered_description, the text a search result shows with the template variables filled in, when the plugin can resolve them. Flags a title over 60 characters or a description over 160 (title_too_long, description_too_long). related_keyphrases: Yoast SEO Premium\'s related keyphrases (each with its synonyms and score) or Rank Math\'s extra focus keywords. synonyms: the focus keyphrase\'s synonyms, Yoast SEO Premium only. seo_score and readability_score (readability is Yoast SEO only): { score 0-100, rating good, ok or "needs improvement" }, the scores the SEO plugin worked out the last time the post was saved in the WordPress editor. Nothing here recalculates them, so after a change they show the old state until the post is saved in the editor again; they are left out when the post was never analyzed. With neither plugin active it returns plugin "none" and the post\'s own title and excerpt, roughly what search engines use. Changes nothing. Canonical URLs, social previews and schema are not covered.', 'wpzoom-ai-connect' ),
 		'category'            => 'wpzoom',
 		'input_schema'        => $input(
 			array( 'post_id' => $int( __( 'The post or page, e.g. 2', 'wpzoom-ai-connect' ) ) ),
@@ -293,8 +293,8 @@ function wpzoom_ai_connect_register_site_abilities() {
 	) );
 
 	wp_register_ability( 'wpzoom/update-seo', array(
-		'label'               => __( 'Edit the SEO title, description, focus keyword or noindex', 'wpzoom-ai-connect' ),
-		'description'         => /* translators: %%title%% and %title% are SEO plugin template variables: keep them as they are. */ __( 'Sets the Yoast SEO or Rank Math fields of a post or page: SEO title, meta description, focus keyword and noindex. Pass only what changes: fields not passed are left alone, and an empty string clears a field back to the plugin\'s template. Template variables such as %%title%% (Yoast) or %title% (Rank Math) are kept. A title over 60 characters or a description over 160 is saved and flagged (title_too_long, description_too_long), so shorten it if that happens. noindex: true hides the page from search engines, a big change for a public page; null puts back the site default. Returns the fields after the change and their previous values. Fails when neither plugin is active. Canonical URLs, social previews and schema are not covered. Overwrites the current values, so confirm with the user first.', 'wpzoom-ai-connect' ),
+		'label'               => __( 'Edit the SEO title, description, keyphrases or noindex', 'wpzoom-ai-connect' ),
+		'description'         => /* translators: %%title%% and %title% are SEO plugin template variables: keep them as they are. */ __( 'Sets the Yoast SEO or Rank Math fields of a post or page: SEO title, meta description, focus keyword, noindex, and with Yoast SEO Premium the focus keyphrase\'s synonyms and the related keyphrases (Rank Math: its extra focus keywords, no synonyms). Scores are not set here: the SEO plugin works them out when the post is saved in the WordPress editor. Pass only what changes: fields not passed are left alone, and an empty string clears a field back to the plugin\'s template. Template variables such as %%title%% (Yoast) or %title% (Rank Math) are kept. A title over 60 characters or a description over 160 is saved and flagged (title_too_long, description_too_long), so shorten it if that happens. noindex: true hides the page from search engines, a big change for a public page; null puts back the site default. Returns the fields after the change and their previous values. Fails when neither plugin is active. Canonical URLs, social previews and schema are not covered. Overwrites the current values, so confirm with the user first.', 'wpzoom-ai-connect' ),
 		'category'            => 'wpzoom',
 		'input_schema'        => $input(
 			array(
@@ -302,6 +302,21 @@ function wpzoom_ai_connect_register_site_abilities() {
 				'title'         => $str( __( 'SEO title, up to about 60 characters, e.g. "Wedding Photographer in Lisbon | Studio Name"', 'wpzoom-ai-connect' ) ),
 				'description'   => $str( __( 'Meta description, up to about 160 characters, e.g. "Natural wedding photography in Lisbon and Sintra. See recent weddings and check your date."', 'wpzoom-ai-connect' ) ),
 				'focus_keyword' => $str( __( 'Main keyphrase, e.g. "wedding photographer lisbon"', 'wpzoom-ai-connect' ) ),
+				'synonyms'      => $str( __( 'Yoast SEO Premium only: other ways to say the focus keyphrase, comma-separated, e.g. "lisbon wedding photography, wedding photos lisbon". An empty string clears them', 'wpzoom-ai-connect' ) ),
+				'related_keyphrases' => array(
+					'type'        => 'array',
+					'maxItems'    => 4,
+					'description' => __( 'Up to 4 related keyphrases besides the focus keyphrase (Yoast SEO Premium, or Rank Math\'s extra focus keywords). Replaces the whole list: include every one to keep, [] removes them all. An item without synonyms keeps the synonyms it already has', 'wpzoom-ai-connect' ),
+					'items'       => array(
+						'type'                 => 'object',
+						'properties'           => array(
+							'keyphrase' => $str( __( 'e.g. "elopement photographer portugal"', 'wpzoom-ai-connect' ) ),
+							'synonyms'  => $str( __( 'Yoast SEO Premium only: its synonyms, comma-separated; an empty string clears them', 'wpzoom-ai-connect' ) ),
+						),
+						'required'             => array( 'keyphrase' ),
+						'additionalProperties' => false,
+					),
+				),
 				'noindex'       => array(
 					'type'        => array( 'boolean', 'null' ),
 					'description' => __( 'true hides the page from search engines (a big change for a public page), false lets them show it, null goes back to the site default', 'wpzoom-ai-connect' ),

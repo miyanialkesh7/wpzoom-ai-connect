@@ -8,6 +8,12 @@
  * so its sanitizing runs; otherwise, and for Rank Math, plain post meta. An empty string clears a field, which puts
  * the plugin's template back. Canonical URLs, social previews and schema are not covered.
  *
+ * Related keyphrases are Yoast SEO Premium's "related keyphrases" or Rank Math's extra focus keywords. Synonyms are
+ * Yoast SEO Premium's only. Premium keeps both as JSON, the way its editor saves them: _yoast_wpseo_focuskeywords is
+ * [{"keyword","score"}, ...] and _yoast_wpseo_keywordsynonyms is [focus keyphrase synonyms, then one string per
+ * related keyphrase], each a comma-separated list. The SEO and readability scores are read only: both plugins work
+ * them out in the post editor and store them when the post is saved there, so they describe the post as it was then.
+ *
  * @package WPZOOM_AI_Connect
  */
 
@@ -22,7 +28,14 @@ class WPZOOM_AI_SEO {
 	const DESCRIPTION_MAX = 160;
 
 	/** The fields update() sets. */
-	const FIELDS = array( 'title', 'description', 'focus_keyword', 'noindex' );
+	const FIELDS = array( 'title', 'description', 'focus_keyword', 'noindex', 'synonyms', 'related_keyphrases' );
+
+	/** Related keyphrases besides the focus keyphrase: four in Yoast SEO Premium, five keywords in all in Rank Math. */
+	const RELATED_MAX = 4;
+
+	/** Where a 0-100 score turns from "needs improvement" to "ok", and from "ok" to "good". */
+	const YOAST_BOUNDS     = array( 40, 70 );
+	const RANK_MATH_BOUNDS = array( 50, 80 );
 
 	/** Yoast's WPSEO_Meta keys, without the _yoast_wpseo_ prefix. */
 	const YOAST_KEYS = array( 'title' => 'title', 'description' => 'metadesc', 'focus_keyword' => 'focuskw' );
@@ -39,6 +52,11 @@ class WPZOOM_AI_SEO {
 			return 'rank_math';
 		}
 		return 'none';
+	}
+
+	/** Whether Yoast SEO Premium is active: synonyms and related keyphrases are its fields. */
+	public static function yoast_premium(): bool {
+		return defined( 'WPSEO_PREMIUM_FILE' ) || defined( 'WPSEO_PREMIUM_VERSION' );
 	}
 
 	/** The post, or an error when it does not exist or the user may not edit it. */
@@ -79,6 +97,49 @@ class WPZOOM_AI_SEO {
 			return (string) WPSEO_Meta::get_value( $key, $post->ID );
 		}
 		return (string) get_post_meta( $post->ID, '_yoast_wpseo_' . $key, true );
+	}
+
+	/** A Yoast field that holds a JSON list; an empty list when it is unset or unreadable. */
+	private static function yoast_list( WP_Post $post, string $key ): array {
+		$raw  = self::yoast_value( $post, $key );
+		$data = '' === $raw ? null : json_decode( $raw, true );
+		return is_array( $data ) ? array_values( $data ) : array();
+	}
+
+	/** Yoast SEO Premium's synonyms list: the focus keyphrase's first, then one per related keyphrase. */
+	private static function yoast_synonyms( WP_Post $post ): array {
+		return array_map( static function ( $value ) {
+			return is_string( $value ) ? $value : '';
+		}, self::yoast_list( $post, 'keywordsynonyms' ) );
+	}
+
+	/** Yoast SEO Premium's related keyphrases with their synonyms and the stored 0-100 score. */
+	private static function yoast_related( WP_Post $post ): array {
+		$synonyms = self::yoast_synonyms( $post );
+		$related  = array();
+		foreach ( self::yoast_list( $post, 'focuskeywords' ) as $i => $item ) {
+			// Premium's editor stores {keyword, score}; Yoast's SEOPressor importer stores plain strings.
+			$keyphrase = is_array( $item ) ? (string) ( $item['keyword'] ?? '' ) : ( is_string( $item ) ? $item : '' );
+			if ( '' === trim( $keyphrase ) ) {
+				continue;
+			}
+			$related[] = array(
+				'keyphrase' => $keyphrase,
+				'synonyms'  => $synonyms[ $i + 1 ] ?? '',
+				'score'     => is_array( $item ) && is_numeric( $item['score'] ?? null ) ? (int) $item['score'] : 0,
+			);
+		}
+		return $related;
+	}
+
+	/** A stored 0-100 score as { score, rating }, or null when the post was never analyzed (0 or nothing stored). */
+	private static function score( $raw, array $bounds ): ?array {
+		$score = is_numeric( $raw ) ? min( 100, (int) $raw ) : 0;
+		if ( $score <= 0 ) {
+			return null;
+		}
+		$rating = $score > $bounds[1] ? 'good' : ( $score > $bounds[0] ? 'ok' : 'needs improvement' );
+		return array( 'score' => $score, 'rating' => $rating );
 	}
 
 	/** Rank Math's focus keywords: a comma-separated list whose first item is the focus keyword. */
@@ -134,7 +195,13 @@ class WPZOOM_AI_SEO {
 				'focus_keyword' => self::yoast_value( $post, self::YOAST_KEYS['focus_keyword'] ),
 				'noindex'       => $default ? self::default_noindex( $plugin, $post ) : '1' === $robots,
 			);
-			$keywords = array();
+			$values['synonyms']          = self::yoast_synonyms( $post )[0] ?? '';
+			$values['related']           = array_map( static function ( $item ) {
+				$item['score'] = self::score( $item['score'], self::YOAST_BOUNDS );
+				return $item;
+			}, self::yoast_related( $post ) );
+			$values['seo_score']         = self::score( self::yoast_value( $post, 'linkdex' ), self::YOAST_BOUNDS );
+			$values['readability_score'] = self::score( self::yoast_value( $post, 'content_score' ), self::YOAST_BOUNDS );
 		} else {
 			$robots   = self::rank_math_robots( $post );
 			$default  = ! in_array( 'noindex', $robots, true ) && ! in_array( 'index', $robots, true );
@@ -145,9 +212,14 @@ class WPZOOM_AI_SEO {
 				'focus_keyword' => $keywords[0] ?? '',
 				'noindex'       => $default ? self::default_noindex( $plugin, $post ) : in_array( 'noindex', $robots, true ),
 			);
+			$values['synonyms']          = '';
+			$values['related']           = array_map( static function ( $keyphrase ) {
+				return array( 'keyphrase' => $keyphrase, 'synonyms' => '', 'score' => null );
+			}, array_slice( $keywords, 1 ) );
+			$values['seo_score']         = self::score( get_post_meta( $post->ID, 'rank_math_seo_score', true ), self::RANK_MATH_BOUNDS );
+			$values['readability_score'] = null;
 		}
 		$values['noindex_default'] = $default;
-		$values['keywords']        = array_slice( $keywords, 1 );
 		return $values;
 	}
 
@@ -199,8 +271,16 @@ class WPZOOM_AI_SEO {
 			'noindex'         => (bool) $values['noindex'],
 			'noindex_default' => (bool) $values['noindex_default'],
 		);
-		if ( $values['keywords'] ) {
-			$out['other_keywords'] = array_map( array( __CLASS__, 'text' ), $values['keywords'] );
+		if ( 'yoast' === $plugin && ( self::yoast_premium() || '' !== $values['synonyms'] ) ) {
+			$out['synonyms'] = self::text( $values['synonyms'] );
+		}
+		if ( 'rank_math' === $plugin || self::yoast_premium() || $values['related'] ) {
+			$out['related_keyphrases'] = array_map( array( __CLASS__, 'related_out' ), $values['related'] );
+		}
+		foreach ( array( 'seo_score', 'readability_score' ) as $score ) {
+			if ( $values[ $score ] ) {
+				$out[ $score ] = $values[ $score ];
+			}
 		}
 		$title       = self::render( $plugin, $post, 'title', $values['title'] );
 		$description = self::render( $plugin, $post, 'description', $values['description'] );
@@ -228,8 +308,28 @@ class WPZOOM_AI_SEO {
 		if ( '0' === (string) get_option( 'blog_public' ) ) {
 			$notes[] = __( 'WordPress is set to discourage search engines from indexing the whole site (Settings → Reading).', 'wpzoom-ai-connect' );
 		}
+		$name = 'yoast' === $plugin ? 'Yoast SEO' : 'Rank Math';
+		if ( isset( $out['seo_score'] ) || isset( $out['readability_score'] ) ) {
+			/* translators: %s: Yoast SEO or Rank Math */
+			$notes[] = sprintf( __( 'The scores are the ones %s worked out the last time the post was saved in the WordPress editor. Changes made since then, here or anywhere else, are not in them until someone opens the post in the editor and saves it.', 'wpzoom-ai-connect' ), $name );
+		} else {
+			/* translators: %s: Yoast SEO or Rank Math */
+			$notes[] = sprintf( __( '%s has no scores for this post yet: it works them out when the post is saved in the WordPress editor.', 'wpzoom-ai-connect' ), $name );
+		}
 		if ( $notes ) {
 			$out['note'] = implode( ' ', $notes );
+		}
+		return $out;
+	}
+
+	/** A related keyphrase as get() returns it: synonyms and score only when there are any. */
+	private static function related_out( array $item ): array {
+		$out = array( 'keyphrase' => self::text( $item['keyphrase'] ) );
+		if ( '' !== $item['synonyms'] ) {
+			$out['synonyms'] = self::text( $item['synonyms'] );
+		}
+		if ( $item['score'] ) {
+			$out['score'] = $item['score'];
 		}
 		return $out;
 	}
@@ -277,23 +377,51 @@ class WPZOOM_AI_SEO {
 		}
 		$given = array_intersect_key( $in, array_flip( self::FIELDS ) );
 		if ( ! $given ) {
-			return new WP_Error( 'wpzoom_nothing_to_change', __( 'Nothing to change: pass at least one of title, description, focus_keyword or noindex.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
+			return new WP_Error( 'wpzoom_nothing_to_change', __( 'Nothing to change: pass at least one of title, description, focus_keyword, noindex, synonyms or related_keyphrases.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
+		}
+		$synonyms = array_key_exists( 'synonyms', $given ) ? self::text( $given['synonyms'] ) : null;
+		$related  = array_key_exists( 'related_keyphrases', $given ) ? self::related_in( $plugin, $given['related_keyphrases'] ) : null;
+		if ( is_wp_error( $related ) ) {
+			return $related;
+		}
+		$with_synonyms = null !== $synonyms || ( $related && array_filter( array_column( $related, 'synonyms' ), 'strlen' ) );
+		if ( 'yoast' === $plugin && ! self::yoast_premium() && ( null !== $synonyms || null !== $related ) ) {
+			return new WP_Error( 'wpzoom_needs_yoast_premium', __( 'Synonyms and related keyphrases are Yoast SEO Premium fields, and Yoast SEO Premium is not active on this site. The other fields (title, description, focus_keyword, noindex) work with the free Yoast SEO.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
+		}
+		if ( 'rank_math' === $plugin && $with_synonyms ) {
+			return new WP_Error( 'wpzoom_no_synonyms', __( 'Rank Math has no keyphrase synonyms; leave synonyms out. Related keyphrases are Rank Math\'s extra focus keywords and can be set.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
 		}
 
 		$before = self::read( $plugin, $post );
 		foreach ( $given as $field => $value ) {
 			if ( 'noindex' === $field ) {
 				self::write_noindex( $plugin, $post, null === $value ? null : (bool) $value );
-			} else {
+			} elseif ( in_array( $field, array( 'title', 'description', 'focus_keyword' ), true ) ) {
 				self::write_text( $plugin, $post, $field, self::text( $value ) );
 			}
+		}
+		if ( 'yoast' === $plugin && ( null !== $synonyms || null !== $related ) ) {
+			self::yoast_write_keyphrases( $post, $synonyms, $related );
+		} elseif ( 'rank_math' === $plugin && null !== $related ) {
+			$keywords = self::rank_math_keywords( $post );
+			$focus    = $keywords[0] ?? '';
+			$rest     = array_values( array_filter( array_column( $related, 'keyphrase' ), static function ( $k ) use ( $focus ) {
+				return strtolower( $k ) !== strtolower( $focus );
+			} ) );
+			self::meta_write( $post, self::RANK_MATH_KEYS['focus_keyword'], implode( ',', '' === $focus ? $rest : array_merge( array( $focus ), $rest ) ) );
 		}
 		clean_post_cache( $post->ID );
 
 		$out      = self::describe( $plugin, $post );
 		$previous = array();
 		foreach ( array_keys( $given ) as $field ) {
-			$previous[ $field ] = 'noindex' === $field ? ( $before['noindex_default'] ? null : (bool) $before['noindex'] ) : self::text( $before[ $field ] );
+			if ( 'noindex' === $field ) {
+				$previous[ $field ] = $before['noindex_default'] ? null : (bool) $before['noindex'];
+			} elseif ( 'related_keyphrases' === $field ) {
+				$previous[ $field ] = array_map( array( __CLASS__, 'related_out' ), $before['related'] );
+			} else {
+				$previous[ $field ] = self::text( $before[ $field ] );
+			}
 		}
 		$out['changed']  = array_keys( $given );
 		$out['previous'] = $previous;
@@ -309,6 +437,65 @@ class WPZOOM_AI_SEO {
 	}
 
 	/* ---------- writing ---------- */
+
+	/**
+	 * related_keyphrases as passed: a list of { keyphrase, synonyms } objects or plain strings. Empty keyphrases and
+	 * repeats are dropped. synonyms is null when an item leaves it out, which keeps the synonyms the keyphrase has.
+	 */
+	private static function related_in( string $plugin, $value ) {
+		if ( ! is_array( $value ) ) {
+			return new WP_Error( 'wpzoom_invalid_related', __( 'related_keyphrases must be a list, e.g. [{"keyphrase": "family trips"}]; [] removes them all.', 'wpzoom-ai-connect' ), array( 'status' => 400 ) );
+		}
+		$related = array();
+		$seen    = array();
+		foreach ( $value as $item ) {
+			$keyphrase = self::text( is_array( $item ) ? ( $item['keyphrase'] ?? '' ) : $item );
+			$key       = strtolower( $keyphrase );
+			if ( '' === $keyphrase || isset( $seen[ $key ] ) ) {
+				continue;
+			}
+			if ( 'rank_math' === $plugin && false !== strpos( $keyphrase, ',' ) ) {
+				/* translators: %s: a keyphrase */
+				return new WP_Error( 'wpzoom_invalid_related', sprintf( __( 'Rank Math keeps its focus keywords as a comma-separated list, so a keyphrase cannot contain a comma: "%s".', 'wpzoom-ai-connect' ), $keyphrase ), array( 'status' => 400 ) );
+			}
+			$seen[ $key ] = true;
+			$related[]    = array(
+				'keyphrase' => $keyphrase,
+				'synonyms'  => is_array( $item ) && array_key_exists( 'synonyms', $item ) && null !== $item['synonyms'] ? self::text( $item['synonyms'] ) : null,
+			);
+		}
+		if ( count( $related ) > self::RELATED_MAX ) {
+			/* translators: %d: the number of related keyphrases allowed */
+			return new WP_Error( 'wpzoom_too_many_related', sprintf( __( 'At most %d related keyphrases besides the focus keyphrase.', 'wpzoom-ai-connect' ), self::RELATED_MAX ), array( 'status' => 400 ) );
+		}
+		return $related;
+	}
+
+	/**
+	 * Yoast SEO Premium's related keyphrases and synonyms, stored the way its editor stores them. null leaves that part
+	 * as it is. A related keyphrase that was already there keeps its score and, unless new ones are passed, its synonyms.
+	 */
+	private static function yoast_write_keyphrases( WP_Post $post, ?string $synonyms, ?array $related ): void {
+		$current = array();
+		foreach ( self::yoast_related( $post ) as $item ) {
+			$current[ strtolower( $item['keyphrase'] ) ] = $item;
+		}
+		if ( null === $related ) {
+			$related = array_values( $current );
+		}
+		$keywords = array();
+		$list     = array( null !== $synonyms ? $synonyms : ( self::yoast_synonyms( $post )[0] ?? '' ) );
+		foreach ( $related as $item ) {
+			$old        = $current[ strtolower( $item['keyphrase'] ) ] ?? null;
+			$keywords[] = array( 'keyword' => $item['keyphrase'], 'score' => $old ? $old['score'] : 0 );
+			$list[]     = $item['synonyms'] ?? ( $old ? $old['synonyms'] : '' );
+		}
+		$json = static function ( array $value ): string {
+			return (string) wp_json_encode( $value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		};
+		self::yoast_write( $post, 'focuskeywords', $keywords ? $json( $keywords ) : '' );
+		self::yoast_write( $post, 'keywordsynonyms', array_filter( $list, 'strlen' ) ? $json( $list ) : '' );
+	}
 
 	private static function write_text( string $plugin, WP_Post $post, string $field, string $value ): void {
 		if ( 'yoast' === $plugin ) {
@@ -352,7 +539,7 @@ class WPZOOM_AI_SEO {
 				return;
 			}
 			if ( '' !== $value && method_exists( 'WPSEO_Meta', 'set_value' ) ) {
-				WPSEO_Meta::set_value( $key, wp_slash( $value ), $post->ID );
+				WPSEO_Meta::set_value( $key, $value, $post->ID ); // set_value slashes it for update_post_meta itself
 				return;
 			}
 		}
