@@ -1,7 +1,7 @@
 <?php
 /**
- * Abilities for content types the AI creates: custom post types with fields, and small CRMs with a form
- * (WPZOOM_AI_Custom_Types).
+ * Abilities for content types the AI creates: custom post types with fields, and small CRMs fed by a WPZOOM Forms
+ * form (WPZOOM_AI_Custom_Types).
  *
  * @package WPZOOM_AI_Connect
  */
@@ -32,7 +32,7 @@ function wpzoom_ai_connect_register_type_abilities() {
 			'label'    => array( 'type' => 'string', 'description' => 'What the owner sees, e.g. "Price"' ),
 			'type'     => array( 'type' => 'string', 'enum' => WPZOOM_AI_Custom_Types::FIELD_TYPES ),
 			'choices'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'For select fields: the options' ),
-			'required' => array( 'type' => 'boolean', 'description' => 'Required on the front-end form' ),
+			'required' => array( 'type' => 'boolean', 'description' => 'Marked as required' ),
 			'column'   => array( 'type' => 'boolean', 'description' => 'Show as a column in the admin list' ),
 			'help'     => array( 'type' => 'string', 'description' => 'One line of help under the field' ),
 		),
@@ -55,7 +55,7 @@ function wpzoom_ai_connect_register_type_abilities() {
 
 	wp_register_ability( 'wpzoom/save-custom-type', array(
 		'label'               => __( 'Create or change a content type', 'wpzoom-ai-connect' ),
-		'description'         => __( 'Adds a content type to the site with its own admin menu, fields, list columns and REST route: kind "content" for things shown on the site (Properties, Events, Courses, Team; public archive and single pages) or kind "crm" for private records with statuses, a front-end form, email notifications and a dashboard widget (Leads, Bookings, Quote requests, Applications). Saving an existing slug changes it; entries keep their values. It is a description WordPress builds the type from, not code. Confirm the plan (name, fields, statuses, who gets the form emails) with the user first. After a crm type is created, put its form on a page with the shortcode it returns.', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Adds a content type to the site with its own admin menu, fields, list columns and REST route: kind "content" for things shown on the site (Properties, Events, Courses, Team; public archive and single pages) or kind "crm" for private records with statuses and a dashboard widget (Leads, Bookings, Quote requests, Applications). A crm is fed by a WPZOOM Forms form: create the form with wpzoom/create-form using the same field labels (or pick an existing form), then pass its form_id; every submission WPZOOM Forms saves also becomes an entry with the first status, and WPZOOM Forms keeps sending its email. Saving an existing slug changes it; entries keep their values. It is a description WordPress builds the type from, not code. Confirm the plan (name, fields, statuses) with the user first.', 'wpzoom-ai-connect' ),
 		'category'            => 'wpzoom',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -70,18 +70,7 @@ function wpzoom_ai_connect_register_type_abilities() {
 				'supports'    => array( 'type' => 'array', 'items' => array( 'type' => 'string', 'enum' => WPZOOM_AI_Custom_Types::SUPPORTS ), 'description' => 'Built-in parts: title (always), editor, thumbnail, excerpt' ),
 				'fields'      => array( 'type' => 'array', 'items' => $field, 'description' => 'Up to 30 fields. Types: text, textarea, number, date, email, url, phone, select (with choices), checkbox, image (Media Library id)' ),
 				'statuses'    => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'crm kind: the pipeline, first one is given to new entries (default New, Contacted, Won, Lost)' ),
-				'form'        => array(
-					'type'                 => 'object',
-					'description'          => 'The front-end form (crm kind always has one; content kind only with enabled true, entries then arrive as pending for review)',
-					'properties'           => array(
-						'enabled' => array( 'type' => 'boolean' ),
-						'fields'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Field keys on the form, in order (default all but images and status)' ),
-						'notify'  => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Emails told about each submission (default the site admin email; empty list for none)' ),
-						'button'  => array( 'type' => 'string' ),
-						'success' => array( 'type' => 'string', 'description' => 'Message shown after sending' ),
-					),
-					'additionalProperties' => false,
-				),
+				'form_id'     => array( 'type' => 'integer', 'description' => 'A WPZOOM Forms form whose submissions become entries of this type (from wpzoom/create-form). 0 unlinks it. On a public content type, entries from the form arrive as pending for review' ),
 			),
 			'required'             => array( 'slug', 'singular', 'plural' ),
 			'additionalProperties' => false,
@@ -96,7 +85,7 @@ function wpzoom_ai_connect_register_type_abilities() {
 
 	wp_register_ability( 'wpzoom/delete-custom-type', array(
 		'label'               => __( 'Remove a content type', 'wpzoom-ai-connect' ),
-		'description'         => __( 'Removes a content type made with wpzoom/save-custom-type: its admin menu and form go away. Its entries stay in the database and come back if the same type is saved again (the answer includes the definition for that). Confirm with the user first.', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Removes a content type made with wpzoom/save-custom-type: its admin menu goes away and its WPZOOM Forms form stops adding entries (the form itself stays). Its entries stay in the database and come back if the same type is saved again (the answer includes the definition for that). Confirm with the user first.', 'wpzoom-ai-connect' ),
 		'category'            => 'wpzoom',
 		'input_schema'        => array(
 			'type'                 => 'object',

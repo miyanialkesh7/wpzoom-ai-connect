@@ -49,7 +49,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Edit pages built with Elementor: read a page's widgets (Elementor, Elementor Pro and WPZOOM Elementor Addons) and change their texts, links, images and lists, such as team members or pricing features, saved through Elementor with a revision.
 * Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
-* Add content types with their own fields, admin screens and list columns (Properties, Events, Courses), or a small CRM for leads, bookings or quote requests: statuses, a form for your pages, email alerts and a dashboard widget, and your AI can list new leads and move them along. Each type is a description saved in the plugin's settings, not code; removing one keeps its entries. Form entries stay on your site and work with WordPress's export and erase personal data tools.
+* Add content types with their own fields, admin screens and list columns (Properties, Events, Courses), or a small CRM for leads, bookings or quote requests fed by a WPZOOM Forms form: every submission also becomes a lead with a status, shown in a list with a status filter and a dashboard widget, and your AI can list new leads and move them along. Each type is a description saved in the plugin's settings, not code; removing one keeps its entries. Entries stay on your site and work with WordPress's export and erase personal data tools.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
 * Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page, plus Yoast SEO Premium's synonyms and related keyphrases, and read the SEO and readability scores.
 * Check a page for common accessibility problems (missing alt text, empty links, skipped headings, unlabelled fields, missing page language, untitled embeds, low contrast in the theme's colors) and fix them with the tools above.
@@ -137,7 +137,8 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 
 = 0.17.0 =
 * New: content types with their own fields, such as Properties or Events
-* New: a small CRM for leads, with statuses, a form, email alerts and a dashboard widget
+* New: a small CRM for leads from WPZOOM Forms, with statuses and a dashboard widget
+* Fixed: form fields your AI made without a width
 
 = 0.16.0 =
 * New: keyphrase synonyms and related keyphrases (Yoast SEO Premium)

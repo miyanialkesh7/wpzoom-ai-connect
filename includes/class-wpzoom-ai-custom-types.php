@@ -1,11 +1,12 @@
 <?php
 /**
  * Content types the AI creates for the site owner: a post type with its own fields (Properties, Events, Courses) or a
- * small CRM (Leads) with statuses, a front-end form and a dashboard widget.
+ * small CRM (Leads) with statuses and a dashboard widget. A CRM is fed by a WPZOOM Forms form: each submission
+ * WPZOOM Forms saves (it keeps doing the form, the spam checks and the email) also becomes an entry here.
  *
  * Each type is a description saved in the option wpzoom_ai_connect_custom_types (labels, fields, statuses, form
  * settings), the way post type plugins keep theirs. This file builds the post type, its meta fields, the edit screen,
- * list columns, the status filter, the form and the dashboard widget from those descriptions. Nothing the AI sends is
+ * list columns, the status filter and the dashboard widget from those descriptions. Nothing the AI sends is
  * run as code. Removing a type keeps its entries in the database; saving the type again brings them back.
  *
  * @package WPZOOM_AI_Connect
@@ -21,7 +22,9 @@ class WPZOOM_AI_Custom_Types {
 	const FLUSH      = 'wpzoom_ai_connect_custom_types_flush';
 	const META       = '_wpzai_';
 	const SOURCE     = '_wpzai_source';
-	const FORM_ACTION = 'wpzoom_ai_form';
+	const SUBMISSION = '_wpzai_submission';
+	const OTHER      = '_wpzai_other';
+	const FORM_TYPE  = 'wpzf-form';
 
 	const FIELD_TYPES = array( 'text', 'textarea', 'number', 'date', 'email', 'url', 'phone', 'select', 'checkbox', 'image' );
 	const SUPPORTS    = array( 'title', 'editor', 'thumbnail', 'excerpt' );
@@ -40,9 +43,7 @@ class WPZOOM_AI_Custom_Types {
 		add_action( 'restrict_manage_posts', array( __CLASS__, 'status_filter' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'filter_by_status' ) );
 		add_action( 'wp_dashboard_setup', array( __CLASS__, 'dashboard' ) );
-		add_shortcode( 'wpzoom_ai_form', array( __CLASS__, 'render_form' ) );
-		add_action( 'admin_post_nopriv_' . self::FORM_ACTION, array( __CLASS__, 'handle_form' ) );
-		add_action( 'admin_post_' . self::FORM_ACTION, array( __CLASS__, 'handle_form' ) );
+		add_action( 'save_post_wpzf-submission', array( __CLASS__, 'from_submission' ), 20, 3 );
 		add_filter( 'wp_privacy_personal_data_exporters', array( __CLASS__, 'privacy_exporters' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( __CLASS__, 'privacy_erasers' ) );
 	}
@@ -227,13 +228,18 @@ class WPZOOM_AI_Custom_Types {
 			'updated'     => gmdate( 'c' ),
 		);
 
-		$form_in = isset( $in['form'] ) && is_array( $in['form'] ) ? $in['form'] : (array) ( $existing['form'] ?? array() );
-		if ( $crm || ! empty( $form_in['enabled'] ) ) {
-			$form = self::clean_form( $form_in, $fields, $crm );
-			if ( is_wp_error( $form ) ) {
-				return $form;
+		$form_id = array_key_exists( 'form_id', $in ) ? absint( $in['form_id'] ) : absint( $existing['form_id'] ?? 0 );
+		if ( $form_id ) {
+			if ( self::FORM_TYPE !== get_post_type( $form_id ) ) {
+				return new WP_Error( 'form', __( 'No WPZOOM Forms form has this id. Make one with wpzoom/create-form (WPZOOM Forms, free on WordPress.org) and pass its form_id.', 'wpzoom-ai-connect' ) );
 			}
-			$type['form'] = $form;
+			foreach ( $all as $other_slug => $other ) {
+				if ( $other_slug !== $slug && (int) ( $other['form_id'] ?? 0 ) === $form_id ) {
+					/* translators: %s: another type's plural name */
+					return new WP_Error( 'form_taken', sprintf( __( 'That form already feeds %s. Each form feeds one type.', 'wpzoom-ai-connect' ), $other['plural'] ) );
+				}
+			}
+			$type['form_id'] = $form_id;
 		}
 
 		$all[ $slug ] = $type;
@@ -265,7 +271,7 @@ class WPZOOM_AI_Custom_Types {
 			'removed'        => $slug,
 			'entries_kept'   => (int) $count,
 			'definition'     => $old,
-			'note'           => __( 'The type is gone from the admin menu and its form stops working. Its entries are kept in the database: saving the same type again (the definition above) brings them back.', 'wpzoom-ai-connect' ),
+			'note'           => __( 'The type is gone from the admin menu and its linked form no longer adds entries. Its entries are kept in the database: saving the same type again (the definition above) brings them back.', 'wpzoom-ai-connect' ),
 		);
 	}
 
@@ -297,13 +303,19 @@ class WPZOOM_AI_Custom_Types {
 		if ( ! empty( $type['public'] ) && post_type_exists( $slug ) ) {
 			$out['archive_url'] = get_post_type_archive_link( $slug );
 		}
-		if ( ! empty( $type['form'] ) ) {
+		$form_id = (int) ( $type['form_id'] ?? 0 );
+		if ( $form_id ) {
+			$form        = get_post( $form_id );
 			$out['form'] = array(
-				'shortcode' => '[wpzoom_ai_form type="' . $slug . '"]',
-				'fields'    => $type['form']['fields'],
-				'notify'    => $type['form']['notify'],
-				'how'       => __( 'Put the shortcode on a page (a Shortcode block, <!-- wp:shortcode -->[wpzoom_ai_form type="..."]<!-- /wp:shortcode -->) and each submission becomes an entry here.', 'wpzoom-ai-connect' ),
+				'form_id'  => $form_id,
+				'title'    => $form ? get_the_title( $form ) : null,
+				'edit_url' => $form ? admin_url( 'post.php?post=' . $form_id . '&action=edit' ) : null,
+				'note'     => post_type_exists( self::FORM_TYPE ) && $form
+					? __( 'Each submission of this WPZOOM Forms form also becomes an entry here (WPZOOM Forms still stores it and sends its email). Answers are matched to fields by label; the rest are kept as other answers.', 'wpzoom-ai-connect' )
+					: __( 'The linked WPZOOM Forms form is missing, or WPZOOM Forms is not active: no new entries arrive until it is back.', 'wpzoom-ai-connect' ),
 			);
+		} elseif ( 'crm' === $type['kind'] ) {
+			$out['form'] = array( 'note' => __( 'No form linked yet. Make one with wpzoom/create-form (WPZOOM Forms) using fields with the same labels, then save this type again with its form_id.', 'wpzoom-ai-connect' ) );
 		}
 		if ( 'crm' === $type['kind'] ) {
 			$out['statuses'] = self::status_choices( $type );
@@ -371,33 +383,6 @@ class WPZOOM_AI_Custom_Types {
 			$out[] = $field;
 		}
 		return $out;
-	}
-
-	/** @return array|WP_Error */
-	private static function clean_form( array $form, array $fields, bool $crm ) {
-		$keys      = array_column( $fields, 'key' );
-		$offerable = array_values( array_filter( $fields, static function ( $f ) {
-			return ! in_array( $f['type'], array( 'image' ), true ) && 'status' !== $f['key'];
-		} ) );
-		$chosen    = array_values( array_intersect( array_map( 'sanitize_key', (array) ( $form['fields'] ?? array() ) ), array_column( $offerable, 'key' ) ) );
-		if ( ! $chosen ) {
-			$chosen = array_column( $offerable, 'key' );
-		}
-		if ( ! $chosen ) {
-			return new WP_Error( 'form_fields', __( 'The form needs at least one field (not an image or the status).', 'wpzoom-ai-connect' ) );
-		}
-		$notify = array_values( array_filter( array_map( 'sanitize_email', is_array( $form['notify'] ?? null ) ? $form['notify'] : preg_split( '/[,\s]+/', (string) ( $form['notify'] ?? '' ) ) ), 'is_email' ) );
-		if ( ! $notify && ! array_key_exists( 'notify', $form ) ) {
-			$notify = array( get_option( 'admin_email' ) );
-		}
-		return array(
-			'enabled' => $crm ? ( $form['enabled'] ?? true ) !== false : true,
-			'fields'  => array_slice( $chosen, 0, 20 ),
-			'notify'  => array_slice( $notify, 0, 5 ),
-			'button'  => self::label( $form['button'] ?? '', 40 ) ?: __( 'Send', 'wpzoom-ai-connect' ),
-			'success' => self::label( $form['success'] ?? '', 200 ) ?: __( 'Thank you! We got your message and will get back to you soon.', 'wpzoom-ai-connect' ),
-			'unused'  => array_values( array_diff( $keys, $chosen ) ),
-		);
 	}
 
 	/**
@@ -504,6 +489,10 @@ class WPZOOM_AI_Custom_Types {
 		$source = get_post_meta( $post->ID, self::SOURCE, true );
 		if ( $source ) {
 			$out['submitted_from'] = $source;
+		}
+		$other = get_post_meta( $post->ID, self::OTHER, true );
+		if ( $other ) {
+			$out['other_answers'] = $other;
 		}
 		if ( in_array( 'editor', (array) $type['supports'], true ) && '' !== $post->post_content ) {
 			$out['content'] = wp_trim_words( wp_strip_all_tags( $post->post_content ), 60 );
@@ -635,14 +624,22 @@ class WPZOOM_AI_Custom_Types {
 			}
 			echo '</td></tr>';
 		}
+		$other = get_post_meta( $post->ID, self::OTHER, true );
+		foreach ( is_array( $other ) ? $other : array() as $label => $value ) {
+			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . nl2br( esc_html( (string) $value ) ) . '</td></tr>';
+		}
 		$source = get_post_meta( $post->ID, self::SOURCE, true );
 		if ( $source ) {
 			echo '<tr><th scope="row">' . esc_html__( 'Sent from', 'wpzoom-ai-connect' ) . '</th><td><a href="' . esc_url( $source ) . '">' . esc_html( $source ) . '</a></td></tr>';
 		}
+		$submission = (int) get_post_meta( $post->ID, self::SUBMISSION, true );
+		if ( $submission && get_post( $submission ) ) {
+			echo '<tr><th scope="row">' . esc_html__( 'Form submission', 'wpzoom-ai-connect' ) . '</th><td><a href="' . esc_url( (string) get_edit_post_link( $submission ) ) . '">' . esc_html__( 'View in WPZOOM Forms', 'wpzoom-ai-connect' ) . '</a></td></tr>';
+		}
 		echo '</tbody></table>';
 	}
 
-	/** One field's input, for the edit screen and the front-end form. */
+	/** One field's input on the edit screen. */
 	private static function render_input( array $f, string $name, string $id, $value, bool $front ) {
 		$required = $front && ! empty( $f['required'] ) ? ' required' : '';
 		$class    = $front ? '' : ' class="regular-text"';
@@ -806,153 +803,109 @@ class WPZOOM_AI_Custom_Types {
 		echo '<p><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $slug ) ) . '">' . esc_html( sprintf( /* translators: %s: plural name */ __( 'All %s', 'wpzoom-ai-connect' ), $type['plural'] ) ) . '</a></p>';
 	}
 
-	/* ----- front-end form ----- */
+	/* ----- WPZOOM Forms submissions become entries ----- */
 
-	public static function render_form( $atts ): string {
-		$atts = shortcode_atts( array( 'type' => '' ), (array) $atts, 'wpzoom_ai_form' );
-		$slug = sanitize_key( $atts['type'] );
-		$type = self::get( $slug );
-		if ( ! $type || empty( $type['form']['enabled'] ) || ! post_type_exists( $slug ) ) {
-			return current_user_can( 'edit_posts' ) ? '<p><em>' . esc_html__( 'This form is not available: its content type was removed or has no form.', 'wpzoom-ai-connect' ) . '</em></p>' : '';
-		}
-		$by_key = array();
-		foreach ( (array) $type['fields'] as $f ) {
-			$by_key[ $f['key'] ] = $f;
-		}
-		$sent  = isset( $_GET['wpzai_sent'] ) && sanitize_key( wp_unslash( $_GET['wpzai_sent'] ) ) === $slug; // phpcs:ignore WordPress.Security.NonceVerification -- a status message.
-		$error = isset( $_GET['wpzai_error'] ) && sanitize_key( wp_unslash( $_GET['wpzai_error'] ) ) === $slug; // phpcs:ignore WordPress.Security.NonceVerification
-
-		self::form_style();
-		$anchor = 'wpzai-form-' . $slug;
-		$html   = '<div class="wpzai-form" id="' . esc_attr( $anchor ) . '">';
-		if ( $sent ) {
-			return $html . '<p class="wpzai-form__done" role="status">' . esc_html( $type['form']['success'] ) . '</p></div>';
-		}
-		if ( $error ) {
-			$html .= '<p class="wpzai-form__error" role="alert">' . esc_html__( 'Sorry, your message could not be sent. Please check the fields and try again.', 'wpzoom-ai-connect' ) . '</p>';
-		}
-		$stamp = time();
-		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		$html .= '<input type="hidden" name="action" value="' . esc_attr( self::FORM_ACTION ) . '">';
-		$html .= '<input type="hidden" name="wpzai_type" value="' . esc_attr( $slug ) . '">';
-		$html .= '<input type="hidden" name="wpzai_t" value="' . esc_attr( $stamp . '.' . substr( wp_hash( $slug . '|' . $stamp, 'nonce' ), 0, 12 ) ) . '">';
-		$html .= '<div class="wpzai-form__trap" aria-hidden="true"><label>' . esc_html__( 'Leave this empty', 'wpzoom-ai-connect' ) . '<input type="text" name="wpzai_website" value="" tabindex="-1" autocomplete="off"></label></div>';
-		foreach ( (array) $type['form']['fields'] as $key ) {
-			if ( ! isset( $by_key[ $key ] ) ) {
-				continue;
-			}
-			$f   = $by_key[ $key ];
-			$id  = 'wpzai-' . $slug . '-' . $key;
-			ob_start();
-			self::render_input( $f, 'wpzai_fields[' . $key . ']', $id, '', true );
-			$input = ob_get_clean();
-			$label = 'checkbox' === $f['type'] ? '' : '<label for="' . esc_attr( $id ) . '">' . esc_html( $f['label'] ) . ( ! empty( $f['required'] ) ? ' <span aria-hidden="true">*</span>' : '' ) . '</label>';
-			$html .= '<p class="wpzai-form__field">' . $label . $input . '</p>';
-		}
-		$html .= '<p><button type="submit" class="wp-element-button">' . esc_html( $type['form']['button'] ) . '</button></p>';
-		$html .= '</form></div>';
-		return $html;
+	/** A label made comparable: "E-mail address" and "email_address" match. */
+	private static function normalize( string $label ): string {
+		return preg_replace( '/[^a-z0-9]/', '', strtolower( remove_accents( $label ) ) );
 	}
 
-	private static function form_style() {
-		static $done = false;
-		if ( $done ) {
+	/**
+	 * Copies a new WPZOOM Forms submission into the type its form feeds. WPZOOM Forms saves the answers keyed by field
+	 * label in _wpzf_fields (meta_input, so they are there before save_post runs); spam is saved with status "spam"
+	 * and skipped. Answers go to the fields with the same label or key, the first email address to the first email
+	 * field, and the rest are kept as other answers.
+	 */
+	public static function from_submission( int $post_id, WP_Post $post, bool $update ) {
+		if ( $update || 'publish' !== $post->post_status ) {
 			return;
 		}
-		$done = true;
-		wp_register_style( 'wpzoom-ai-form', false, array(), WPZOOM_AI_CONNECT_VERSION );
-		wp_enqueue_style( 'wpzoom-ai-form' );
-		wp_add_inline_style( 'wpzoom-ai-form', '.wpzai-form form{display:grid;gap:4px}.wpzai-form__field{display:grid;gap:6px;margin:0 0 12px}.wpzai-form input:not([type=checkbox]),.wpzai-form select,.wpzai-form textarea{width:100%;max-width:100%;box-sizing:border-box;padding:10px 12px;font:inherit}.wpzai-form__trap{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}.wpzai-form__done,.wpzai-form__error{padding:14px 16px;border:1px solid currentColor;border-radius:8px}' );
-	}
+		$form_id = (int) get_post_meta( $post_id, '_wpzf_form_id', true );
+		$type    = null;
+		foreach ( self::all() as $candidate ) {
+			if ( $form_id && (int) ( $candidate['form_id'] ?? 0 ) === $form_id && post_type_exists( $candidate['slug'] ) ) {
+				$type = $candidate;
+				break;
+			}
+		}
+		if ( ! $type ) {
+			return;
+		}
+		$answers = get_post_meta( $post_id, '_wpzf_fields', true );
+		if ( ! is_array( $answers ) || ! $answers ) {
+			return;
+		}
+		$existing = get_posts( array( 'post_type' => $type['slug'], 'post_status' => 'any', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => self::SUBMISSION, 'meta_value' => $post_id ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		if ( $existing ) {
+			return;
+		}
 
-	public static function handle_form() {
-		$slug = isset( $_POST['wpzai_type'] ) ? sanitize_key( wp_unslash( $_POST['wpzai_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- public form on cached pages: spam checks below instead of a nonce.
-		$type = $slug ? self::get( $slug ) : null;
-		$back = wp_get_referer() ?: home_url( '/' );
-		$back = remove_query_arg( array( 'wpzai_sent', 'wpzai_error' ), $back );
-		if ( ! $type || empty( $type['form']['enabled'] ) || ! post_type_exists( $slug ) ) {
-			wp_safe_redirect( $back );
-			exit;
+		$by_label = array();
+		foreach ( $answers as $label => $value ) {
+			$by_label[ self::normalize( (string) $label ) ] = array( (string) $label, is_array( $value ) ? implode( ', ', $value ) : (string) $value );
 		}
-		$fail = static function () use ( $back, $slug ) {
-			wp_safe_redirect( add_query_arg( 'wpzai_error', $slug, $back ) . '#wpzai-form-' . $slug );
-			exit;
-		};
-
-		// Spam: a field people never see, a form older than three seconds and younger than a day, and a limit per visitor.
-		if ( ! empty( $_POST['wpzai_website'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			wp_safe_redirect( add_query_arg( 'wpzai_sent', $slug, $back ) . '#wpzai-form-' . $slug );
-			exit;
-		}
-		$stamp = isset( $_POST['wpzai_t'] ) ? sanitize_text_field( wp_unslash( $_POST['wpzai_t'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$parts = explode( '.', $stamp );
-		$age   = time() - (int) $parts[0];
-		if ( 2 !== count( $parts ) || ! hash_equals( substr( wp_hash( $slug . '|' . (int) $parts[0], 'nonce' ), 0, 12 ), $parts[1] ) || $age < 3 || $age > DAY_IN_SECONDS ) {
-			$fail();
-		}
-		$ip    = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$limit = 'wpzai_form_' . substr( wp_hash( $ip . '|' . $slug ), 0, 20 );
-		$count = (int) get_transient( $limit );
-		if ( $count >= 10 ) {
-			$fail();
-		}
-		set_transient( $limit, $count + 1, HOUR_IN_SECONDS );
-
-		$posted = isset( $_POST['wpzai_fields'] ) && is_array( $_POST['wpzai_fields'] ) ? wp_unslash( $_POST['wpzai_fields'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- each value is cleaned by clean_value.
 		$values = array();
+		$used   = array();
 		foreach ( (array) $type['fields'] as $f ) {
-			if ( ! in_array( $f['key'], (array) $type['form']['fields'], true ) ) {
+			if ( 'status' === $f['key'] && 'crm' === $type['kind'] ) {
 				continue;
 			}
-			$raw   = is_scalar( $posted[ $f['key'] ] ?? null ) ? $posted[ $f['key'] ] : '';
-			$clean = self::clean_value( $f, $raw );
-			if ( is_wp_error( $clean ) || ( ! empty( $f['required'] ) && ( '' === $clean || false === $clean ) ) ) {
-				$fail();
+			foreach ( array( self::normalize( $f['label'] ), self::normalize( $f['key'] ) ) as $want ) {
+				if ( isset( $by_label[ $want ] ) && ! isset( $used[ $want ] ) ) {
+					$clean = self::clean_value( $f, $by_label[ $want ][1] );
+					if ( ! is_wp_error( $clean ) && '' !== $clean ) {
+						$values[ $f['key'] ] = $clean;
+						$used[ $want ]       = true;
+					}
+					break;
+				}
 			}
-			$values[ $f['key'] ] = $clean;
+		}
+		foreach ( (array) $type['fields'] as $f ) {
+			if ( 'email' !== $f['type'] || isset( $values[ $f['key'] ] ) ) {
+				continue;
+			}
+			foreach ( $by_label as $norm => $pair ) {
+				if ( ! isset( $used[ $norm ] ) && is_email( $pair[1] ) ) {
+					$values[ $f['key'] ] = sanitize_email( $pair[1] );
+					$used[ $norm ]       = true;
+					break;
+				}
+			}
+			break;
+		}
+		$other = array();
+		foreach ( $by_label as $norm => $pair ) {
+			if ( ! isset( $used[ $norm ] ) && '' !== $pair[1] ) {
+				$other[ $pair[0] ] = $pair[1];
+			}
 		}
 		if ( 'crm' === $type['kind'] ) {
 			$values['status'] = self::status_choices( $type )[0] ?? '';
 		}
+
 		$id = wp_insert_post(
 			wp_slash( array(
-				'post_type'   => $slug,
+				'post_type'   => $type['slug'],
 				'post_status' => empty( $type['public'] ) ? 'publish' : 'pending',
 				'post_title'  => self::title_from( $type, $values ),
 			) ),
 			true
 		);
 		if ( is_wp_error( $id ) ) {
-			$fail();
+			return;
 		}
 		foreach ( $values as $key => $value ) {
 			update_post_meta( $id, self::meta_key( $key ), $value );
 		}
-		update_post_meta( $id, self::SOURCE, esc_url_raw( $back ) );
-
-		if ( ! empty( $type['form']['notify'] ) ) {
-			$lines = array();
-			foreach ( (array) $type['fields'] as $f ) {
-				if ( isset( $values[ $f['key'] ] ) && '' !== $values[ $f['key'] ] ) {
-					$lines[] = $f['label'] . ': ' . ( is_bool( $values[ $f['key'] ] ) ? ( $values[ $f['key'] ] ? 'Yes' : 'No' ) : $values[ $f['key'] ] );
-				}
-			}
-			$lines[] = '';
-			/* translators: %s: page address */
-			$lines[] = sprintf( __( 'Sent from %s', 'wpzoom-ai-connect' ), $back );
-			$lines[] = admin_url( 'post.php?post=' . $id . '&action=edit' );
-			$reply   = array();
-			foreach ( (array) $type['fields'] as $f ) {
-				if ( 'email' === $f['type'] && ! empty( $values[ $f['key'] ] ) ) {
-					$reply[] = 'Reply-To: ' . $values[ $f['key'] ];
-					break;
-				}
-			}
-			/* translators: 1: singular name, 2: entry title */
-			wp_mail( $type['form']['notify'], sprintf( __( 'New %1$s: %2$s', 'wpzoom-ai-connect' ), strtolower( $type['singular'] ), self::title_from( $type, $values ) ), implode( "\n", $lines ), $reply );
+		if ( $other ) {
+			update_post_meta( $id, self::OTHER, $other );
 		}
-		wp_safe_redirect( add_query_arg( 'wpzai_sent', $slug, $back ) . '#wpzai-form-' . $slug );
-		exit;
+		update_post_meta( $id, self::SUBMISSION, $post_id );
+		$meta = get_post_meta( $post_id, '_wpzf_meta', true );
+		if ( is_array( $meta ) && ! empty( $meta['referer'] ) ) {
+			update_post_meta( $id, self::SOURCE, esc_url_raw( $meta['referer'] ) );
+		}
 	}
 
 	/* ----- privacy: entries hold the email addresses people typed into a form ----- */
