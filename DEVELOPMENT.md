@@ -33,6 +33,10 @@ see [Theme coverage](#theme-coverage) for Foodica, Tribune, Indigo, Academica, A
 | `wpzoom/create-form` | WPZOOM Forms form from a field list, recipient, embed block, optional append to a page | WPZOOM Forms | `publish_posts` |
 | `wpzoom/create-recipe` | Post with a complete Recipe Card block and valid Recipe structured data | Recipe Card Blocks | `edit_posts` |
 | `wpzoom/license-status` | Theme license status, meaning, expiry, where to renew | WPZOOM premium theme | `manage_options` |
+| `wpzoom/list-custom-types` | Content types and CRMs made by AI Connect: fields, statuses, entry counts, form shortcode | | `edit_posts` |
+| `wpzoom/save-custom-type` | Create or change a content type (kind `content`) or a small CRM (kind `crm`: statuses, front-end form, email alerts, dashboard widget) from a description saved in the option `wpzoom_ai_connect_custom_types`; nothing is run as code | | `manage_options` (allowed for the connection, like `wpzoom/update-theme-options`) |
+| `wpzoom/delete-custom-type` | Remove a type; its entries stay in the database and return if it is saved again | | `manage_options` |
+| `wpzoom/list-entries`, `wpzoom/save-entry` | Read, add and change entries with their fields (move a lead along its statuses). Form: `[wpzoom_ai_form type="slug"]`, spam trap, 3-second minimum, 10 per visitor an hour | | `edit_posts` / `edit_post` |
 | `wpzoom/diagnose` | Support checks: license, HTTPS, permalinks, front page, slideshow, menus, plugins, demo, cron, app passwords | | `edit_theme_options` |
 
 **Theme settings** come from the Customizer itself: a `WP_Customize_Manager` is bootstrapped and every registered
