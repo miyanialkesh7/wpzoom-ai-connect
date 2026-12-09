@@ -128,7 +128,7 @@ function wpzoom_ai_connect_register_type_abilities() {
 
 	wp_register_ability( 'wpzoom/save-entry', array(
 		'label'               => __( 'Add or change an entry', 'wpzoom-ai-connect' ),
-		'description'         => __( 'Adds an entry to a type made by AI Connect, or changes one by id: field values by key, title, content (types with the editor), and post_status. For a crm type, set fields.status to move it along the pipeline (e.g. "Contacted"). New entries of public types start as drafts unless post_status is "publish".', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Adds an entry to a type made by AI Connect, or changes one by id: field values by key, title, content (types with the editor), and post_status. For a crm type, set fields.status to move it along the pipeline (e.g. "Contacted"). New entries of public types start as drafts unless post_status is "publish", and only published entries show in the Entries block.', 'wpzoom-ai-connect' ),
 		'category'            => 'wpzoom',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -138,6 +138,9 @@ function wpzoom_ai_connect_register_type_abilities() {
 				'title'       => array( 'type' => 'string' ),
 				'content'     => array( 'type' => 'string', 'description' => 'Block markup or text, for types with the editor' ),
 				'fields'      => array( 'type' => 'object', 'additionalProperties' => true, 'description' => 'Field key => value' ),
+				'excerpt'        => array( 'type' => 'string', 'description' => 'Short text shown on cards, for types with the excerpt' ),
+				'featured_media' => array( 'type' => 'integer', 'description' => 'Media Library image id shown on cards and quotes' ),
+				'order'          => array( 'type' => 'integer', 'description' => 'Position when shown on a page: lower comes first' ),
 				'post_status' => array( 'type' => 'string', 'enum' => array( 'publish', 'draft', 'private' ) ),
 			),
 			'required'             => array( 'type' ),
@@ -149,6 +152,67 @@ function wpzoom_ai_connect_register_type_abilities() {
 		},
 		'permission_callback' => $can( 'edit_posts' ),
 		'meta'                => $meta( false, false ),
+	) );
+
+	/* ----- business details and opening hours ----- */
+
+	$hours_day = array(
+		'type'  => 'array',
+		'items' => array(
+			'type'                 => 'object',
+			'properties'           => array( 'open' => array( 'type' => 'string' ), 'close' => array( 'type' => 'string' ) ),
+			'required'             => array( 'open', 'close' ),
+			'additionalProperties' => false,
+		),
+	);
+	$hours     = array();
+	foreach ( WPZOOM_AI_Business::DAYS as $day ) {
+		$hours[ $day ] = $hours_day;
+	}
+
+	wp_register_ability( 'wpzoom/get-business-info', array(
+		'label'               => __( 'Read the business details and opening hours', 'wpzoom-ai-connect' ),
+		'description'         => __( 'The business name, address, phone, email and opening hours saved with wpzoom/save-business-info, and the block that shows them on a page.', 'wpzoom-ai-connect' ),
+		'category'            => 'wpzoom',
+		'input_schema'        => array( 'type' => 'object', 'properties' => new stdClass(), 'additionalProperties' => false ),
+		'output_schema'       => $object,
+		'execute_callback'    => static function () {
+			return WPZOOM_AI_Business::describe();
+		},
+		'permission_callback' => $can( 'edit_posts' ),
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( 'wpzoom/save-business-info', array(
+		'label'               => __( 'Save the business details and opening hours', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Saves the business name, address, phone, email and opening hours in one place. Show them anywhere with the AI Connect Business Info block it returns (a Contact page, or the footer template on a block theme); change them here and every place updates. The front page also carries them as LocalBusiness structured data for search engines (set structured_data false if an SEO plugin already adds it). Only what you pass changes; an empty string clears a detail. Use the details the user gives you: never invent an address, phone number or hours.', 'wpzoom-ai-connect' ),
+		'category'            => 'wpzoom',
+		'input_schema'        => array(
+			'type'                 => 'object',
+			'properties'           => array(
+				'name'            => array( 'type' => 'string' ),
+				'type'            => array( 'type' => 'string', 'description' => 'A schema.org business type, e.g. LocalBusiness, Restaurant, Dentist, HairSalon, Plumber, RealEstateAgent, Store (default LocalBusiness)' ),
+				'phone'           => array( 'type' => 'string' ),
+				'email'           => array( 'type' => 'string' ),
+				'street'          => array( 'type' => 'string' ),
+				'city'            => array( 'type' => 'string' ),
+				'region'          => array( 'type' => 'string', 'description' => 'State, province or county' ),
+				'postal_code'     => array( 'type' => 'string' ),
+				'country'         => array( 'type' => 'string' ),
+				'map_url'         => array( 'type' => 'string', 'description' => 'A link to the place on a map' ),
+				'price_range'     => array( 'type' => 'string', 'description' => 'e.g. "$$"' ),
+				'hours'           => array( 'type' => 'object', 'properties' => $hours, 'additionalProperties' => false, 'description' => 'Per day, a list of { "open": "09:00", "close": "17:00" } in 24-hour time; two items for a lunch break; an empty list means closed; days left out are not shown' ),
+				'hours_note'      => array( 'type' => 'string', 'description' => 'A line under the hours, e.g. "Closed on public holidays"' ),
+				'structured_data' => array( 'type' => 'boolean' ),
+			),
+			'additionalProperties' => false,
+		),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Business::save( (array) $in );
+		},
+		'permission_callback' => $can( 'manage_options' ),
+		'meta'                => $meta( false, true ),
 	) );
 }
 add_action( 'wp_abilities_api_init', 'wpzoom_ai_connect_register_type_abilities' );

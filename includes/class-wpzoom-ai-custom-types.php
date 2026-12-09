@@ -73,6 +73,15 @@ class WPZOOM_AI_Custom_Types {
 	/* ----- registration ----- */
 
 	public static function register() {
+		self::register_types();
+		if ( get_option( self::FLUSH ) ) {
+			delete_option( self::FLUSH );
+			flush_rewrite_rules( false );
+		}
+	}
+
+	/** Registers every saved type that is not registered yet (also right after one is saved, for the same request). */
+	private static function register_types() {
 		foreach ( self::all() as $slug => $type ) {
 			if ( ! is_array( $type ) || post_type_exists( $slug ) ) {
 				continue;
@@ -111,7 +120,7 @@ class WPZOOM_AI_Custom_Types {
 					'menu_icon'           => $type['icon'] ?? ( $crm ? 'dashicons-id' : 'dashicons-admin-post' ),
 					'menu_position'       => 26,
 					// custom-fields: so the REST API returns the fields under "meta" too.
-					'supports'            => array_merge( array_values( array_intersect( (array) ( $type['supports'] ?? array( 'title' ) ), self::SUPPORTS ) ), array( 'custom-fields' ) ),
+					'supports'            => array_merge( array_values( array_intersect( (array) ( $type['supports'] ?? array( 'title' ) ), self::SUPPORTS ) ), $crm ? array( 'custom-fields' ) : array( 'custom-fields', 'page-attributes' ) ),
 					'capability_type'     => 'post',
 					'map_meta_cap'        => true,
 				)
@@ -125,8 +134,15 @@ class WPZOOM_AI_Custom_Types {
 						'single'            => true,
 						'show_in_rest'      => true,
 						'description'       => $field['label'],
-						'sanitize_callback' => static function ( $value ) use ( $field ) {
-							$clean = self::clean_value( $field, $value );
+						// The field as it is defined now: the type may have changed since this was registered.
+						'sanitize_callback' => static function ( $value ) use ( $slug, $field ) {
+							$now = $field;
+							foreach ( (array) ( self::get( $slug )['fields'] ?? array() ) as $f ) {
+								if ( $f['key'] === $field['key'] ) {
+									$now = $f;
+								}
+							}
+							$clean = self::clean_value( $now, $value );
 							return is_wp_error( $clean ) ? '' : $clean;
 						},
 						'auth_callback'     => static function ( $allowed, $meta_key, $post_id ) {
@@ -139,10 +155,6 @@ class WPZOOM_AI_Custom_Types {
 				add_filter( "manage_{$slug}_posts_columns", array( __CLASS__, 'columns' ) );
 				add_action( "manage_{$slug}_posts_custom_column", array( __CLASS__, 'column' ), 10, 2 );
 			}
-		}
-		if ( get_option( self::FLUSH ) ) {
-			delete_option( self::FLUSH );
-			flush_rewrite_rules( false );
 		}
 	}
 
@@ -245,6 +257,7 @@ class WPZOOM_AI_Custom_Types {
 		$all[ $slug ] = $type;
 		update_option( self::OPTION, $all, true );
 		update_option( self::FLUSH, 1, true );
+		self::register_types();
 
 		return array(
 			'saved'     => $existing ? 'updated' : 'created',
@@ -302,6 +315,14 @@ class WPZOOM_AI_Custom_Types {
 		);
 		if ( ! empty( $type['public'] ) && post_type_exists( $slug ) ) {
 			$out['archive_url'] = get_post_type_archive_link( $slug );
+		}
+		if ( 'crm' !== $type['kind'] ) {
+			$out['show_on_a_page'] = array(
+				'block'     => '<!-- wp:wpzoom-ai-connect/entries {"type":"' . $slug . '","layout":"cards","columns":3} /-->',
+				'shortcode' => '[wpzoom_ai_entries type="' . $slug . '" layout="cards" columns="3"]',
+				'layouts'   => 'cards (image, title, text, chosen fields), list, faq (title as the question, content as the answer, with FAQ markup for search engines), quotes (content as the quote, a "rating" field as stars, a "role" field under the name), table (title and chosen fields)',
+				'options'   => 'fields: field keys to show; limit; orderby: manual (the entry "order", then oldest first), newest or title; where: "field_key:value"',
+			);
 		}
 		$form_id = (int) ( $type['form_id'] ?? 0 );
 		if ( $form_id ) {
@@ -483,6 +504,13 @@ class WPZOOM_AI_Custom_Types {
 			'fields'    => $values,
 			'edit_link' => get_edit_post_link( $post->ID, 'raw' ),
 		);
+		if ( 'crm' !== $type['kind'] ) {
+			$out['order'] = (int) $post->menu_order;
+			$image        = get_post_thumbnail_id( $post );
+			if ( $image ) {
+				$out['featured_media'] = (int) $image;
+			}
+		}
 		if ( ! empty( $type['public'] ) && 'publish' === $post->post_status ) {
 			$out['link'] = get_permalink( $post );
 		}
@@ -558,6 +586,16 @@ class WPZOOM_AI_Custom_Types {
 		if ( $status && in_array( $status, array( 'publish', 'draft', 'private' ), true ) ) {
 			$postarr['post_status'] = $status;
 		}
+		if ( isset( $in['excerpt'] ) && in_array( 'excerpt', (array) $type['supports'], true ) ) {
+			$postarr['post_excerpt'] = sanitize_textarea_field( (string) $in['excerpt'] );
+		}
+		if ( isset( $in['order'] ) ) {
+			$postarr['menu_order'] = (int) $in['order'];
+		}
+		$image = absint( $in['featured_media'] ?? 0 );
+		if ( $image && ! wp_attachment_is_image( $image ) ) {
+			return new WP_Error( 'image', __( 'featured_media must be the id of an image in the Media Library.', 'wpzoom-ai-connect' ) );
+		}
 		if ( $id ) {
 			$postarr['ID'] = $id;
 			$result        = wp_update_post( wp_slash( $postarr ), true );
@@ -576,6 +614,9 @@ class WPZOOM_AI_Custom_Types {
 		}
 		foreach ( $fields as $key => $value ) {
 			update_post_meta( (int) $result, self::meta_key( $key ), $value );
+		}
+		if ( $image ) {
+			set_post_thumbnail( (int) $result, $image );
 		}
 		$post = get_post( (int) $result );
 		return array( 'saved' => $id ? 'updated' : 'created', 'entry' => self::entry( $type, $post ) );
