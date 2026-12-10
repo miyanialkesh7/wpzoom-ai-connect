@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, mcp server
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.18.0
+Stable tag: 0.19.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,7 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Change the site title and tagline. The other Settings stay read-only for the connection.
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
 * List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). If you switch on "Let your AI install updates" on the AI Connect screen (off by default), it can also install them, one at a time after you confirm: it checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is always updated by you.
+* Find plugins on WordPress.org. If you switch on "Let your AI install plugins" on the AI Connect screen (off by default), it can also install and activate one after you confirm, and deactivates it again if it breaks your homepage.
 
 **Connect your AI**
 
@@ -102,11 +103,13 @@ Yes. The plugin is free, and the free plan of the WPZOOM connector holds back no
 
 = Does the AI get full access to my site? =
 
-No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never install, activate or delete plugins and themes, switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or scripts or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. The one kind of code it may add is Additional CSS, under WordPress's own edit_css permission, and you can switch that off on the AI Connect screen. It updates themes and plugins only if you switch on "Let your AI install updates" there (off by default). Writes default to drafts where possible, and nothing is deleted. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
+No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never delete plugins or themes, install or switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or scripts or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. The one kind of code it may add is Additional CSS, under WordPress's own edit_css permission, and you can switch that off on the AI Connect screen. It updates themes and plugins, or installs a plugin from WordPress.org, only if you switch on "Let your AI install updates" or "Let your AI install plugins" there (both off by default). Writes default to drafts where possible, and nothing is deleted. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
 
 = Can the AI install, update or remove plugins and themes? =
 
-It can never install, activate, deactivate or delete plugins or themes, import demo content, manage users or save JavaScript or PHP, and the connection's permissions exclude all of that even when the connected user is an administrator.
+It can never delete plugins or themes, install or switch themes, import demo content, manage users or save JavaScript or PHP, and the connection's permissions exclude all of that even when the connected user is an administrator.
+
+Installing plugins is off by default. If you switch on "Let your AI install plugins" on the AI Connect screen (Settings tab), the AI can install and activate plugins from WordPress.org, one at a time and after you confirm, or activate one you already have. It can't install from a link or a file, or install plugins made to run code or manage files. It loads your homepage afterwards and deactivates the plugin if it broke the site.
 
 Updates are off by default: the AI lists which updates are available and you install them in Dashboard → Updates. If you switch on "Let your AI install updates" on the AI Connect screen (Settings tab), the AI can install theme and plugin updates too, one at a time and after you confirm, through WordPress's own updater. After each update it loads your homepage, and if the update broke the site the previous version is put back automatically. It never updates WordPress itself. Switch it off again at any time.
 
@@ -144,13 +147,16 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 1. Ask in Claude, ChatGPT or any MCP app, and AI Connect makes the change on your WordPress site. New pages start as drafts.
 2. Works with the plugins you use: Elementor, Yoast SEO, Rank Math, WooCommerce, WP Rocket and other page caches, WPCode, and any plugin that adds WordPress abilities.
 3. Free to start: 200 tool calls a day on the free plan, 2,000 with AI Connect Plus. No credits and no fee per change; you use your own Claude, ChatGPT or other AI plan.
-4. Built to be safe: drafts first, undo for 30 days, and a connection that can't install plugins, manage users or add code.
+4. Built to be safe: drafts first, undo for 30 days, and a connection that can't delete anything, manage users or add scripts.
 5. Get started: pick your AI app, connect the site, then copy a first thing to ask.
 6. What your AI can do on this site, with a request to try for each.
 7. Site checkup: what is worth fixing. Your AI can fix most of it for you.
 8. Settings: choose which custom post types your AI may read or edit.
 
 == Changelog ==
+
+= 0.19.0 =
+* New: let your AI install plugins from WordPress.org (AI Connect → Settings, off by default)
 
 = 0.18.0 =
 * New: "Add to Claude" and "Add to ChatGPT" buttons right after you connect the site

@@ -179,6 +179,39 @@ function wpzoom_ai_connect_register_site_abilities() {
 		'meta'                => $meta( false, false, true ),
 	) );
 
+	/* ----- plugins from WordPress.org ----- */
+
+	wp_register_ability( 'wpzoom/find-plugins', array(
+		'label'               => __( 'Find plugins on WordPress.org', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Searches the WordPress.org plugin directory: each match with its slug, author, active installs, rating, last update, and whether the site already has it. Use it before wpzoom/install-plugin. ai_can_install says whether the site owner lets the AI install plugins.', 'wpzoom-ai-connect' ),
+		'category'            => 'wpzoom',
+		'input_schema'        => $input( array( 'search' => $str( __( 'What to look for, e.g. "maintenance mode" or a plugin name', 'wpzoom-ai-connect' ), array( 'maxLength' => 100 ) ) ), array( 'search' ) ),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Installs::find( (array) $in );
+		},
+		'permission_callback' => $can( 'activate_plugins' ),
+		'meta'                => $meta( true, true ),
+	) );
+
+	wp_register_ability( WPZOOM_AI_Installs::ABILITY, array(
+		'label'               => __( 'Install a plugin from WordPress.org', 'wpzoom-ai-connect' ),
+		'description'         => __( 'Installs and activates one plugin from the WordPress.org directory, or activates it when it is already installed. The homepage is loaded afterwards, and a plugin that breaks it is deactivated again. Works only when the site owner switched on "Let your AI install plugins" on the AI Connect screen. Never installs from a link or a file, plugins that run code or manage files, or themes. Name the plugin and its author, and confirm with the user first.', 'wpzoom-ai-connect' ),
+		'category'            => 'wpzoom',
+		'input_schema'        => $input( array( 'slug' => $str( __( 'The plugin\'s WordPress.org slug from wpzoom/find-plugins, e.g. "wpzoom-forms"', 'wpzoom-ai-connect' ), array( 'maxLength' => 200 ) ) ), array( 'slug' ) ),
+		'output_schema'       => $object,
+		'execute_callback'    => static function ( $in ) {
+			return WPZOOM_AI_Installs::install( (array) $in );
+		},
+		'permission_callback' => static function () {
+			if ( WPZOOM_AI_Scope::is_connector_request() && ! WPZOOM_AI_Installs::allowed_for_connection() ) {
+				return new WP_Error( 'wpzoom_installs_off', WPZOOM_AI_Installs::off_message(), array( 'status' => 403 ) );
+			}
+			return current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' );
+		},
+		'meta'                => $meta( false, true, true ),
+	) );
+
 	/* ----- existing recipes ----- */
 
 	wp_register_ability( 'wpzoom/list-recipes', array(
