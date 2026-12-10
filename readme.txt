@@ -4,7 +4,7 @@ Tags: mcp, mcp server, claude, chatgpt, ai
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.17.0
+Stable tag: 0.18.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -152,7 +152,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 
 == Changelog ==
 
-= Unreleased =
+= 0.18.0 =
 * New: "Add to Claude" and "Add to ChatGPT" buttons right after you connect the site
 * Improved: the review request shows once, on the AI Connect screen, after your AI first uses the site
 * Improved: no AI Connect notices on the Dashboard and Plugins screens
