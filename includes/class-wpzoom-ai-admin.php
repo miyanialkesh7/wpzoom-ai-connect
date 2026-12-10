@@ -732,7 +732,11 @@ class WPZOOM_AI_Admin {
 									'<strong>' . esc_html( $account ) . '</strong>'
 								)
 								: esc_html__( 'add WPZOOM to your AI app (Claude, ChatGPT or another), with the same email you signed in with. It takes a minute and you do it once; the steps are below. Until then your AI cannot reach this site.', 'wpzoom-ai-connect' ) )
-							. ' <a href="' . esc_url( self::tab_url( 'start', 'wzai-guide' ) ) . '">' . esc_html__( 'Show me how', 'wpzoom-ai-connect' ) . ' &darr;</a>' );
+							// The two directory links right here, so the step people miss most is one click away.
+							. '<span class="wzai-notice__actions">'
+							. '<a class="wzai-btn wzai-btn--primary wzai-btn--sm" href="' . esc_url( self::CLAUDE_DIRECTORY_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Add to Claude', 'wpzoom-ai-connect' ) . '</a> '
+							. '<a class="wzai-btn wzai-btn--secondary wzai-btn--sm" href="' . esc_url( self::CHATGPT_PLUGIN_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Add to ChatGPT', 'wpzoom-ai-connect' ) . '</a> '
+							. '<a href="' . esc_url( self::tab_url( 'start', 'wzai-guide' ) ) . '">' . esc_html__( 'Other apps, step by step', 'wpzoom-ai-connect' ) . ' &darr;</a></span>' );
 					} elseif ( $just_done || ( $connected && isset( $_GET['welcome'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						self::notice( 'ok', '<strong>' . esc_html__( 'Connected.', 'wpzoom-ai-connect' ) . '</strong> ' . esc_html__( 'Go back to your AI and say "show me my site overview" to start.', 'wpzoom-ai-connect' ) );
 					} elseif ( $just_gone ) {
