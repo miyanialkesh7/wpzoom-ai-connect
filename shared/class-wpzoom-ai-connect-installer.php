@@ -12,6 +12,7 @@
  * What it does:
  * - state(): whether AI Connect can run here (WordPress 6.9+, the Abilities API), and whether it is missing,
  *   installed but inactive, or active.
+ * - print_script(): the click handler, for screens that add buttons over AJAX after the page loaded.
  * - button(): one link that installs and activates AI Connect in one click, activates it, or opens its screen, shown
  *   only to a user who may do that step. Without JavaScript the link goes to WordPress's own screens instead.
  * - One admin-ajax action, `wpzoom_ai_connect_install`: nonce, capability checks, Plugin_Upgrader from
@@ -258,9 +259,10 @@ if ( defined( 'WPZOOM_AI_CONNECT_INSTALLER_FILE' ) && __FILE__ === WPZOOM_AI_CON
 		}
 
 		/**
-		 * The click handler, once per page. Plain JavaScript, no dependencies.
+		 * The click handler, once per page. Plain JavaScript, no dependencies. button() calls it; a screen that adds
+		 * buttons later (over AJAX) calls it while the page renders, so those buttons work too.
 		 */
-		private static function print_script() {
+		public static function print_script() {
 			if ( self::$script_printed ) {
 				return;
 			}
