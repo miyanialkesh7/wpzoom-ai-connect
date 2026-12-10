@@ -1,6 +1,6 @@
-=== WPZOOM AI Connect – MCP Connector for Claude & ChatGPT ===
+=== WPZOOM AI Connect: MCP Server for Claude & ChatGPT ===
 Contributors: wpzoom
-Tags: ai, mcp, claude, chatgpt, connector
+Tags: mcp, mcp server, claude, chatgpt, ai
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -8,7 +8,7 @@ Stable tag: 0.17.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude or ChatGPT to WordPress over MCP and edit your site by chat: pages, theme settings, design sections and more.
+Connect Claude or ChatGPT to WordPress with an MCP server for your site, then edit pages, theme settings and design sections by chat.
 
 == Description ==
 
@@ -72,6 +72,20 @@ The plugin is free, and no ability is held back for a paid plan: the plans diffe
 
 **Themes and plugins**
 
+**Works with these WPZOOM themes and plugins**
+
+* Inspiro Premium, Inspiro Lite, Foodica and the other WPZOOM themes: theme settings, Theme Options, color palettes and design sections.
+* Inspiro Starter Sites: browse the starter sites, then adapt the imported pages or build new ones.
+* WPZOOM Forms: create forms, change who gets their emails and the messages they show, and read entries if you allow it in WPZOOM Forms.
+* WPZOOM Portfolio: create and list portfolio items and put them in categories.
+* Recipe Card Blocks: create, find and edit recipe cards.
+* WPZOOM Elementor Addons: edit pages built with its widgets and see which widgets and templates it has.
+* WPZOOM Social Icons: read your icons and their links, set up a click-to-chat button (WhatsApp, Telegram, Messenger, Viber) and choose where share buttons show.
+* WPZOOM Social Feed (Instagram Widget): read your feeds and change how they display.
+* WPBruiser: see how much spam it blocked and which forms it protects, and turn protection on for a form.
+
+Plugins that register their own abilities let your AI change their settings only after you switch on write access in that plugin's AI settings.
+
 Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns and from the WPZOOM section catalog, which works on any theme once the site is connected to WPZOOM AI with an email (free) or an Inspiro Premium license. Starter sites and AI-written pages need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks. Elementor page editing needs Elementor; it covers the classic widgets that WPZOOM demos use, while Elementor 4's atomic elements are left to Elementor's own abilities. The SEO abilities need Yoast SEO or Rank Math; with both active, Yoast SEO's fields are used.
 
 == Installation ==
@@ -104,6 +118,10 @@ The abilities run on your site. AI features that generate content (demo generati
 
 Your sign-in email, the address of each site you connect, its application password (encrypted), and the changes the AI made (30 days, for undo). To find and fix problems it also logs each request, without its content: the time, the site, the AI app, the tool used, whether it worked and the error if not, plus the plugin, WordPress and PHP versions and the active theme. These logs are kept for 90 days. It also keeps your plan and, if you link one, your WPZOOM license key (encrypted). If you subscribe to AI Connect Plus, the payment is handled by Stripe: the connector keeps the subscription's status and Stripe's customer and subscription numbers, never your card details.
 
+= How is AI Connect different from WPVibe, Easy MCP AI or the MCP Adapter? =
+
+Those plugins turn your site into an MCP server for the abilities that WordPress and your plugins register. AI Connect works alongside them: its abilities show up in them too, with no extra setup. What it adds is knowledge of WPZOOM themes and plugins (theme settings, design sections, starter sites, forms, portfolios and recipes), the WPZOOM connector that you add from Claude's or ChatGPT's own directory, so there is no address or key to paste, and a connection that stays limited even for administrators (see the FAQ above). Use whichever fits your setup, or both.
+
 = Which AI assistants work? =
 
 Any MCP client: [Claude](https://claude.ai/directory/wpzoom) (web, desktop, Claude Code), [ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01), Cursor and others, through the WPZOOM connector or another MCP plugin on your site. The [documentation](https://www.wpzoom.com/documentation/ai-connect/) has a guide for each.
@@ -133,6 +151,11 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 8. Settings: choose which custom post types your AI may read or edit.
 
 == Changelog ==
+
+= Unreleased =
+* New: "Add to Claude" and "Add to ChatGPT" buttons right after you connect the site
+* Improved: the review request shows once, on the AI Connect screen, after your AI first uses the site
+* Improved: no AI Connect notices on the Dashboard and Plugins screens
 
 = 0.17.0 =
 * New: install the Custom Features add-on with one click from your WPZOOM AI account
