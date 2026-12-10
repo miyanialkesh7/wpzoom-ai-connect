@@ -78,8 +78,7 @@ class WPZOOM_AI_Post_Types {
 		if ( in_array( $mode, array( self::NONE, self::READ, self::EDIT ), true ) ) {
 			return $mode;
 		}
-		// Types the AI made at the owner's request (WPZOOM_AI_Custom_Types) start open, like WPZOOM's own.
-		if ( in_array( $post_type, self::OPEN_BY_DEFAULT, true ) || ( class_exists( 'WPZOOM_AI_Custom_Types' ) && WPZOOM_AI_Custom_Types::is_ours( $post_type ) ) ) {
+		if ( in_array( $post_type, self::OPEN_BY_DEFAULT, true ) ) {
 			return self::EDIT;
 		}
 		return in_array( $post_type, self::READ_BY_DEFAULT, true ) ? self::READ : self::NONE;

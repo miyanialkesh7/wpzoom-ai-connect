@@ -33,11 +33,6 @@ see [Theme coverage](#theme-coverage) for Foodica, Tribune, Indigo, Academica, A
 | `wpzoom/create-form` | WPZOOM Forms form from a field list, recipient, embed block, optional append to a page | WPZOOM Forms | `publish_posts` |
 | `wpzoom/create-recipe` | Post with a complete Recipe Card block and valid Recipe structured data | Recipe Card Blocks | `edit_posts` |
 | `wpzoom/license-status` | Theme license status, meaning, expiry, where to renew | WPZOOM premium theme | `manage_options` |
-| `wpzoom/list-custom-types` | Content types and CRMs made by AI Connect: fields, statuses, entry counts, form shortcode | | `edit_posts` |
-| `wpzoom/save-custom-type` | Create or change a content type (kind `content`) or a small CRM (kind `crm`: statuses, dashboard widget, fed by a WPZOOM Forms form via `form_id`) from a description saved in the option `wpzoom_ai_connect_custom_types`; nothing is run as code | | `manage_options` (allowed for the connection, like `wpzoom/update-theme-options`) |
-| `wpzoom/delete-custom-type` | Remove a type; its entries stay in the database and return if it is saved again | | `manage_options` |
-| `wpzoom/list-entries`, `wpzoom/save-entry` | Read, add and change entries with their fields (move a lead along its statuses). A new published `wpzf-submission` of the linked form becomes an entry (`save_post_wpzf-submission`): answers matched to fields by label or key, the rest kept as other answers | | `edit_posts` / `edit_post` |
-| `wpzoom/get-business-info`, `wpzoom/save-business-info` | Business name, address, contact details and opening hours in the option `wpzoom_ai_connect_business`; LocalBusiness JSON-LD on the front page (filter `wpzoom_ai_connect_business_structured_data`) | | `edit_posts` / `manage_options` (allowed for the connection) |
 | `wpzoom/install-addon` | Installs and activates the WPZOOM AI Custom Features add-on (`wpzoom-ai-features`) when the owner clicks Install on mcp.wpzoom.com/features: only from the connector's `/addon/` address (`WPZOOM_AI_CONNECT_ADDON_ORIGIN` for a local connector), only with the SHA-256 it sends. Never offered to the AI; the scope lets this one ability install and activate plugins | | `install_plugins` + `activate_plugins` |
 | `wpzoom/diagnose` | Support checks: license, HTTPS, permalinks, front page, slideshow, menus, plugins, demo, cron, app passwords | | `edit_theme_options` |
 
@@ -75,8 +70,6 @@ colors, spacing and font sizes the active theme lacks. With Inspiro Starter Site
 through its `AiPageBuilder` (its cache, its page meta `_inspiro_starter_sites_ai_page`, its stylesheet), so a site
 never has two of either. `WPZOOM_AI_CONNECT_AI_TOKEN` and `WPZOOM_AI_CONNECT_AI_ENDPOINT` in `wp-config.php`
 override the proxy token and base URL.
-
-**Showing entries** (`includes/class-wpzoom-ai-display.php`, `class-wpzoom-ai-business.php`, `assets/blocks/blocks.js`): the blocks `wpzoom-ai-connect/entries` and `wpzoom-ai-connect/business` are rendered by PHP, with the shortcodes `[wpzoom_ai_entries]` and `[wpzoom_ai_business]` for classic editors and page builders. Entries layouts: cards, list, faq (FAQPage JSON-LD, once per page), quotes (a `rating` field as stars, a `role` field under the name) and table. Types of kind `crm` are never rendered. The editor script is plain JavaScript with a server-side preview, no build step. The presets the AI starts from (services, testimonials, FAQ, leads, booking requests, business hours) live in the connector (`src/features.ts`, tools `list_features` and `get_feature`).
 
 **Background jobs** (`includes/class-wpzoom-ai-jobs.php`): demo imports and AI page builds are queued in an option
 and run by WP-Cron, spawned at once; `wpzoom/job-status` reports phase, percent, messages and the result. A job

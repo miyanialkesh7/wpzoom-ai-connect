@@ -86,7 +86,7 @@ class WPZOOM_AI_Scope {
 	 * and the WPZOOM → Theme Options panel (the plugin's ability and the themes' own). Only while one of them runs,
 	 * the connection keeps manage_options for writes; Settings and every other admin write stay read-only.
 	 */
-	const OPTIONS_WRITE_ABILITIES = array( 'wpzoom/clear-cache', 'wpzoom/update-theme-options', 'wpzoom/save-custom-type', 'wpzoom/delete-custom-type', 'wpzoom/save-business-info' );
+	const OPTIONS_WRITE_ABILITIES = array( 'wpzoom/clear-cache', 'wpzoom/update-theme-options' );
 
 	/** Whether the current request was authenticated with the connection (remembered once it is known). */
 	private static $active = false;

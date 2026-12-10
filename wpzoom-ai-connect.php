@@ -42,9 +42,6 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-accessibility.php
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-updates.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-elementor.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-post-types.php';
-require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-custom-types.php';
-require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-display.php';
-require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-business.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-addon.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-scope.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-cache.php';
@@ -53,12 +50,8 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/run-input.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities-more.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities-site.php';
-require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities-types.php';
 
 WPZOOM_AI_Scope::init();
-WPZOOM_AI_Custom_Types::init();
-WPZOOM_AI_Display::init();
-WPZOOM_AI_Business::init();
 WPZOOM_AI_Jobs::init();
 WPZOOM_AI_Starter_Sites::init();
 WPZOOM_AI_Sections::init();
