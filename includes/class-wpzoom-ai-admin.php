@@ -43,6 +43,7 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_post_wpzoom_ai_disconnect', array( __CLASS__, 'handle_disconnect' ) );
 		add_action( 'admin_post_wpzoom_ai_css_setting', array( __CLASS__, 'handle_css_setting' ) );
 		add_action( 'admin_post_wpzoom_ai_updates_setting', array( __CLASS__, 'handle_updates_setting' ) );
+		add_action( 'admin_post_wpzoom_ai_installs_setting', array( __CLASS__, 'handle_installs_setting' ) );
 		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
 		add_action( 'admin_post_wpzoom_ai_access', array( __CLASS__, 'handle_access' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
@@ -287,6 +288,17 @@ class WPZOOM_AI_Admin {
 			exit;
 		}
 		wp_safe_redirect( self::tab_url( 'settings', 'wzai-updates', array( 'wzai_updates_saved' => 1 ) ) );
+		exit;
+	}
+
+	/** Lets the site owner allow or stop the connection installing plugins from WordPress.org (off by default). */
+	public static function handle_installs_setting(): void {
+		check_admin_referer( 'wpzoom_ai_installs_setting' );
+		if ( ! WPZOOM_AI_Access::can_see() || ! current_user_can( 'install_plugins' ) || ! current_user_can( 'activate_plugins' ) ) {
+			wp_die( esc_html__( 'You are not allowed to change this setting.', 'wpzoom-ai-connect' ) );
+		}
+		update_option( WPZOOM_AI_Installs::OPTION, empty( $_POST['allow_installs'] ) ? '0' : '1', false );
+		wp_safe_redirect( self::tab_url( 'settings', 'wzai-installs', array( 'wzai_installs_saved' => 1 ) ) );
 		exit;
 	}
 
@@ -811,7 +823,11 @@ class WPZOOM_AI_Admin {
 									'<strong>' . esc_html( $account ) . '</strong>'
 								)
 								: esc_html__( 'add WPZOOM to your AI app (Claude, ChatGPT or another), with the same email you signed in with. It takes a minute and you do it once; the steps are below. Until then your AI cannot reach this site.', 'wpzoom-ai-connect' ) )
-							. ' <a href="' . esc_url( self::tab_url( 'start', 'wzai-guide' ) ) . '">' . esc_html__( 'Show me how', 'wpzoom-ai-connect' ) . ' &darr;</a>' );
+							// The two directory links right here, so the step people miss most is one click away.
+							. '<span class="wzai-notice__actions">'
+							. '<a class="wzai-btn wzai-btn--primary wzai-btn--sm" href="' . esc_url( self::CLAUDE_DIRECTORY_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Add to Claude', 'wpzoom-ai-connect' ) . '</a> '
+							. '<a class="wzai-btn wzai-btn--secondary wzai-btn--sm" href="' . esc_url( self::CHATGPT_PLUGIN_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Add to ChatGPT', 'wpzoom-ai-connect' ) . '</a> '
+							. '<a href="' . esc_url( self::tab_url( 'start', 'wzai-guide' ) ) . '">' . esc_html__( 'Other apps, step by step', 'wpzoom-ai-connect' ) . ' &darr;</a></span>' );
 					} elseif ( $just_done || ( $connected && isset( $_GET['welcome'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						self::notice( 'ok', '<strong>' . esc_html__( 'Connected.', 'wpzoom-ai-connect' ) . '</strong> ' . esc_html__( 'Go back to your AI and say "show me my site overview" to start.', 'wpzoom-ai-connect' ) );
 					} elseif ( $just_gone ) {
@@ -826,6 +842,11 @@ class WPZOOM_AI_Admin {
 						self::notice( 'ok', WPZOOM_AI_Updates::allowed_for_connection()
 							? esc_html__( 'Saved. Your AI may install theme and plugin updates on this site, one at a time after you confirm.', 'wpzoom-ai-connect' )
 							: esc_html__( 'Saved. Your AI can no longer install updates on this site.', 'wpzoom-ai-connect' ) );
+					}
+					if ( isset( $_GET['wzai_installs_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						self::notice( 'ok', WPZOOM_AI_Installs::allowed_for_connection()
+							? esc_html__( 'Saved. Your AI may install plugins from WordPress.org on this site after you confirm.', 'wpzoom-ai-connect' )
+							: esc_html__( 'Saved. Your AI can no longer install plugins on this site.', 'wpzoom-ai-connect' ) );
 					}
 					if ( isset( $_GET['wzai_access_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						$chosen = WPZOOM_AI_Access::chosen();
@@ -941,7 +962,7 @@ class WPZOOM_AI_Admin {
 										<?php endforeach; ?>
 									</div>
 									<div class="wzai-card__actions"><a class="wzai-btn wzai-btn--secondary wzai-btn--block" href="<?php echo esc_url( $s['connect_url'] ); ?>"><?php esc_html_e( 'Connect another account', 'wpzoom-ai-connect' ); ?></a></div>
-									<div class="wzai-card__foot"><?php esc_html_e( 'Your AI acts as the connected user, limited to content, design settings and this plugin\'s abilities. It can never install or remove plugins and themes, manage users, change Settings or add scripts.', 'wpzoom-ai-connect' ); ?></div>
+									<div class="wzai-card__foot"><?php esc_html_e( 'Your AI acts as the connected user, limited to content, design settings and this plugin\'s abilities. It can never remove plugins or themes, manage users, change Settings or add scripts, and it installs plugins only if you allow it in Settings.', 'wpzoom-ai-connect' ); ?></div>
 								<?php else : ?>
 									<p class="wzai-card__about"><?php esc_html_e( 'Sign in with your email, approve the connection on this site, and you are back here. Connecting lets the WPZOOM connector act on this site as you, limited to content, design settings and this plugin\'s abilities, until you disconnect.', 'wpzoom-ai-connect' ); ?></p>
 									<div class="wzai-card__actions">
@@ -1212,6 +1233,20 @@ class WPZOOM_AI_Admin {
 								<?php wp_nonce_field( 'wpzoom_ai_updates_setting' ); ?>
 								<input type="hidden" name="action" value="wpzoom_ai_updates_setting">
 								<label class="wzai-setting"><input type="checkbox" name="allow_updates" value="1" <?php checked( WPZOOM_AI_Updates::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install updates', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Theme and plugin updates only, one at a time after you confirm. Your AI checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is still updated by you in Dashboard → Updates.', 'wpzoom-ai-connect' ); ?></span></span></label>
+								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
+							</form>
+						</section>
+					<?php endif; ?>
+
+					<?php if ( current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ) ) : ?>
+						<section class="wzai-section" id="wzai-installs">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Plugins', 'wpzoom-ai-connect' ); ?></h2>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'wpzoom_ai_installs_setting' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_installs_setting">
+								<label class="wzai-setting"><input type="checkbox" name="allow_installs" value="1" <?php checked( WPZOOM_AI_Installs::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install plugins', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Only from WordPress.org, one at a time after you confirm. Your AI checks the homepage afterwards and deactivates a plugin that breaks it. It cannot install plugins that run code or manage files, and it never deletes anything.', 'wpzoom-ai-connect' ); ?></span></span></label>
 								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
 							</form>
 						</section>

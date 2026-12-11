@@ -1,15 +1,15 @@
 <?php
 /**
- * Two admin notices, the wp-admin side of the onboarding emails (which only reach people who signed up for them):
+ * One admin notice: the review request.
  *
- * - Setup help: two days after activation, while no AI app has used the site yet. Says where setup stopped
- *   (a local site, no HTTPS, application passwords off, not connected, or connected but not added to an AI app).
- *   Dashboard and Plugins only: the AI Connect screen already shows the next step.
- * - Review: once an AI has used the site on three different days and the first of them is a week old. Dashboard,
- *   Plugins and the AI Connect screen.
+ * Shown once, on the AI Connect screen only, the first time an administrator opens it after an AI app has used the
+ * site. Showing it records it as done for that user, so it never comes back, whatever they click. "Leave a review"
+ * opens wordpress.org in a new tab; "No thanks" and the close button just hide it.
  *
- * Administrators who see AI Connect only (WPZOOM_AI_Access). Each user's choices are kept in their user meta: setup help dismissed for good; the review
- * notice done for good ("Leave a review", "I already did") or snoozed for 30 days ("Maybe later", the close button).
+ * Setup help lives on the AI Connect screen itself (its status, checkup and walkthrough), so there is no notice for it
+ * on other screens.
+ *
+ * Administrators who see AI Connect only (WPZOOM_AI_Access). Each user's choice is kept in their user meta.
  *
  * @package WPZOOM_AI_Connect
  */
@@ -23,26 +23,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class WPZOOM_AI_Notices {
 
-	/** When the plugin was activated, or first loaded in wp-admin for sites that had it before the notices. */
+	/** When the plugin was activated, or first loaded in wp-admin for sites that had it before (the deactivation survey reads it). */
 	const INSTALLED_OPTION = 'wpzoom_ai_connect_installed';
-	/** Per user: array( 'setup' => 1, 'review' => 'done' | snoozed-until epoch ). */
+	/** Per user: array( 'review' => 'done' ). Older versions also stored 'setup' and a snooze time; both are ignored. */
 	const USER_META = 'wpzoom_ai_connect_notices';
 	const ACTION    = 'wpzoom_ai_notice';
-
-	const SETUP_AFTER   = 2 * DAY_IN_SECONDS;
-	const REVIEW_DAYS   = 3;
-	const REVIEW_AFTER  = 7 * DAY_IN_SECONDS;
-	const REVIEW_SNOOZE = 30 * DAY_IN_SECONDS;
 
 	const REVIEW_URL = 'https://wordpress.org/support/plugin/wpzoom-ai-connect/reviews/#new-post';
 	const HELP_URL   = 'https://wordpress.org/support/plugin/wpzoom-ai-connect/';
 
-	/**
-	 * The notice picked for this screen: '' or array( 'id' => 'setup'|'review', 'variant' => string ).
-	 *
-	 * @var array|string
-	 */
-	private static $notice = '';
+	/** Whether the review request shows on this screen. */
+	private static $show = false;
 
 	/**
 	 * Hooks the notices into the admin.
@@ -54,87 +45,39 @@ class WPZOOM_AI_Notices {
 		add_action( 'admin_post_' . self::ACTION, array( __CLASS__, 'handle' ) );
 	}
 
-	/** Sites that had the plugin before this version start the setup-help clock now, not at their old install date. */
+	/** Sites that had the plugin before the install date was kept start counting now. */
 	public static function remember_install(): void {
 		if ( false === get_option( self::INSTALLED_OPTION, false ) ) {
 			add_option( self::INSTALLED_OPTION, time(), '', false );
 		}
 	}
 
-	/* ---------- which notice, if any ---------- */
+	/* ---------- whether to show it ---------- */
 
-	/** Decides the notice once the screen is known, and loads its styles only when there is one. */
+	/** On the AI Connect screen only, once an AI app has used the site, until this user has seen it once. */
 	public static function prepare(): void {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		if ( ! $screen || is_network_admin() || ! WPZOOM_AI_Access::can_see() || ! function_exists( 'wp_register_ability' ) ) {
 			return;
 		}
-		$own_page = 'toplevel_page_' . WPZOOM_AI_Admin::PAGE === $screen->id;
-		if ( ! $own_page && ! in_array( $screen->id, array( 'dashboard', 'plugins' ), true ) ) {
+		if ( 'toplevel_page_' . WPZOOM_AI_Admin::PAGE !== $screen->id ) {
 			return;
 		}
-		self::$notice = self::pick( $own_page );
-		if ( ! self::$notice ) {
+		$choices = self::choices();
+		if ( isset( $choices['review'] ) && 'done' === $choices['review'] ) {
 			return;
 		}
+		// The stored last-call time answers most page loads without listing the connections.
+		$last = (int) get_option( WPZOOM_AI_Scope::LAST_AI_CALL_OPTION, 0 );
+		if ( ! $last ) {
+			$last = WPZOOM_AI_Scope::last_ai_call( WPZOOM_AI_Admin::connections() );
+		}
+		if ( ! $last ) {
+			return;
+		}
+		self::$show = true;
 		wp_enqueue_style( 'wpzoom-ai-notices', plugins_url( 'assets/admin/notices.css', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION );
 		wp_enqueue_script( 'wpzoom-ai-notices', plugins_url( 'assets/admin/notices.js', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION, true );
-	}
-
-	/**
-	 * The notice to show on this screen: its id and variant, or an empty string when there is none.
-	 *
-	 * @param bool $own_page Whether the reader is on the AI Connect screen.
-	 *
-	 * @return array{id:string, variant:string}|string
-	 */
-	private static function pick( bool $own_page ) {
-		$choices = self::choices();
-		// The stored last-call time answers most page loads without listing the connections.
-		$last        = (int) get_option( WPZOOM_AI_Scope::LAST_AI_CALL_OPTION, 0 );
-		$connections = null;
-		if ( ! $last ) {
-			$connections = WPZOOM_AI_Admin::connections();
-			$last        = WPZOOM_AI_Scope::last_ai_call( $connections );
-		}
-
-		if ( $last ) {
-			$days   = WPZOOM_AI_Scope::ai_days();
-			$review = $choices['review'] ?? 0;
-			if ( 'done' !== $review && (int) $review <= time()
-				&& $days['count'] >= self::REVIEW_DAYS && time() - $days['first'] >= self::REVIEW_AFTER ) {
-				return array( 'id' => 'review', 'variant' => '' );
-			}
-			return '';
-		}
-
-		$installed = (int) get_option( self::INSTALLED_OPTION, time() );
-		if ( $own_page || ! empty( $choices['setup'] ) || time() - $installed < self::SETUP_AFTER ) {
-			return '';
-		}
-		return array( 'id' => 'setup', 'variant' => self::setup_variant( $connections ) );
-	}
-
-	/**
-	 * Where setup stopped. Mirrors the checks on the AI Connect screen.
-	 *
-	 * @param array $connections The connections.
-	 */
-	private static function setup_variant( array $connections ): string {
-		if ( $connections ) {
-			return 'add_app';
-		}
-		$home = home_url( '/' );
-		if ( WPZOOM_AI_Admin::is_local( $home ) ) {
-			return 'local';
-		}
-		if ( 0 !== strpos( $home, 'https://' ) ) {
-			return 'https';
-		}
-		if ( ! function_exists( 'wp_is_application_passwords_available' ) || ! wp_is_application_passwords_available() ) {
-			return 'app_passwords';
-		}
-		return 'connect';
 	}
 
 	/**
@@ -145,17 +88,19 @@ class WPZOOM_AI_Notices {
 		return is_array( $saved ) ? $saved : array();
 	}
 
-	/* ---------- the notices ---------- */
+	/** Records that this user has seen the review request (or answered it), for good. */
+	private static function mark_done(): void {
+		$choices           = self::choices();
+		$choices['review'] = 'done';
+		update_user_meta( get_current_user_id(), self::USER_META, $choices );
+	}
 
-	/**
-	 * A link that records the choice (admin-post), then comes back here or goes on to wordpress.org.
-	 *
-	 * @param string $notice The notice id.
-	 * @param string $choice The choice to record.
-	 */
-	private static function action_url( string $notice, string $choice ): string {
+	/* ---------- the notice ---------- */
+
+	/** A link that records the choice (admin-post), then comes back here or goes on to wordpress.org. */
+	private static function action_url( string $choice ): string {
 		return wp_nonce_url(
-			add_query_arg( array( 'action' => self::ACTION, 'notice' => $notice, 'choice' => $choice ), admin_url( 'admin-post.php' ) ),
+			add_query_arg( array( 'action' => self::ACTION, 'notice' => 'review', 'choice' => $choice ), admin_url( 'admin-post.php' ) ),
 			self::ACTION
 		);
 	}
@@ -164,90 +109,22 @@ class WPZOOM_AI_Notices {
 	 * Prints the notice picked for this screen, if any.
 	 */
 	public static function render(): void {
-		if ( ! is_array( self::$notice ) ) {
+		if ( ! self::$show ) {
 			return;
 		}
-		if ( 'review' === self::$notice['id'] ) {
-			self::box(
-				'review',
-				self::action_url( 'review', 'later' ),
-				__( 'Enjoying WPZOOM AI Connect?', 'wpzoom-ai-connect' ),
-				__( 'You have been talking to this site from your AI app for a while now. The plugin is new on WordPress.org, and a few honest words from someone who actually uses it help other site owners find it. A sentence or two is plenty.', 'wpzoom-ai-connect' ),
-				array(
-					array( __( 'Leave a review', 'wpzoom-ai-connect' ), self::action_url( 'review', 'review' ), 'primary', true ),
-					array( __( 'Maybe later', 'wpzoom-ai-connect' ), self::action_url( 'review', 'later' ), '', false ),
-					array( __( 'I already did', 'wpzoom-ai-connect' ), self::action_url( 'review', 'done' ), 'link', false ),
-				),
-				__( 'Something not working? Tell us first', 'wpzoom-ai-connect' )
-			);
-			return;
-		}
-
-		$page   = WPZOOM_AI_Admin::tab_url( 'start' );
-		$finish = array( __( 'Finish setup', 'wpzoom-ai-connect' ), $page, 'primary', false );
-		$video  = array( __( 'Watch how it works', 'wpzoom-ai-connect' ), WPZOOM_AI_Admin::VIDEO_URL, '', 'external' );
-		switch ( self::$notice['variant'] ) {
-			case 'local':
-				$text    = sprintf(
-					/* translators: %s: the site's address, e.g. mysite.local */
-					__( 'This site runs on your own computer (%s), so Claude and ChatGPT cannot reach it: they talk to your site over the internet, through WPZOOM. Install AI Connect on a live site to use it.', 'wpzoom-ai-connect' ),
-					(string) wp_parse_url( home_url(), PHP_URL_HOST )
-				);
-				$actions = array( $video );
-				break;
-			case 'https':
-				$text    = __( 'Your site is not served over HTTPS yet, so AI apps cannot connect to it safely. Most hosts turn on SSL for free: ask yours, then connect the site from the AI Connect screen.', 'wpzoom-ai-connect' );
-				$actions = array( array( __( 'Open AI Connect', 'wpzoom-ai-connect' ), $page, 'primary', false ) );
-				break;
-			case 'app_passwords':
-				$text    = __( 'Application passwords are turned off on this site, so your AI app cannot sign in. A security plugin usually does this. Allow them, then connect the site from the AI Connect screen.', 'wpzoom-ai-connect' );
-				$actions = array( array( __( 'Open AI Connect', 'wpzoom-ai-connect' ), $page, 'primary', false ) );
-				break;
-			case 'add_app':
-				$text    = __( 'This site is connected, but no AI app has used it yet. The last step is adding WPZOOM to Claude or ChatGPT, and it is the one people miss most. It takes a minute and you do it once.', 'wpzoom-ai-connect' );
-				$actions = array( array( __( 'Show me how', 'wpzoom-ai-connect' ), WPZOOM_AI_Admin::tab_url( 'start', 'wzai-guide' ), 'primary', false ), $video );
-				break;
-			default:
-				$text    = __( 'You installed AI Connect but have not connected this site yet. It takes about two minutes: connect the site, then add WPZOOM to Claude or ChatGPT. After that you can ask your AI to change colors, add pages or check your site.', 'wpzoom-ai-connect' );
-				$actions = array( $finish, $video );
-		}
-		self::box(
-			'setup',
-			self::action_url( 'setup', 'dismiss' ),
-			__( 'Need a hand with WPZOOM AI Connect?', 'wpzoom-ai-connect' ),
-			$text,
-			$actions,
-			__( 'Stuck? Ask us for help', 'wpzoom-ai-connect' )
-		);
-	}
-
-	/**
-	 * One notice. $actions: list of [label, url, style ('primary', '' for a plain button, 'link'), opens elsewhere?].
-	 * An action that opens elsewhere and records a choice (the review link) is a new tab through admin-post.
-	 *
-	 * @param string $id The notice id.
-	 * @param string $close_url The address that records closing the notice.
-	 * @param string $title The title.
-	 * @param string $text The notice text.
-	 * @param array  $actions Buttons, each a list of label, URL and style.
-	 * @param string $help Help text shown under the notice.
-	 */
-	private static function box( string $id, string $close_url, string $title, string $text, array $actions, string $help ): void {
+		self::$show = false;
+		self::mark_done(); // Shown once: it does not come back on the next page load, whatever the user clicks.
+		$close = self::action_url( 'done' );
 		?>
-		<div class="notice notice-info is-dismissible wzai-admin-notice" data-wzai-notice="<?php echo esc_attr( $id ); ?>" data-wzai-close="<?php echo esc_url( $close_url ); ?>">
+		<div class="notice notice-info is-dismissible wzai-admin-notice" data-wzai-notice="review" data-wzai-close="<?php echo esc_url( $close ); ?>">
 			<img class="wzai-admin-notice__mark" src="<?php echo esc_url( plugins_url( 'assets/admin/wpzoom-ai-icon.svg', WPZOOM_AI_CONNECT_FILE ) ); ?>" alt="" width="40" height="40">
 			<div class="wzai-admin-notice__body">
-				<p class="wzai-admin-notice__title"><strong><?php echo esc_html( $title ); ?></strong></p>
-				<p><?php echo esc_html( $text ); ?></p>
+				<p class="wzai-admin-notice__title"><strong><?php esc_html_e( 'Your AI just worked on this site. How was it?', 'wpzoom-ai-connect' ); ?></strong></p>
+				<p><?php esc_html_e( 'The plugin is new on WordPress.org, and a few honest words from someone who uses it help other site owners find it. A sentence or two is plenty. We will not ask again.', 'wpzoom-ai-connect' ); ?></p>
 				<p class="wzai-admin-notice__actions">
-					<?php foreach ( $actions as $action ) : ?>
-						<?php
-						$class = 'link' === $action[2] ? 'wzai-admin-notice__link' : ( 'primary' === $action[2] ? 'button button-primary' : 'button' );
-						$new   = ! empty( $action[3] );
-						?>
-						<a class="<?php echo esc_attr( $class ); ?>" href="<?php echo esc_url( $action[1] ); ?>"<?php echo $new ? ' target="_blank" rel="noopener"' : ''; ?><?php echo false !== strpos( $action[1], 'admin-post.php' ) ? ' data-wzai-choice' : ''; ?>><?php echo esc_html( $action[0] ); ?></a>
-					<?php endforeach; ?>
-					<a class="wzai-admin-notice__link wzai-admin-notice__help" href="<?php echo esc_url( self::HELP_URL ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $help ); ?></a>
+					<a class="button button-primary" href="<?php echo esc_url( self::action_url( 'review' ) ); ?>" target="_blank" rel="noopener" data-wzai-choice><?php esc_html_e( 'Leave a review', 'wpzoom-ai-connect' ); ?></a>
+					<a class="wzai-admin-notice__link" href="<?php echo esc_url( $close ); ?>" data-wzai-choice><?php esc_html_e( 'No thanks', 'wpzoom-ai-connect' ); ?></a>
+					<a class="wzai-admin-notice__link wzai-admin-notice__help" href="<?php echo esc_url( self::HELP_URL ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Something not working? Tell us first', 'wpzoom-ai-connect' ); ?></a>
 				</p>
 			</div>
 		</div>
@@ -256,27 +133,20 @@ class WPZOOM_AI_Notices {
 
 	/* ---------- choices ---------- */
 
-	/** Records a choice, then returns to the screen (or sends "Leave a review" on to wordpress.org). */
+	/** Records the choice, then returns to the screen (or sends "Leave a review" on to wordpress.org). */
 	public static function handle(): void {
 		if ( ! WPZOOM_AI_Access::can_see() ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'wpzoom-ai-connect' ), 403 );
 		}
 		check_admin_referer( self::ACTION );
-		$notice  = isset( $_GET['notice'] ) ? sanitize_key( wp_unslash( $_GET['notice'] ) ) : '';
-		$choice  = isset( $_GET['choice'] ) ? sanitize_key( wp_unslash( $_GET['choice'] ) ) : '';
-		$choices = self::choices();
-		if ( 'setup' === $notice ) {
-			$choices['setup'] = 1;
-		} elseif ( 'review' === $notice ) {
-			$choices['review'] = 'later' === $choice ? time() + self::REVIEW_SNOOZE : 'done';
-		}
-		update_user_meta( get_current_user_id(), self::USER_META, $choices );
+		$choice = isset( $_GET['choice'] ) ? sanitize_key( wp_unslash( $_GET['choice'] ) ) : '';
+		self::mark_done();
 
 		if ( isset( $_GET['js'] ) ) { // the notice's script already hid it.
 			status_header( 204 );
 			exit;
 		}
-		if ( 'review' === $notice && 'review' === $choice ) {
+		if ( 'review' === $choice ) {
 			add_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_wordpress_org' ) );
 			wp_safe_redirect( self::REVIEW_URL );
 			exit;

@@ -1,10 +1,10 @@
 === WPZOOM AI Connect – MCP Connector for Claude & ChatGPT ===
 Contributors: wpzoom
-Tags: ai, mcp, claude, chatgpt, connector
+Tags: ai, mcp, claude, chatgpt, mcp server
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.15.1
+Stable tag: 0.19.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,11 +50,12 @@ Everything in the list below is code in this plugin, running on your site. Plain
 * Clear the page cache after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Breeze, Kinsta, WP Engine and others), so visitors see it at once.
 * Browse the starter sites of Inspiro Starter Sites (you import the one you pick in WordPress admin), then adapt the imported pages to your business; build new draft pages with AI-written copy.
 * Create portfolio items, forms and recipe cards with the WPZOOM plugins you use, and find, read and edit existing recipe cards (details, ingredients, steps, find-and-replace).
-* Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page.
+* Read and set the Yoast SEO or Rank Math title, description, focus keyword and noindex flag of a post or page, plus Yoast SEO Premium's synonyms and related keyphrases, and read the SEO and readability scores.
 * Check a page for common accessibility problems (missing alt text, empty links, skipped headings, unlabelled fields, missing page language, untitled embeds, low contrast in the theme's colors) and fix them with the tools above.
 * Change the site title and tagline. The other Settings stay read-only for the connection.
 * Check the license and run theme-aware diagnostics, including outdated themes and plugins and an old PHP version.
 * List available theme and plugin updates and what blocks one (a missing license, PHP or WordPress too old). If you switch on "Let your AI install updates" on the AI Connect screen (off by default), it can also install them, one at a time after you confirm: it checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is always updated by you.
+* Find plugins on WordPress.org. If you switch on "Let your AI install plugins" on the AI Connect screen (off by default), it can also install and activate one after you confirm, and deactivates it again if it breaks your homepage.
 
 **Connect your AI**
 
@@ -72,6 +73,20 @@ The plugin is free, and no ability is held back for a paid plan: the plans diffe
 
 **Themes and plugins**
 
+**Works with these WPZOOM themes and plugins**
+
+* Inspiro Premium, Inspiro Lite, Foodica and the other WPZOOM themes: theme settings, Theme Options, color palettes and design sections.
+* Inspiro Starter Sites: browse the starter sites, then adapt the imported pages or build new ones.
+* WPZOOM Forms: create forms, change who gets their emails and the messages they show, and read entries if you allow it in WPZOOM Forms.
+* WPZOOM Portfolio: create and list portfolio items and put them in categories.
+* Recipe Card Blocks: create, find and edit recipe cards.
+* WPZOOM Elementor Addons: edit pages built with its widgets and see which widgets and templates it has.
+* WPZOOM Social Icons: read your icons and their links, set up a click-to-chat button (WhatsApp, Telegram, Messenger, Viber) and choose where share buttons show.
+* WPZOOM Social Feed (Instagram Widget): read your feeds and change how they display.
+* WPBruiser: see how much spam it blocked and which forms it protects, and turn protection on for a form.
+
+Plugins that register their own abilities let your AI change their settings only after you switch on write access in that plugin's AI settings.
+
 Theme settings work with WPZOOM themes built on the WPZOOM framework (Inspiro Premium, Foodica and others). Design sections come from the active theme's patterns and from the WPZOOM section catalog, which works on any theme once the site is connected to WPZOOM AI with an email (free) or an Inspiro Premium license. Starter sites and AI-written pages need Inspiro Starter Sites. Content abilities need WPZOOM Portfolio, WPZOOM Forms or Recipe Card Blocks. Elementor page editing needs Elementor; it covers the classic widgets that WPZOOM demos use, while Elementor 4's atomic elements are left to Elementor's own abilities. The SEO abilities need Yoast SEO or Rank Math; with both active, Yoast SEO's fields are used.
 
 == Installation ==
@@ -88,11 +103,13 @@ Yes. The plugin is free, and the free plan of the WPZOOM connector holds back no
 
 = Does the AI get full access to my site? =
 
-No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never install, activate or delete plugins and themes, switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or scripts or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. The one kind of code it may add is Additional CSS, under WordPress's own edit_css permission, and you can switch that off on the AI Connect screen. It updates themes and plugins only if you switch on "Let your AI install updates" there (off by default). Writes default to drafts where possible, and nothing is deleted. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
+No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never delete plugins or themes, install or switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or scripts or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. The one kind of code it may add is Additional CSS, under WordPress's own edit_css permission, and you can switch that off on the AI Connect screen. It updates themes and plugins, or installs a plugin from WordPress.org, only if you switch on "Let your AI install updates" or "Let your AI install plugins" there (both off by default). Writes default to drafts where possible, and nothing is deleted. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
 
 = Can the AI install, update or remove plugins and themes? =
 
-It can never install, activate, deactivate or delete plugins or themes, import demo content, manage users or save JavaScript or PHP, and the connection's permissions exclude all of that even when the connected user is an administrator.
+It can never delete plugins or themes, install or switch themes, import demo content, manage users or save JavaScript or PHP, and the connection's permissions exclude all of that even when the connected user is an administrator.
+
+Installing plugins is off by default. If you switch on "Let your AI install plugins" on the AI Connect screen (Settings tab), the AI can install and activate plugins from WordPress.org, one at a time and after you confirm, or activate one you already have. It can't install from a link or a file, or install plugins made to run code or manage files. It loads your homepage afterwards and deactivates the plugin if it broke the site.
 
 Updates are off by default: the AI lists which updates are available and you install them in Dashboard → Updates. If you switch on "Let your AI install updates" on the AI Connect screen (Settings tab), the AI can install theme and plugin updates too, one at a time and after you confirm, through WordPress's own updater. After each update it loads your homepage, and if the update broke the site the previous version is put back automatically. It never updates WordPress itself. Switch it off again at any time.
 
@@ -103,6 +120,10 @@ The abilities run on your site. AI features that generate content (demo generati
 = What does the WPZOOM connector keep? =
 
 Your sign-in email, the address of each site you connect, its application password (encrypted), and the changes the AI made (30 days, for undo). To find and fix problems it also logs each request, without its content: the time, the site, the AI app, the tool used, whether it worked and the error if not, plus the plugin, WordPress and PHP versions and the active theme. These logs are kept for 90 days. It also keeps your plan and, if you link one, your WPZOOM license key (encrypted). If you subscribe to AI Connect Plus, the payment is handled by Stripe: the connector keeps the subscription's status and Stripe's customer and subscription numbers, never your card details.
+
+= How is AI Connect different from WPVibe, Easy MCP AI or the MCP Adapter? =
+
+Those plugins turn your site into an MCP server for the abilities that WordPress and your plugins register. AI Connect works alongside them: its abilities show up in them too, with no extra setup. What it adds is knowledge of WPZOOM themes and plugins (theme settings, design sections, starter sites, forms, portfolios and recipes), the WPZOOM connector that you add from Claude's or ChatGPT's own directory, so there is no address or key to paste, and a connection that stays limited even for administrators (see the FAQ above). Use whichever fits your setup, or both.
 
 = Which AI assistants work? =
 
@@ -126,13 +147,30 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 1. Ask in Claude, ChatGPT or any MCP app, and AI Connect makes the change on your WordPress site. New pages start as drafts.
 2. Works with the plugins you use: Elementor, Yoast SEO, Rank Math, WooCommerce, WP Rocket and other page caches, WPCode, and any plugin that adds WordPress abilities.
 3. Free to start: 200 tool calls a day on the free plan, 2,000 with AI Connect Plus. No credits and no fee per change; you use your own Claude, ChatGPT or other AI plan.
-4. Built to be safe: drafts first, undo for 30 days, and a connection that can't install plugins, manage users or add code.
+4. Built to be safe: drafts first, undo for 30 days, and a connection that can't delete anything, manage users or add scripts.
 5. Get started: pick your AI app, connect the site, then copy a first thing to ask.
 6. What your AI can do on this site, with a request to try for each.
 7. Site checkup: what is worth fixing. Your AI can fix most of it for you.
 8. Settings: choose which custom post types your AI may read or edit.
 
 == Changelog ==
+
+= 0.19.0 =
+* New: let your AI install plugins from WordPress.org (AI Connect → Settings, off by default)
+
+= 0.18.0 =
+* New: "Add to Claude" and "Add to ChatGPT" buttons right after you connect the site
+* Improved: the review request shows once, on the AI Connect screen, after your AI first uses the site
+* Improved: no AI Connect notices on the Dashboard and Plugins screens
+
+= 0.17.0 =
+* New: install the Custom Features add-on with one click from your WPZOOM AI account
+* Fixed: form fields your AI made without a width
+
+= 0.16.0 =
+* New: keyphrase synonyms and related keyphrases (Yoast SEO Premium)
+* New: your AI can read a post's SEO and readability scores
+* Fixed: apostrophes in Yoast SEO titles saved with a backslash
 
 = 0.15.1 =
 * Improved: turn on AI updates in one click from your sites page on mcp.wpzoom.com

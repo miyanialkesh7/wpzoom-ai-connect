@@ -277,7 +277,7 @@ class WPZOOM_AI_Content {
 				'required'    => ! empty( $field['required'] ),
 				'placeholder' => sanitize_text_field( (string) ( $field['placeholder'] ?? '' ) ),
 				'help'        => sanitize_text_field( (string) ( $field['help'] ?? '' ) ),
-				'width'       => in_array( $field['width'] ?? 'full', array( 'full', 'half', 'third', 'two-thirds' ), true ) ? $field['width'] : 'full',
+				'width'       => in_array( $field['width'] ?? 'full', array( 'full', 'half', 'third', 'two-thirds' ), true ) ? ( $field['width'] ?? 'full' ) : 'full',
 			);
 			if ( in_array( $type, array( 'select', 'radio', 'checkboxes' ), true ) ) {
 				$options = array();

@@ -16,7 +16,7 @@
 		if ( ! notice ) {
 			return;
 		}
-		// WordPress's own close button (is-dismissible): dismiss the setup help, snooze the review notice.
+		// WordPress's own close button (is-dismissible): records that the review request was seen.
 		if ( event.target.closest( '.notice-dismiss' ) ) {
 			record( notice.getAttribute( 'data-wzai-close' ) );
 			return;
