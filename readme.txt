@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, mcp server
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.19.0
+Stable tag: 0.20.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ https://www.youtube.com/watch?v=sj3ZhG-rFlI
 
 **Made for site owners, built to be safe**
 
-New pages start as drafts, changes to settings and content are marked so your AI asks before making them, nothing is ever deleted, and changes made through the WPZOOM connector can be undone for 30 days. The connection is an application password you approve on your own site and can revoke any time, and the plugin limits what that connection may do even for administrators: it cannot install or remove plugins and themes, manage users, change WordPress settings or add code (see the FAQ). Installing theme and plugin updates is off until you switch it on.
+New pages start as drafts, nothing is ever deleted for good, and most changes made through the WPZOOM connector can be undone for 30 days. Changes to settings and content are marked for your AI app, which decides when to ask you first. The connection is an application password you approve on your own site and can revoke any time, and the plugin limits what that connection may do even for administrators: it cannot remove plugins and themes, manage users, change the Settings screens or add scripts (see the FAQ). Installing plugins and updates is off until you switch it on.
 
 **How it works**
 
@@ -103,7 +103,7 @@ Yes. The plugin is free, and the free plan of the WPZOOM connector holds back no
 
 = Does the AI get full access to my site? =
 
-No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never delete plugins or themes, install or switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or scripts or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. The one kind of code it may add is Additional CSS, under WordPress's own edit_css permission, and you can switch that off on the AI Connect screen. It updates themes and plugins, or installs a plugin from WordPress.org, only if you switch on "Let your AI install updates" or "Let your AI install plugins" there (both off by default). Writes default to drafts where possible, and nothing is deleted. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
+No. The connection is an application password named "WPZOOM AI Connect" for the WordPress user who approved it, and this plugin gives requests made with it a reduced copy of that user's permissions. Through it the AI can work on content (posts, pages, media, menus), the theme's design settings and the abilities listed on the status page. It can never delete plugins or themes, install or switch themes, create, edit or delete users, add or remove application passwords, change the Settings screens, edit theme or plugin files, save unfiltered HTML or scripts or use XML-RPC, and it reaches only WordPress core's REST API, the Abilities API and oEmbed. The one kind of code it may add is Additional CSS, under WordPress's own edit_css permission, and you can switch that off on the AI Connect screen. It updates themes and plugins, or installs a plugin from WordPress.org, only if you switch on "Let your AI install updates" or "Let your AI install plugins" there (both off by default). New pages and posts default to drafts. The AI can move a post or page to the trash when you ask, never delete it for good, and undo brings it back. Your own sessions and your other application passwords are not affected. Disconnect any time from the AI Connect screen or under Users → Profile → Application Passwords.
 
 = Can the AI install, update or remove plugins and themes? =
 
@@ -147,13 +147,18 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 1. Ask in Claude, ChatGPT or any MCP app, and AI Connect makes the change on your WordPress site. New pages start as drafts.
 2. Works with the plugins you use: Elementor, Yoast SEO, Rank Math, WooCommerce, WP Rocket and other page caches, WPCode, and any plugin that adds WordPress abilities.
 3. Free to start: 200 tool calls a day on the free plan, 2,000 with AI Connect Plus. No credits and no fee per change; you use your own Claude, ChatGPT or other AI plan.
-4. Built to be safe: drafts first, undo for 30 days, and a connection that can't delete anything, manage users or add scripts.
+4. Built to be safe: drafts first, undo for 30 days, and a connection that can't delete anything for good, manage users or add scripts.
 5. Get started: pick your AI app, connect the site, then copy a first thing to ask.
 6. What your AI can do on this site, with a request to try for each.
 7. Site checkup: what is worth fixing. Your AI can fix most of it for you.
 8. Settings: choose which custom post types your AI may read or edit.
 
 == Changelog ==
+
+= 0.20.0 =
+* New: your AI can move posts and pages to the trash, and bring them back
+* Improved: edits and undo leave the rest of a page's code exactly as it was
+* Fixed: embeds removed from a page when your AI edited another part of it
 
 = 0.19.0 =
 * New: let your AI install plugins from WordPress.org (AI Connect → Settings, off by default)

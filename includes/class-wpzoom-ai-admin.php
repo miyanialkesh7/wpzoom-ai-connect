@@ -912,7 +912,7 @@ class WPZOOM_AI_Admin {
 										<?php echo wp_kses( self::prompt_row( $prompt ), self::allowed_html() ); ?>
 									<?php endforeach; ?>
 								</div>
-								<div class="wzai-card__foot"><?php esc_html_e( 'Plain language works. Your AI asks before it changes anything.', 'wpzoom-ai-connect' ); ?></div>
+								<div class="wzai-card__foot"><?php esc_html_e( 'Plain language works. New pages start as drafts, and most changes can be undone.', 'wpzoom-ai-connect' ); ?></div>
 							</div>
 						</div>
 
@@ -1035,7 +1035,7 @@ class WPZOOM_AI_Admin {
 								$warnings ? ' <span class="wzai-badge wzai-badge--warn">' . esc_html( sprintf( /* translators: %d: count */ _n( '%d to fix', '%d to fix', count( $warnings ), 'wpzoom-ai-connect' ), count( $warnings ) ) ) . '</span>' : ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'All good', 'wpzoom-ai-connect' ) . '</span>',
 								__( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' ) );
 							self::card( 'lock', __( 'Safe by design', 'wpzoom-ai-connect' ),
-								__( 'Your AI works as the WordPress user who connected, asks before changing anything, and loses access the moment you disconnect.', 'wpzoom-ai-connect' ),
+								__( 'Your AI works as the WordPress user who connected, most of its changes can be undone for 30 days, and it loses access the moment you disconnect.', 'wpzoom-ai-connect' ),
 								array( array( __( 'Your WPZOOM AI account', 'wpzoom-ai-connect' ), self::CONNECTOR_ORIGIN . '/sites', false, true ) ), 'wzai-card--soft', '',
 								__( 'Show me what you changed this week and undo the last change', 'wpzoom-ai-connect' ) );
 							?>

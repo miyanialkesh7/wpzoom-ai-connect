@@ -74,7 +74,7 @@ Writing pages and posts, uploading images and editing menus is plain WordPress w
 ## Built to be safe
 
 - **Drafts first.** New pages start as drafts, and your AI asks before it changes settings or content.
-- **Nothing is deleted**, and changes made through the WPZOOM connector can be undone for 30 days.
+- **Nothing is deleted for good**: content goes to the trash, and changes made through the WPZOOM connector can be undone for 30 days.
 - **A limited connection.** The plugin gives the connection a reduced copy of the connected user's permissions, even for an administrator. It can never delete plugins and themes, switch themes, manage users or application passwords, change the Settings screens, edit files or save scripts.
 - **Yours to revoke.** The connection is an application password named "WPZOOM AI Connect". Disconnect on the AI Connect screen, or revoke it on your profile, and access ends at once.
 
