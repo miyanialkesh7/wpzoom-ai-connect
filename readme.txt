@@ -63,6 +63,10 @@ Everything in the list below is code in this plugin, running on your site. Plain
 2. Add WPZOOM to your AI app and sign in. In Claude, add WPZOOM from [Claude's connector directory](https://claude.ai/directory/wpzoom); in ChatGPT, install the WPZOOM plugin from [ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01). The AI Connect screen has the steps for each.
 3. Ask it to pair your site. WordPress asks you to approve the connection; it is stored as an application password you can revoke any time.
 
+Watch the setup, with ChatGPT as the example:
+
+https://www.youtube.com/watch?v=xpPeVSwM1Rc
+
 Already using WPVibe or Easy MCP AI? The abilities show up there too, no extra setup.
 
 Step-by-step guides and answers are in the [documentation](https://www.wpzoom.com/documentation/ai-connect/). Need help? [Contact WPZOOM support](https://www.wpzoom.com/support/).
@@ -158,6 +162,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 = 0.20.0 =
 * New: your AI can move posts and pages to the trash, and bring them back
 * Improved: edits and undo leave the rest of a page's code exactly as it was
+* Improved: "Watch the video" opens the new setup tutorial
 * Fixed: embeds removed from a page when your AI edited another part of it
 
 = 0.19.0 =
