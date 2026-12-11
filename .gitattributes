@@ -17,3 +17,6 @@ tests export-ignore
 # uploads .wordpress-org to the SVN assets folder on its own.
 .github export-ignore
 .wordpress-org export-ignore
+
+# The shared installer class other WPZOOM products copy (see DEVELOPMENT.md). Not part of AI Connect itself.
+shared export-ignore

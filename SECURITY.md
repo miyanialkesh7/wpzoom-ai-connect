@@ -18,7 +18,8 @@ don't get separate fixes; update to the latest one.
 ## What the plugin is meant to allow
 
 The connection your AI uses is a WordPress application password with a reduced set of permissions: content, the
-theme's design settings and this plugin's abilities. It must never be able to install, update or delete plugins and
-themes, manage users or application passwords, change the Settings screens, edit files or save scripts. A way around
+theme's design settings and this plugin's abilities. It must never be able to delete plugins and
+themes, install a theme, or (unless the site owner switches it on) update anything or install a plugin, which then comes
+only from WordPress.org. It must never manage users or application passwords, change the Settings screens, edit files or save scripts. A way around
 those limits is a vulnerability, and we want to hear about it. The limits are described in `readme.txt` (FAQ) and
 implemented in `includes/class-wpzoom-ai-scope.php`.
