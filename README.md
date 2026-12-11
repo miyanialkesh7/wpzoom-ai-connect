@@ -59,13 +59,14 @@ The plugin ships no transport, no OAuth and no tokens of its own. The connection
 
 ### Content
 - **Portfolio items, forms and recipe cards** with the WPZOOM plugins you use, including editing existing recipe cards
-- **SEO fields** of Yoast SEO or Rank Math: title, description, focus keyword and the noindex flag
+- **SEO fields** of Yoast SEO or Rank Math: title, description, focus keyword, the noindex flag, Yoast SEO Premium's synonyms and related keyphrases, and the SEO and readability scores
 - **Site title and tagline**
 
 ### Checkups
 - **Accessibility check** of a page: missing alt text, empty links, skipped headings, unlabelled fields, low contrast, and more
 - **Diagnostics**: license, HTTPS, permalinks, front page, menus, outdated themes and plugins, an old PHP version
 - **Available updates**, with what blocks one. You install them yourself, or switch on "Let your AI install updates" (off by default) and the AI installs theme and plugin updates one at a time, putting the old version back if one breaks the site
+- **Plugins from WordPress.org**: your AI finds them, and installs one after you confirm if you switch on "Let your AI install plugins" (off by default)
 - **Cache clearing** after every change made through the WPZOOM connector (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, SiteGround, Kinsta, WP Engine and others)
 
 Writing pages and posts, uploading images and editing menus is plain WordPress work: the WPZOOM connector does it through WordPress's own REST API, as the connected user.
@@ -74,7 +75,7 @@ Writing pages and posts, uploading images and editing menus is plain WordPress w
 
 - **Drafts first.** New pages start as drafts, and your AI asks before it changes settings or content.
 - **Nothing is deleted**, and changes made through the WPZOOM connector can be undone for 30 days.
-- **A limited connection.** The plugin gives the connection a reduced copy of the connected user's permissions, even for an administrator. It can never install or delete plugins and themes, switch themes, manage users or application passwords, change the Settings screens, edit files or save scripts.
+- **A limited connection.** The plugin gives the connection a reduced copy of the connected user's permissions, even for an administrator. It can never delete plugins and themes, switch themes, manage users or application passwords, change the Settings screens, edit files or save scripts.
 - **Yours to revoke.** The connection is an application password named "WPZOOM AI Connect". Disconnect on the AI Connect screen, or revoke it on your profile, and access ends at once.
 
 The limits are implemented in [`includes/class-wpzoom-ai-scope.php`](includes/class-wpzoom-ai-scope.php).

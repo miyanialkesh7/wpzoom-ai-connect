@@ -33,6 +33,7 @@ see [Theme coverage](#theme-coverage) for Foodica, Tribune, Indigo, Academica, A
 | `wpzoom/create-form` | WPZOOM Forms form from a field list, recipient, embed block, optional append to a page | WPZOOM Forms | `publish_posts` |
 | `wpzoom/create-recipe` | Post with a complete Recipe Card block and valid Recipe structured data | Recipe Card Blocks | `edit_posts` |
 | `wpzoom/license-status` | Theme license status, meaning, expiry, where to renew | WPZOOM premium theme | `manage_options` |
+| `wpzoom/install-addon` | Installs and activates the WPZOOM AI Custom Features add-on (`wpzoom-ai-features`) when the owner clicks Install on mcp.wpzoom.com/features: only from the connector's `/addon/` address (`WPZOOM_AI_CONNECT_ADDON_ORIGIN` for a local connector), only with the SHA-256 it sends. Never offered to the AI; the scope lets this one ability install and activate plugins | | `install_plugins` + `activate_plugins` |
 | `wpzoom/diagnose` | Support checks: license, HTTPS, permalinks, front page, slideshow, menus, plugins, demo, cron, app passwords | | `edit_theme_options` |
 
 **Theme settings** come from the Customizer itself: a `WP_Customize_Manager` is bootstrapped and every registered
@@ -81,7 +82,7 @@ found none.
 **Scope of the connection** (`includes/class-wpzoom-ai-scope.php`): requests authenticated with the "WPZOOM AI
 Connect" application password get a permission ceiling through `map_meta_cap` (no install/delete of plugins
 and themes, and no updates unless the site owner switches on "Let your AI install updates" on the Settings tab:
-option `wpzoom_ai_connect_allow_updates`, off by default, which `wpzoom/install-update` needs, no user or application-password management, no Settings writes, no file editing, no `unfiltered_html`),
+option `wpzoom_ai_connect_allow_updates`, off by default, which `wpzoom/install-update` needs; `wpzoom_ai_connect_allow_installs`, off by default, lets `wpzoom/install-plugin` install one WordPress.org plugin; no user or application-password management, no Settings writes, no file editing, no `unfiltered_html`),
 may only call `wp/v2` (plugins, themes, users and settings read-only; no application passwords or block directory),
 `wp-abilities/v1`, oEmbed and the index, and are refused by XML-RPC. `wpzoom_ai_connect_allowed_route` adjusts the
 route rule. The user's own sessions and other application passwords are untouched.

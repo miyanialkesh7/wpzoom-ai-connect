@@ -104,12 +104,8 @@ class WPZOOM_AI_Updates {
 		return sprintf( /* translators: %s: theme or plugin name */ __( 'The update for %s has no download, which usually means its license is missing or expired, or the vendor delivers updates elsewhere. Check Dashboard → Updates or the vendor\'s site.', 'wpzoom-ai-connect' ), $name );
 	}
 
-	/**
-	 * Problems that block an update before it starts: requirements and file access.
-	 *
-	 * @param array $update The update, as WordPress reports it.
-	 */
-	private static function blockers( array $update ): array {
+	/** Problems that block an update before it starts: requirements and file access. */
+	public static function blockers( array $update ): array {
 		$out = array();
 		if ( ! empty( $update['requires_php'] ) && version_compare( PHP_VERSION, (string) $update['requires_php'], '<' ) ) {
 			$out[] = sprintf( /* translators: 1: required PHP version, 2: the site's PHP version */ __( 'needs PHP %1$s, the site runs %2$s (ask the host to upgrade PHP first)', 'wpzoom-ai-connect' ), $update['requires_php'], PHP_VERSION );
@@ -243,7 +239,7 @@ class WPZOOM_AI_Updates {
 	}
 
 	/** Loads the homepage the way a visitor does: "broken" means it shows a PHP fatal error. */
-	private static function homepage_ok(): array {
+	public static function homepage_ok(): array {
 		sleep( 2 ); // Lets PHP's opcode cache see the new files before the loopback request, as core does.
 		$url      = add_query_arg( 'wzai_update_check', (string) time(), home_url( '/' ) );
 		$response = wp_remote_get(
@@ -260,7 +256,7 @@ class WPZOOM_AI_Updates {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$body = (string) wp_remote_retrieve_body( $response );
 		if ( $code >= 500 || false !== stripos( $body, 'There has been a critical error' ) || preg_match( '#<b>(Fatal|Parse) error</b>#i', $body ) ) {
-			return array( 'state' => 'broken', 'detail' => sprintf( /* translators: %d: HTTP status code */ __( 'the homepage answered %d with a PHP error after the update', 'wpzoom-ai-connect' ), $code ) );
+			return array( 'state' => 'broken', 'detail' => sprintf( /* translators: %d: HTTP status code */ __( 'the homepage answered %d with a PHP error', 'wpzoom-ai-connect' ), $code ) );
 		}
 		if ( $code >= 400 ) {
 			return array( 'state' => 'unknown', 'detail' => sprintf( /* translators: %d: HTTP status code */ __( 'The homepage answered %d to the check (a login wall or firewall can do that).', 'wpzoom-ai-connect' ), $code ) );
@@ -275,7 +271,7 @@ class WPZOOM_AI_Updates {
 	const LOCK = 'wpzoom_ai_update';
 
 	/** A failed update as something to act on, with links reduced to their host (a premium package URL can carry a license key). */
-	private static function failure_text( $error, $skin = null ): string {
+	public static function failure_text( $error, $skin = null ): string {
 		$text = is_wp_error( $error ) ? $error->get_error_message() : (string) $error;
 		if ( $skin && $skin->get_errors()->has_errors() ) {
 			$text .= ' ' . implode( ' ', (array) $skin->get_error_messages() );
