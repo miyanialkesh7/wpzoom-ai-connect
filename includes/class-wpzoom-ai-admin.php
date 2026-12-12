@@ -20,10 +20,10 @@ class WPZOOM_AI_Admin {
 	const CONNECTOR_URL    = 'https://mcp.wpzoom.com/mcp';
 	/** WPZOOM in Claude's connector directory and in ChatGPT's plugin directory: the way to add it, with no address to paste. */
 	const CLAUDE_DIRECTORY_URL = 'https://claude.ai/directory/wpzoom';
-	const CHATGPT_PLUGIN_URL   = 'https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01';
-	/** The setup video (also on the readme and wpzoom.com/plugins/ai-connect/); change the length with it. */
-	const VIDEO_URL    = 'https://www.youtube.com/watch?v=sj3ZhG-rFlI';
-	const VIDEO_LENGTH = '1:25';
+	const CHATGPT_PLUGIN_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6aedb19b4eb081919d3c14e622ad8e01';
+	/** The setup tutorial (also in the readme, under "Connect your AI"); change the length with it. */
+	const VIDEO_URL    = 'https://www.youtube.com/watch?v=xpPeVSwM1Rc';
+	const VIDEO_LENGTH = '3:50';
 	/** The application-password name the connector creates; how we recognise a connection. */
 	const APP_NAME            = 'WPZOOM AI Connect';
 	const PAGE                = 'wpzoom-ai-connect';
@@ -1094,7 +1094,7 @@ class WPZOOM_AI_Admin {
 										<?php echo wp_kses( self::prompt_row( $prompt ), self::allowed_html() ); ?>
 									<?php endforeach; ?>
 								</div>
-								<div class="wzai-card__foot"><?php esc_html_e( 'Plain language works. Your AI asks before it changes anything.', 'wpzoom-ai-connect' ); ?></div>
+								<div class="wzai-card__foot"><?php esc_html_e( 'Plain language works. New pages start as drafts, and most changes can be undone.', 'wpzoom-ai-connect' ); ?></div>
 							</div>
 						</div>
 
@@ -1261,17 +1261,11 @@ class WPZOOM_AI_Admin {
 								),
 								'wzai-card--soft',
 								$warnings ? ' <span class="wzai-badge wzai-badge--warn">' . esc_html( sprintf( /* translators: %d: count */ _n( '%d to fix', '%d to fix', count( $warnings ), 'wpzoom-ai-connect' ), count( $warnings ) ) ) . '</span>' : ' <span class="wzai-badge wzai-badge--ok">' . esc_html__( 'All good', 'wpzoom-ai-connect' ) . '</span>',
-								__( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' )
-							);
-							self::card(
-								'lock',
-								__( 'Safe by design', 'wpzoom-ai-connect' ),
-								__( 'Your AI works as the WordPress user who connected, asks before changing anything, and loses access the moment you disconnect.', 'wpzoom-ai-connect' ),
-								array( array( __( 'Your WPZOOM AI account', 'wpzoom-ai-connect' ), self::CONNECTOR_ORIGIN . '/sites', false, true ) ),
-								'wzai-card--soft',
-								'',
-								__( 'Show me what you changed this week and undo the last change', 'wpzoom-ai-connect' )
-							);
+								__( 'Run a checkup of my site and fix what you can', 'wpzoom-ai-connect' ) );
+							self::card( 'lock', __( 'Safe by design', 'wpzoom-ai-connect' ),
+								__( 'Your AI works as the WordPress user who connected, most of its changes can be undone for 30 days, and it loses access the moment you disconnect.', 'wpzoom-ai-connect' ),
+								array( array( __( 'Your WPZOOM AI account', 'wpzoom-ai-connect' ), self::CONNECTOR_ORIGIN . '/sites', false, true ) ), 'wzai-card--soft', '',
+								__( 'Show me what you changed this week and undo the last change', 'wpzoom-ai-connect' ) );
 							?>
 						</div>
 					</section>

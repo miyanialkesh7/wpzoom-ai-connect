@@ -87,6 +87,12 @@ may only call `wp/v2` (plugins, themes, users and settings read-only; no applica
 `wp-abilities/v1`, oEmbed and the index, and are refused by XML-RPC. `wpzoom_ai_connect_allowed_route` adjusts the
 route rule. The user's own sessions and other application passwords are untouched.
 
+**What a save keeps** (`includes/class-wpzoom-ai-markup.php`): the connection has no `unfiltered_html`, so WordPress
+filters what it saves. Markup the filter only rewrites, top-level blocks already on the post, and the version the
+connection's last save replaced (an undo) are stored exactly; everything else is stored as filtered.
+
+**Trash** (`includes/class-wpzoom-ai-trash.php`): the connection can move content to the trash, never delete it for good.
+
 ## Trying it
 
 Core REST with an application password (read-only abilities are GET with `?input[...]`, the others POST; abilities
