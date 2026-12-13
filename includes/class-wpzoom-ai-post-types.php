@@ -96,8 +96,9 @@ class WPZOOM_AI_Post_Types {
 
 	/** The access of the custom post type a REST route belongs to, or null when it does not belong to one. */
 	public static function mode_for_route( string $route ): ?string {
+		$route = strtolower( $route ); // WordPress matches routes without regard to case.
 		foreach ( get_post_types( array( '_builtin' => false, 'show_in_rest' => true ), 'objects' ) as $type ) {
-			$prefix = '/' . trim( $type->rest_namespace ?: 'wp/v2', '/' ) . '/' . ( $type->rest_base ?: $type->name );
+			$prefix = strtolower( '/' . trim( $type->rest_namespace ?: 'wp/v2', '/' ) . '/' . ( $type->rest_base ?: $type->name ) );
 			if ( $route === $prefix || 0 === strpos( $route, $prefix . '/' ) ) {
 				return self::mode( $type->name );
 			}
