@@ -24,26 +24,29 @@ class WPZOOM_AI_SEO_Page {
 		return admin_url( 'admin.php?page=' . self::PAGE );
 	}
 
-	/** @return array[] What the page shows: each title, text and a drawn preview (fixed markup, not user input). */
+	/** @return array[] What the page shows: each title, icon, text and a drawn preview (fixed markup, not user input). */
 	private static function parts(): array {
-		$row = static function ( string $left, string $right, string $kind = '' ): string {
-			return '<p><span>' . esc_html( $left ) . '</span><em' . ( $kind ? ' class="wzvc-' . esc_attr( $kind ) . '"' : '' ) . '>' . esc_html( $right ) . '</em></p>';
+		$row = static function ( string $icon, string $left, string $right, string $kind = '' ): string {
+			return '<p><span>' . WPZOOM_AI_Admin::icon( $icon ) . esc_html( $left ) . '</span><em' . ( $kind ? ' class="wzvc-' . esc_attr( $kind ) . '"' : '' ) . '>' . esc_html( $right ) . '</em></p>';
 		};
 		return array(
 			array(
 				__( 'What people search', 'wpzoom-ai-connect' ),
+				'search',
 				__( 'The words that bring people to you, and where you stand on Google for each.', 'wpzoom-ai-connect' ),
-				'<div class="wzvc-page wzvc-rows">' . $row( __( 'bakery near me', 'wpzoom-ai-connect' ), '4' ) . $row( __( 'sourdough bread', 'wpzoom-ai-connect' ), '7' ) . $row( __( 'birthday cake order', 'wpzoom-ai-connect' ), '12' ) . '</div>',
+				'<div class="wzvc-page wzvc-rows">' . $row( 'search', __( 'bakery near me', 'wpzoom-ai-connect' ), '4' ) . $row( 'search', __( 'sourdough bread', 'wpzoom-ai-connect' ), '7' ) . $row( 'search', __( 'birthday cake order', 'wpzoom-ai-connect' ), '12' ) . '</div>',
 			),
 			array(
 				__( 'What to fix first', 'wpzoom-ai-connect' ),
+				'tasks',
 				__( 'Pages that are slipping and searches where you are close to the first page.', 'wpzoom-ai-connect' ),
-				'<div class="wzvc-page wzvc-rows">' . $row( __( 'Birthday cakes', 'wpzoom-ai-connect' ), __( 'Fewer clicks', 'wpzoom-ai-connect' ), 'bad' ) . $row( __( 'Our breads', 'wpzoom-ai-connect' ), __( 'Almost on page 1', 'wpzoom-ai-connect' ), 'warn' ) . $row( __( 'Opening hours', 'wpzoom-ai-connect' ), __( 'Doing well', 'wpzoom-ai-connect' ), 'good' ) . '</div>',
+				'<div class="wzvc-page wzvc-rows">' . $row( 'page', __( 'Birthday cakes', 'wpzoom-ai-connect' ), __( 'Fewer clicks', 'wpzoom-ai-connect' ), 'bad' ) . $row( 'page', __( 'Our breads', 'wpzoom-ai-connect' ), __( 'Almost on page 1', 'wpzoom-ai-connect' ), 'warn' ) . $row( 'page', __( 'Opening hours', 'wpzoom-ai-connect' ), __( 'Doing well', 'wpzoom-ai-connect' ), 'good' ) . '</div>',
 			),
 			array(
 				__( 'Site health', 'wpzoom-ai-connect' ),
+				'pulse',
 				__( 'Your pages are read every week for problems such as missing titles and slow loading.', 'wpzoom-ai-connect' ),
-				'<div class="wzvc-page wzvc-rows">' . $row( __( 'Titles', 'wpzoom-ai-connect' ), __( 'Good', 'wpzoom-ai-connect' ), 'good' ) . $row( __( 'Descriptions', 'wpzoom-ai-connect' ), __( '3 missing', 'wpzoom-ai-connect' ), 'warn' ) . $row( __( 'Speed', 'wpzoom-ai-connect' ), __( 'Good', 'wpzoom-ai-connect' ), 'good' ) . '</div>',
+				'<div class="wzvc-page wzvc-rows">' . $row( 'heading', __( 'Titles', 'wpzoom-ai-connect' ), __( 'Good', 'wpzoom-ai-connect' ), 'good' ) . $row( 'text', __( 'Descriptions', 'wpzoom-ai-connect' ), __( '3 missing', 'wpzoom-ai-connect' ), 'warn' ) . $row( 'gauge', __( 'Speed', 'wpzoom-ai-connect' ), __( 'Good', 'wpzoom-ai-connect' ), 'good' ) . '</div>',
 			),
 		);
 	}
@@ -94,9 +97,9 @@ class WPZOOM_AI_SEO_Page {
 					<ul class="wzai-grid wzai-grid--3 wzvc-ideas">
 						<?php foreach ( self::parts() as $part ) : ?>
 							<li>
-								<div class="wzvc-thumb" aria-hidden="true"><?php echo wp_kses( $part[2], WPZOOM_AI_Vibe_Code::PREVIEW_HTML ); ?></div>
-								<h3><?php echo esc_html( $part[0] ); ?></h3>
-								<p><?php echo esc_html( $part[1] ); ?></p>
+								<div class="wzvc-thumb" aria-hidden="true"><?php echo wp_kses( $part[3], WPZOOM_AI_Admin::allowed_html() ); ?></div>
+								<h3><?php echo wp_kses( WPZOOM_AI_Admin::icon( $part[1] ), WPZOOM_AI_Admin::allowed_html() ); ?><?php echo esc_html( $part[0] ); ?></h3>
+								<p><?php echo esc_html( $part[2] ); ?></p>
 							</li>
 						<?php endforeach; ?>
 					</ul>

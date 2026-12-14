@@ -591,7 +591,7 @@ class WPZOOM_AI_Admin {
 	/* ---------- markup helpers ---------- */
 
 	/** What the screen's own markup may contain when echoed: post HTML plus the inline SVG icons and copy buttons. */
-	private static function allowed_html(): array {
+	public static function allowed_html(): array {
 		$svg = array(
 			'xmlns'           => true,
 			'viewbox'         => true,
@@ -613,7 +613,8 @@ class WPZOOM_AI_Admin {
 		return $tags;
 	}
 
-	private static function icon( string $name ): string {
+	/** An icon of the set below. Print it through wp_kses() with allowed_html(). */
+	public static function icon( string $name ): string {
 		$paths = array(
 			'copy'     => '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>',
 			'check'    => '<path d="M5 12l5 5L20 7"/>',
@@ -638,6 +639,12 @@ class WPZOOM_AI_Admin {
 			'report'   => '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 16v-3M12 16V9M15 16v-5"/>',
 			'history'  => '<path d="M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M4 4v4h4"/><path d="M12 8v4l3 2"/>',
 			'message'  => '<path d="M4 5h16v11H9l-5 4z"/>',
+			'tasks'    => '<path d="M13 6h8M13 12h8M13 18h8M3 17l2 2 4-4M3 7l2 2 4-4"/>',
+			'pulse'    => '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+			'page'     => '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/>',
+			'heading'  => '<path d="M6 5v14M18 5v14M6 12h12"/>',
+			'text'     => '<path d="M4 6h16M4 12h16M4 18h10"/>',
+			'gauge'    => '<path d="M12 14l4-4"/><path d="M3.5 18a9.5 9.5 0 1117 0"/>',
 			'shield-check' => '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
 		);
 		$bold  = in_array( $name, array( 'check', 'warn', 'info' ), true );

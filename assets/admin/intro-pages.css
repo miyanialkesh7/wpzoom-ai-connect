@@ -46,6 +46,10 @@
 .wzvc .wzvc-chart p { margin: 12px 0 0; font-size: 12.5px; }
 .wzvc .wzvc-rows { gap: 0; padding: 14px 18px; }
 .wzvc .wzvc-rows p { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 37px; }
+.wzvc-rows span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wzvc-rows svg { flex: none; width: 16px; height: 16px; color: var(--wzai-text-3); }
+.wzvc .wzvc-ideas h3:has(svg) { display: flex; align-items: center; gap: 8px; }
+.wzvc-ideas h3 svg { flex: none; width: 20px; height: 20px; }
 .wzvc-rows em { padding: 2px 8px; border-radius: 99px; background: var(--wzai-surface-soft); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .wzvc-rows .wzvc-good { background: var(--wzai-green-tint); color: #147a41; }
 .wzvc-rows .wzvc-warn { background: var(--wzai-amber-tint); color: #9a4f00; }

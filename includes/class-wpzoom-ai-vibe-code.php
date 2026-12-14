@@ -18,7 +18,7 @@ class WPZOOM_AI_Vibe_Code {
 	const PAGE       = 'wpzoom-ai-vibe-code';
 	const ADDON_PAGE = 'wpzoom-ai-features';
 
-	/** The tags the drawn previews on this screen and SEO use. */
+	/** The tags the drawn previews use. */
 	const PREVIEW_HTML = array(
 		'div'  => array( 'class' => true ),
 		'span' => array( 'class' => true ),
