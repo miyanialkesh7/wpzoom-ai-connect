@@ -64,7 +64,7 @@ function start() {
 		if ( ! box || 'checkbox' !== event.target.type ) {
 			return;
 		}
-		box.querySelectorAll( '.wzai-deact__text, .wzai-deact__hint' ).forEach( function ( el ) {
+		box.querySelectorAll( '.wzai-deact__text, .wzai-deact__hint, .wzai-deact__help' ).forEach( function ( el ) {
 			el.hidden = ! event.target.checked;
 		} );
 		var text = box.querySelector( '.wzai-deact__text' );
@@ -94,6 +94,10 @@ function start() {
 				data.append( text.name, text.value.trim() );
 			}
 		} );
+		var checked = modal.querySelector( '[data-wzai-result]' );
+		if ( checked ) {
+			data.append( 'check', checked.getAttribute( 'data-wzai-result' ) );
+		}
 		data.append( 'nps_score', score );
 		if ( modal.querySelector( '#wzai-deact-consent' ).checked ) {
 			data.append( 'consent', '1' );

@@ -5,8 +5,8 @@
  *
  * Nothing is sent unless they press "Submit & Deactivate". The answers then go from this site to
  * ai.wpzoom.com (WPZOOM's feedback collector, see the readme's External services) together with a few technical
- * details: plugin, WordPress and PHP versions, language, theme, how far setup got and for how long the plugin was
- * installed. Their email and the site address are added only when they tick the follow-up box.
+ * details: plugin, WordPress and PHP versions, language, theme, how far setup got, for how long the plugin was
+ * installed and what "Check my site" found, if they pressed it. Their email and the site address are added only when they tick the follow-up box.
  * "Skip & Deactivate" deactivates without sending anything.
  *
  * The same collector takes the "Share feedback" form on the AI Connect screen: the message, the plugin and
@@ -73,6 +73,7 @@ class WPZOOM_AI_Deactivation {
 		if ( 'plugins.php' !== $hook || ! self::wanted() ) {
 			return;
 		}
+		WPZOOM_AI_Reach::enqueue();
 		wp_enqueue_style( 'wpzoom-ai-deactivation', plugins_url( 'assets/admin/deactivation.css', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION );
 		wp_enqueue_script( 'wpzoom-ai-deactivation', plugins_url( 'assets/admin/deactivation.js', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION, true );
 		wp_localize_script( 'wpzoom-ai-deactivation', 'wzaiDeactivate', array(
@@ -103,6 +104,9 @@ class WPZOOM_AI_Deactivation {
 						<?php foreach ( self::reasons() as $slug => $reason ) : ?>
 							<div class="wzai-deact__choice">
 								<label class="wzai-deact__label"><input type="checkbox" name="reasons[]" value="<?php echo esc_attr( $slug ); ?>"> <?php echo esc_html( $reason[0] ); ?></label>
+								<?php if ( 'couldnt-connect' === $slug ) : // help first, then the question ?>
+									<div class="wzai-deact__help" hidden><?php WPZOOM_AI_Reach::render(); ?></div>
+								<?php endif; ?>
 								<?php if ( '' !== $reason[1] ) : ?>
 									<textarea name="<?php echo esc_attr( self::text_field( $slug ) ); ?>" class="wzai-deact__text" rows="2" maxlength="1000" placeholder="<?php echo esc_attr( $reason[1] ); ?>" hidden></textarea>
 								<?php endif; ?>
@@ -157,7 +161,7 @@ class WPZOOM_AI_Deactivation {
 						<?php
 						printf(
 							/* translators: %s: link to the privacy policy */
-							esc_html__( 'Your answers go to WPZOOM with a few technical details: the plugin, WordPress and PHP versions, your language, your theme, how far setup got and how long the plugin was installed. Please don\'t include personal information. See our %s.', 'wpzoom-ai-connect' ),
+							esc_html__( 'Your answers go to WPZOOM with a few technical details: the plugin, WordPress and PHP versions, your language, your theme, how far setup got, how long the plugin was installed and, if you pressed Check my site, its result. Please don\'t include personal information. See our %s.', 'wpzoom-ai-connect' ),
 							'<a href="https://www.wpzoom.com/privacy-policy/" target="_blank" rel="noopener">' . esc_html__( 'privacy policy', 'wpzoom-ai-connect' ) . '</a>'
 						);
 						?>
@@ -215,6 +219,11 @@ class WPZOOM_AI_Deactivation {
 			'is_multisite'   => is_multisite() ? '1' : '0',
 			'user_consent'   => empty( $input['consent'] ) ? '0' : '1',
 		);
+		// What "Check my site" found, in front of their own words: the collector has no field of its own for it.
+		$check = isset( $input['check'] ) && is_string( $input['check'] ) ? substr( preg_replace( '/[^a-z0-9_ ]/', '', $input['check'] ), 0, 40 ) : '';
+		if ( '' !== $check && in_array( 'couldnt-connect', $chosen, true ) ) {
+			$input['text_couldnt_connect'] = trim( '[check: ' . $check . '] ' . ( is_string( $input['text_couldnt_connect'] ?? null ) ? $input['text_couldnt_connect'] : '' ) );
+		}
 		foreach ( $chosen as $slug ) {
 			$field = self::text_field( $slug );
 			if ( '' !== $field && ! empty( $input[ $field ] ) ) {

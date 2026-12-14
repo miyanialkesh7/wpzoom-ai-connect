@@ -165,6 +165,7 @@ class WPZOOM_AI_Admin {
 		if ( 'toplevel_page_' . self::PAGE !== $hook ) {
 			return;
 		}
+		WPZOOM_AI_Reach::enqueue();
 		wp_enqueue_style( 'wpzoom-ai-admin', plugins_url( 'assets/admin/wpzoom-ai.css', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION );
 		wp_enqueue_script( 'wpzoom-ai-admin', plugins_url( 'assets/admin/wpzoom-ai.js', WPZOOM_AI_CONNECT_FILE ), array(), WPZOOM_AI_CONNECT_VERSION, true );
 		wp_localize_script( 'wpzoom-ai-admin', 'wzaiL10n', array(
@@ -356,6 +357,16 @@ class WPZOOM_AI_Admin {
 		return (bool) preg_match( '/^(10|127)\.\d+\.\d+\.\d+$|^192\.168\.\d+\.\d+$|^169\.254\.\d+\.\d+$|^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/', $host );
 	}
 
+	/** Where "Connect this site" leads. */
+	public static function connect_url(): string {
+		$connect = array( 'site_url' => untrailingslashit( home_url() ), 'return' => self::url() );
+		$source  = wpzoom_ai_connect_clean_source( (string) get_option( WPZOOM_AI_CONNECT_SOURCE_OPTION, '' ) );
+		if ( '' !== $source ) {
+			$connect['ref'] = $source;
+		}
+		return add_query_arg( array_map( 'rawurlencode', $connect ), self::CONNECTOR_ORIGIN . '/connect' );
+	}
+
 	/** Everything the screen needs, computed once. */
 	private static function state(): array {
 		$theme    = wp_get_theme();
@@ -399,11 +410,6 @@ class WPZOOM_AI_Admin {
 		}
 
 		$connections = self::connections();
-		$source      = wpzoom_ai_connect_clean_source( (string) get_option( WPZOOM_AI_CONNECT_SOURCE_OPTION, '' ) );
-		$connect     = array( 'site_url' => untrailingslashit( home_url() ), 'return' => self::url() );
-		if ( '' !== $source ) {
-			$connect['ref'] = $source;
-		}
 
 		return array(
 			'has_api'        => function_exists( 'wp_register_ability' ),
@@ -428,7 +434,7 @@ class WPZOOM_AI_Admin {
 			'abilities'      => self::abilities(),
 			'site_label'     => preg_replace( '#^https?://#', '', untrailingslashit( $home ) ),
 			'report_url'     => self::account_url( 'report' ),
-			'connect_url'    => add_query_arg( array_map( 'rawurlencode', $connect ), self::CONNECTOR_ORIGIN . '/connect' ),
+			'connect_url'    => self::connect_url(),
 		);
 	}
 
@@ -924,6 +930,12 @@ class WPZOOM_AI_Admin {
 										<?php endif; ?>
 									</div>
 									<div class="wzai-card__foot"><?php esc_html_e( 'You can disconnect any time from this page.', 'wpzoom-ai-connect' ); ?></div>
+									<?php if ( $s['has_api'] ) : ?>
+									<details class="wzai-details wzai-details--inline wzai-mt-8"<?php echo $can_click ? '' : ' open'; ?>>
+										<summary><?php echo $can_click ? esc_html__( 'Connecting doesn\'t work?', 'wpzoom-ai-connect' ) : esc_html__( 'How to fix it', 'wpzoom-ai-connect' ); ?></summary>
+										<?php WPZOOM_AI_Reach::render(); ?>
+									</details>
+									<?php endif; ?>
 								<?php endif; ?>
 								<div class="wzai-card__foot"><?php
 									echo esc_html__( 'Free to use, with a daily number of tool calls (each read or change your AI makes is one). A WPZOOM theme license or AI Connect Plus gives more.', 'wpzoom-ai-connect' );
