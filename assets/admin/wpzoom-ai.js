@@ -135,6 +135,106 @@
 		} );
 	}
 
+	// "Protected pages": find a page by its title, add it to the list, save the list.
+	var protect = root.querySelector( '[data-wzai-protect]' );
+	if ( protect && l10n.protect ) {
+		var pList = protect.querySelector( '[data-wzai-protect-list]' );
+		var pSearch = protect.querySelector( '[data-wzai-protect-search]' );
+		var pFound = protect.querySelector( '[data-wzai-protect-found]' );
+		var pNote = protect.querySelector( '[data-wzai-protect-note]' );
+		var pTimer = 0;
+		var pAsked = 0;
+		var pLabel = function ( row ) {
+			var label = document.createElement( 'span' );
+			var title = document.createElement( 'strong' );
+			var type = document.createElement( 'span' );
+			title.textContent = row.title;
+			type.textContent = row.type;
+			type.className = 'wzai-muted';
+			label.append( title, ' ', type );
+			return label;
+		};
+		var pAdd = function ( row ) {
+			if ( ! pList.querySelector( 'input[value="' + row.id + '"]' ) ) {
+				var item = document.createElement( 'li' );
+				var input = document.createElement( 'input' );
+				var remove = document.createElement( 'button' );
+				input.type = 'hidden';
+				input.name = 'protected[]';
+				input.value = row.id;
+				remove.type = 'button';
+				remove.className = 'wzai-btn wzai-btn--ghost wzai-btn--sm';
+				remove.setAttribute( 'data-wzai-unprotect', '' );
+				remove.textContent = l10n.protect.remove;
+				item.append( input, pLabel( row ), remove );
+				pList.append( item );
+				pNote.hidden = false;
+			}
+			pFound.hidden = true;
+			pSearch.value = '';
+			pSearch.focus();
+		};
+		var pShow = function ( rows ) {
+			pFound.textContent = '';
+			rows.forEach( function ( row ) {
+				var item = document.createElement( 'li' );
+				var button = document.createElement( 'button' );
+				button.type = 'button';
+				button.append( pLabel( row ) );
+				button.addEventListener( 'click', function () { pAdd( row ); } );
+				item.append( button );
+				pFound.append( item );
+			} );
+			if ( ! rows.length ) {
+				var none = document.createElement( 'li' );
+				none.textContent = l10n.protect.none;
+				none.className = 'wzai-muted';
+				pFound.append( none );
+			}
+			pFound.hidden = false;
+		};
+		pSearch.addEventListener( 'input', function () {
+			var words = pSearch.value.trim();
+			var mine = ++pAsked;
+			window.clearTimeout( pTimer );
+			if ( words.length < 2 ) {
+				pFound.hidden = true;
+				return;
+			}
+			pTimer = window.setTimeout( function () {
+				var data = new FormData();
+				data.append( 'action', 'wpzoom_ai_find_posts' );
+				data.append( 'nonce', l10n.protect.nonce );
+				data.append( 'words', words );
+				window.fetch( l10n.protect.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: data } )
+					.then( function ( r ) { return r.json(); } )
+					.then( function ( answer ) {
+						if ( mine === pAsked && answer && answer.success ) {
+							pShow( answer.data );
+						}
+					} )
+					.catch( function () { /* the next key press tries again */ } );
+			}, 250 );
+		} );
+		// Enter in the search box picks the first result instead of saving the form.
+		pSearch.addEventListener( 'keydown', function ( event ) {
+			if ( 'Enter' === event.key ) {
+				event.preventDefault();
+				var first = ! pFound.hidden && pFound.querySelector( 'button' );
+				if ( first ) {
+					first.click();
+				}
+			}
+		} );
+		pList.addEventListener( 'click', function ( event ) {
+			var button = event.target.closest( '[data-wzai-unprotect]' );
+			if ( button ) {
+				button.closest( 'li' ).remove();
+				pNote.hidden = false;
+			}
+		} );
+	}
+
 	root.querySelectorAll( '[data-copy]' ).forEach( function ( b ) {
 		b.addEventListener( 'click', function () {
 			copyText( b.getAttribute( 'data-copy' ) ).then( function () {

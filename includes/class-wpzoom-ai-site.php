@@ -83,6 +83,15 @@ class WPZOOM_AI_Site {
 			);
 		}
 
+		// What the owner keeps the AI away from, so it says so instead of trying.
+		$limits = WPZOOM_AI_Scope::is_connector_request() ? WPZOOM_AI_Limits::summary() : array();
+		if ( $limits ) {
+			$overview['owner_limits'] = array(
+				'limits' => $limits,
+				'how'    => __( 'The site owner chose these in WordPress: AI Connect → Settings. Do not try to work around them; tell the user where to change them.', 'wpzoom-ai-connect' ),
+			);
+		}
+
 		$overview['patterns'] = array(
 			'count' => count( WPZOOM_AI_Patterns::all() ),
 			'how'   => __( 'Call wpzoom/list-patterns to see the ready-made design sections the theme ships, then wpzoom/insert-pattern to add one to a page.', 'wpzoom-ai-connect' ),

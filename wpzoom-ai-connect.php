@@ -44,6 +44,7 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-installs.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-elementor.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-post-types.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-addon.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-limits.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-scope.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-markup.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-trash.php';
@@ -58,6 +59,7 @@ WPZOOM_AI_Scope::init();
 WPZOOM_AI_Markup::init();
 WPZOOM_AI_Trash::init();
 WPZOOM_AI_Jobs::init();
+WPZOOM_AI_Limits::init();
 WPZOOM_AI_Starter_Sites::init();
 WPZOOM_AI_Sections::init();
 

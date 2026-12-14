@@ -39,6 +39,9 @@ class WPZOOM_AI_Admin {
 		add_action( 'admin_post_wpzoom_ai_updates_setting', array( __CLASS__, 'handle_updates_setting' ) );
 		add_action( 'admin_post_wpzoom_ai_installs_setting', array( __CLASS__, 'handle_installs_setting' ) );
 		add_action( 'admin_post_wpzoom_ai_post_types', array( __CLASS__, 'handle_post_types' ) );
+		add_action( 'admin_post_wpzoom_ai_limits', array( __CLASS__, 'handle_limits' ) );
+		add_action( 'admin_post_wpzoom_ai_protected', array( __CLASS__, 'handle_protected' ) );
+		add_action( 'wp_ajax_wpzoom_ai_find_posts', array( __CLASS__, 'handle_find_posts' ) );
 		add_action( 'admin_post_wpzoom_ai_access', array( __CLASS__, 'handle_access' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 		add_action( 'in_admin_header', array( __CLASS__, 'quiet_notices' ), PHP_INT_MAX );
@@ -176,6 +179,12 @@ class WPZOOM_AI_Admin {
 			'open_other'   => __( 'Open your AI app', 'wpzoom-ai-connect' ),
 			'guide_url'    => self::tab_url( 'start', 'wzai-guide' ),
 			'close'        => __( 'Close', 'wpzoom-ai-connect' ),
+			'protect'      => array(
+				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'nonce'   => wp_create_nonce( 'wpzoom_ai_find_posts' ),
+				'none'    => __( 'Nothing found', 'wpzoom-ai-connect' ),
+				'remove'  => __( 'Remove', 'wpzoom-ai-connect' ),
+			),
 			'feedback'     => array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( WPZOOM_AI_Deactivation::FEEDBACK_ACTION ),
@@ -189,6 +198,7 @@ class WPZOOM_AI_Admin {
 				'wzai-guide'      => self::tab_url( 'start', 'wzai-guide' ),
 				'wzai-can'        => self::tab_url( 'can' ),
 				'wzai-checkups'   => self::tab_url( 'checkup' ),
+				'wzai-limits'     => self::tab_url( 'settings', 'wzai-limits' ),
 				'wzai-post-types' => self::tab_url( 'settings', 'wzai-post-types' ),
 				'wzai-access'     => self::tab_url( 'settings', 'wzai-access' ),
 				'wzai-dev'        => self::tab_url( 'developers' ),
@@ -292,7 +302,41 @@ class WPZOOM_AI_Admin {
 		return $hosts;
 	}
 
-	/** Saves which custom post types the connection may read or change. */
+	/** Saves which areas the connection may change. */
+	public static function handle_limits(): void {
+		check_admin_referer( 'wpzoom_ai_limits' );
+		self::owner_only();
+		WPZOOM_AI_Limits::save_areas( isset( $_POST['areas'] ) && is_array( $_POST['areas'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['areas'] ) ) : array() );
+		wp_safe_redirect( self::tab_url( 'settings', 'wzai-limits', array( 'wzai_limits_saved' => 1 ) ) );
+		exit;
+	}
+
+	/** Saves the pages and posts the connection may read but not change. */
+	public static function handle_protected(): void {
+		check_admin_referer( 'wpzoom_ai_protected' );
+		self::owner_only();
+		WPZOOM_AI_Limits::save_protected( isset( $_POST['protected'] ) && is_array( $_POST['protected'] ) ? array_map( 'absint', wp_unslash( $_POST['protected'] ) ) : array() );
+		wp_safe_redirect( self::tab_url( 'settings', 'wzai-protected', array( 'wzai_protected_saved' => 1 ) ) );
+		exit;
+	}
+
+	/** Pages and posts for the "Protected pages" picker. */
+	public static function handle_find_posts(): void {
+		check_ajax_referer( 'wpzoom_ai_find_posts', 'nonce' );
+		if ( ! WPZOOM_AI_Access::can_see() || ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		$words = isset( $_POST['words'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['words'] ) ) ) : '';
+		wp_send_json_success( '' === $words ? array() : WPZOOM_AI_Limits::find( $words ) );
+	}
+
+	private static function owner_only(): void {
+		if ( ! WPZOOM_AI_Access::can_see() || ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to change this setting.', 'wpzoom-ai-connect' ) );
+		}
+	}
+
+	/** Saves which content types the connection may read or change. */
 	public static function handle_post_types(): void {
 		check_admin_referer( 'wpzoom_ai_post_types' );
 		if ( ! WPZOOM_AI_Access::can_see() ) {
@@ -784,6 +828,15 @@ class WPZOOM_AI_Admin {
 					} elseif ( $just_gone ) {
 						self::notice( 'info', esc_html__( 'Disconnected. Your AI can no longer reach this site until you connect again.', 'wpzoom-ai-connect' ) );
 					}
+					if ( isset( $_GET['wzai_limits_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						self::notice( 'ok', esc_html__( 'Saved. Your AI follows this from its next request.', 'wpzoom-ai-connect' ) );
+					}
+					if ( isset( $_GET['wzai_protected_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						$protected = count( WPZOOM_AI_Limits::protected_ids() );
+						self::notice( 'ok', esc_html( $protected
+							? sprintf( /* translators: %d: number of pages */ _n( 'Saved. Your AI can read %d protected page, not change it.', 'Saved. Your AI can read %d protected pages, not change them.', $protected, 'wpzoom-ai-connect' ), $protected )
+							: __( 'Saved. No page is protected.', 'wpzoom-ai-connect' ) ) );
+					}
 					if ( isset( $_GET['wzai_css_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 						self::notice( 'ok', WPZOOM_AI_CSS::allowed_for_connection()
 							? esc_html__( 'Saved. Your AI may add Additional CSS on this site.', 'wpzoom-ai-connect' )
@@ -806,7 +859,7 @@ class WPZOOM_AI_Admin {
 							: esc_html__( 'Saved. Every administrator sees AI Connect.', 'wpzoom-ai-connect' ) );
 					}
 					if ( isset( $_GET['wzai_types_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-						self::notice( 'ok', esc_html__( 'Saved. Your AI now follows these choices for custom post types.', 'wpzoom-ai-connect' ) );
+						self::notice( 'ok', esc_html__( 'Saved. Your AI now follows these choices.', 'wpzoom-ai-connect' ) );
 					}
 					if ( ! $s['has_api'] ) {
 						self::notice( 'warn', esc_html__( 'This plugin needs WordPress 6.9 or newer. Update WordPress from Dashboard → Updates, then come back.', 'wpzoom-ai-connect' ) );
@@ -1202,9 +1255,66 @@ class WPZOOM_AI_Admin {
 						<?php elseif ( $ask_updates ) : ?>
 							<?php self::notice( 'ok', esc_html__( 'Your AI may already install updates on this site.', 'wpzoom-ai-connect' ) . ' <a href="' . esc_url( self::CONNECTOR_ORIGIN . '/sites' ) . '">' . esc_html__( 'Back to your sites', 'wpzoom-ai-connect' ) . '</a>' ); ?>
 						<?php endif; ?>
-						<section class="wzai-section<?php echo $ask_updates && ! WPZOOM_AI_Updates::allowed_for_connection() ? '' : ' wzai-section--first'; ?>" id="wzai-css">
+						<?php $first_taken = $ask_updates && ! WPZOOM_AI_Updates::allowed_for_connection(); ?>
+					<?php if ( current_user_can( 'manage_options' ) ) : ?>
+						<section class="wzai-section<?php echo $first_taken ? '' : ' wzai-section--first'; ?>" id="wzai-limits">
 							<div class="wzai-section__head">
-								<h2><?php esc_html_e( 'Design', 'wpzoom-ai-connect' ); ?></h2>
+								<h2><?php esc_html_e( 'What your AI may change', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'Switch off what it should leave alone. It can still read it. WordPress Settings, users, and deleting pages or posts for good are always off limits.', 'wpzoom-ai-connect' ); ?></p>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wzai-settings">
+								<?php wp_nonce_field( 'wpzoom_ai_limits' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_limits">
+								<?php
+								foreach ( array(
+									'design'   => array( __( 'Design and theme settings', 'wpzoom-ai-connect' ), __( 'Colors, fonts, header, theme options, templates and CSS.', 'wpzoom-ai-connect' ) ),
+									'menus'    => array( __( 'Menus', 'wpzoom-ai-connect' ), __( 'Adding, renaming and removing menu links.', 'wpzoom-ai-connect' ) ),
+									'identity' => array( __( 'Site title and tagline', 'wpzoom-ai-connect' ), __( 'Shown on every page and in search results.', 'wpzoom-ai-connect' ) ),
+									'trash'    => array( __( 'Deleting', 'wpzoom-ai-connect' ), __( 'Moving pages and posts to the trash, and deleting media files and categories. Switched off, your AI can\'t undo a page or upload it added either.', 'wpzoom-ai-connect' ) ),
+								) as $area => $words ) :
+									?>
+									<label class="wzai-setting"><input type="checkbox" name="areas[]" value="<?php echo esc_attr( $area ); ?>" <?php checked( WPZOOM_AI_Limits::may( $area ) ); ?> onchange="this.form.submit()"> <span><strong><?php echo esc_html( $words[0] ); ?></strong><span class="wzai-muted"><?php echo esc_html( $words[1] ); ?></span></span></label>
+								<?php endforeach; ?>
+								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
+							</form>
+						</section>
+
+						<section class="wzai-section" id="wzai-protected">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Protected pages', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'Your AI can read these pages and posts, but not change, unpublish or trash them. Changes to the site\'s design can still show on them.', 'wpzoom-ai-connect' ); ?></p>
+							</div>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-wzai-protect>
+								<?php wp_nonce_field( 'wpzoom_ai_protected' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_protected">
+								<ul class="wzai-protect__list" data-wzai-protect-list>
+									<?php foreach ( WPZOOM_AI_Limits::protected_ids() as $id ) : ?>
+										<?php
+										$protected_post = get_post( $id );
+										if ( ! $protected_post ) {
+											continue;
+										}
+										$row = WPZOOM_AI_Limits::row( $protected_post );
+										?>
+										<li><input type="hidden" name="protected[]" value="<?php echo (int) $row['id']; ?>"><span><strong><?php echo esc_html( $row['title'] ); ?></strong> <span class="wzai-muted"><?php echo esc_html( $row['type'] ); ?></span></span><button type="button" class="wzai-btn wzai-btn--ghost wzai-btn--sm" data-wzai-unprotect><?php esc_html_e( 'Remove', 'wpzoom-ai-connect' ); ?></button></li>
+									<?php endforeach; ?>
+								</ul>
+								<div class="wzai-protect__find">
+									<label for="wzai-protect-search"><?php esc_html_e( 'Add a page or post', 'wpzoom-ai-connect' ); ?></label>
+									<input type="search" id="wzai-protect-search" autocomplete="off" placeholder="<?php esc_attr_e( 'Type part of its title', 'wpzoom-ai-connect' ); ?>" data-wzai-protect-search>
+									<ul class="wzai-protect__found" data-wzai-protect-found aria-live="polite" hidden></ul>
+								</div>
+								<div class="wzai-card__actions wzai-mt-16"><button type="submit" class="wzai-btn wzai-btn--primary" data-wzai-protect-save><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button> <span class="wzai-muted" data-wzai-protect-note hidden><?php esc_html_e( 'Not saved yet', 'wpzoom-ai-connect' ); ?></span></div>
+							</form>
+						</section>
+					<?php endif; ?>
+
+						<section class="wzai-section<?php echo $first_taken || current_user_can( 'manage_options' ) ? '' : ' wzai-section--first'; ?>" id="wzai-css">
+							<div class="wzai-section__head">
+								<h2><?php esc_html_e( 'Custom CSS', 'wpzoom-ai-connect' ); ?></h2>
+								<?php if ( ! WPZOOM_AI_Limits::may( 'design' ) ) : ?>
+									<p><?php esc_html_e( 'Off for now: design changes are switched off above.', 'wpzoom-ai-connect' ); ?></p>
+								<?php endif; ?>
 							</div>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<?php wp_nonce_field( 'wpzoom_ai_css_setting' ); ?>
@@ -1245,8 +1355,8 @@ class WPZOOM_AI_Admin {
 					<?php if ( $post_types ) : ?>
 						<section class="wzai-section" id="wzai-post-types">
 							<div class="wzai-section__head">
-								<h2><?php esc_html_e( 'Custom post types your AI can use', 'wpzoom-ai-connect' ); ?></h2>
-								<p><?php esc_html_e( 'Choose what your AI may do with each type. Posts and pages are always available. New types stay closed until you open them, because some hold private data such as form entries or orders; WooCommerce products, the public catalog, start as read-only.', 'wpzoom-ai-connect' ); ?></p>
+								<h2><?php esc_html_e( 'Content your AI can use', 'wpzoom-ai-connect' ); ?></h2>
+								<p><?php esc_html_e( 'Choose what your AI may do with each type of content. Types added by plugins stay closed until you open them, because some hold private data such as form entries or orders; WooCommerce products, the public catalog, start as read-only.', 'wpzoom-ai-connect' ); ?></p>
 							</div>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<?php wp_nonce_field( 'wpzoom_ai_post_types' ); ?>
@@ -1258,7 +1368,9 @@ class WPZOOM_AI_Admin {
 										<label for="<?php echo esc_attr( $field ); ?>"><strong><?php echo esc_html( $choice['label'] ); ?></strong> <code><?php echo esc_html( $choice['type'] ); ?></code></label>
 										<?php if ( $choice['available'] ) : ?>
 											<select id="<?php echo esc_attr( $field ); ?>" name="post_types[<?php echo esc_attr( $choice['type'] ); ?>]">
+												<?php if ( empty( $choice['built_in'] ) ) : ?>
 												<option value="none" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::NONE ); ?>><?php esc_html_e( 'No access', 'wpzoom-ai-connect' ); ?></option>
+												<?php endif; ?>
 												<option value="read" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::READ ); ?>><?php esc_html_e( 'Can read', 'wpzoom-ai-connect' ); ?></option>
 												<option value="edit" <?php selected( $choice['mode'], WPZOOM_AI_Post_Types::EDIT ); ?>><?php esc_html_e( 'Can read and edit', 'wpzoom-ai-connect' ); ?></option>
 											</select>

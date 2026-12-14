@@ -195,7 +195,7 @@ class WPZOOM_AI_Scope {
 			// Additional CSS: WordPress maps edit_css to the unfiltered_html primitive, which the connection never has
 			// for posts. The site owner decides for CSS (AI Connect screen, on by default); core's own rules still
 			// apply (DISALLOW_UNFILTERED_HTML, super admins only on multisite) because the mapped caps are kept.
-			if ( ! WPZOOM_AI_CSS::allowed_for_connection() && ! in_array( 'do_not_allow', $caps, true ) ) {
+			if ( ( ! WPZOOM_AI_CSS::allowed_for_connection() || ! WPZOOM_AI_Limits::may( 'design' ) ) && ! in_array( 'do_not_allow', $caps, true ) ) {
 				$caps[] = 'do_not_allow';
 			}
 			return $caps;
@@ -214,7 +214,7 @@ class WPZOOM_AI_Scope {
 			$denied    = in_array( $cap, $read_only, true ) || array_intersect( $caps, $read_only );
 		}
 		if ( ! $denied ) {
-			$denied = WPZOOM_AI_Post_Types::denies_cap( $cap, (array) $args, self::is_read_request() );
+			$denied = WPZOOM_AI_Post_Types::denies_cap( $cap, (array) $args, self::is_read_request() ) || WPZOOM_AI_Limits::denies_cap( $cap, $caps, (array) $args, self::is_read_request() );
 		}
 		if ( $denied && ! in_array( 'do_not_allow', $caps, true ) ) {
 			$caps[] = 'do_not_allow';
@@ -331,6 +331,10 @@ class WPZOOM_AI_Scope {
 			return $result;
 		}
 		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
+			$refusal = WPZOOM_AI_Limits::refusal( $request );
+			if ( $refusal ) {
+				return $refusal;
+			}
 			self::note_ai_call( $request->get_route() );
 			$run                   = (bool) preg_match( '#^/wp-abilities/v1/abilities/(.+)/run$#', '/' . ltrim( $request->get_route(), '/' ), $m );
 			self::$options_ability = $run && in_array( $m[1], self::options_write_abilities(), true );
