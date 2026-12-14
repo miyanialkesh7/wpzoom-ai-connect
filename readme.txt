@@ -162,6 +162,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 = 0.22.0 =
 * New: "Check my site" finds what blocks the connection and how to fix it (AI Connect → Connect this site)
 * New: choose what your AI may change, and protect single pages from it (AI Connect → Settings)
+* New: SEO and Vibe-code pages that show what they do and how to start (AI Connect menu)
 
 = 0.21.1 =
 * Improved: stricter checks on what the AI connection can do

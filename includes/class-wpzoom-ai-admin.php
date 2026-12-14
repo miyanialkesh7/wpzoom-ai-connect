@@ -81,20 +81,9 @@ class WPZOOM_AI_Admin {
 			'data:image/svg+xml;base64,' . base64_encode( self::MENU_ICON ),
 			59
 		);
-		// The SEO link shows while a connection is there and an AI has used it. The stored time first: it spares most sites the query.
-		if ( ! get_option( WPZOOM_AI_Scope::LAST_AI_CALL_OPTION, 0 ) || ! self::connections() ) {
-			return;
-		}
 		add_submenu_page( self::PAGE, __( 'AI Connect', 'wpzoom-ai-connect' ), __( 'AI Connect', 'wpzoom-ai-connect' ), 'manage_options', self::PAGE, array( __CLASS__, 'render' ) );
-		// add_submenu_page() would turn the address into a file name; a full address in the menu is used as it is.
-		global $submenu;
-		$submenu[ self::PAGE ][] = array( esc_html__( 'SEO', 'wpzoom-ai-connect' ) . ' <span aria-hidden="true">&nearr;</span>', 'manage_options', esc_url( self::account_url( 'seo' ) ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		add_action( 'admin_print_footer_scripts', array( __CLASS__, 'menu_link_in_new_tab' ) );
-	}
-
-	/** The menu has no way to say "new tab", and leaving wp-admin from it would surprise people. */
-	public static function menu_link_in_new_tab(): void {
-		wp_print_inline_script_tag( 'document.querySelectorAll( \'#adminmenu a[href^="' . esc_js( self::CONNECTOR_ORIGIN ) . '/open/"]\' ).forEach( function ( a ) { a.target = "_blank"; a.rel = "noopener"; } );' );
+		WPZOOM_AI_SEO_Page::add_page();
+		WPZOOM_AI_Vibe_Code::add_page();
 	}
 
 	/**
@@ -106,12 +95,12 @@ class WPZOOM_AI_Admin {
 	}
 
 	/**
-	 * On this screen only, other plugins' and themes' admin notices are left out ("required plugins are inactive" and the
+	 * On this screen, SEO and Vibe-code only, other plugins' and themes' admin notices are left out ("required plugins are inactive" and the
 	 * like): the setup steps are the page. This plugin's own notices stay. in_admin_header runs just before the notice hooks.
 	 */
 	public static function quiet_notices(): void {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || 'toplevel_page_' . self::PAGE !== $screen->id ) {
+		if ( ! $screen || ( 'toplevel_page_' . self::PAGE !== $screen->id && ! WPZOOM_AI_Vibe_Code::is_intro_page() ) ) {
 			return;
 		}
 		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices' ) as $hook ) {
@@ -1085,11 +1074,11 @@ class WPZOOM_AI_Admin {
 							<?php
 							self::card( 'search', __( 'SEO', 'wpzoom-ai-connect' ),
 								__( 'What people search on Google to find you, which pages are slipping, and what to fix first.', 'wpzoom-ai-connect' ),
-								array( array( __( 'Open SEO', 'wpzoom-ai-connect' ), self::account_url( 'seo' ), true, true ) ), '',
+								array( array( __( 'Open SEO', 'wpzoom-ai-connect' ), self::account_url( 'seo' ), true, true ), array( __( 'How it works', 'wpzoom-ai-connect' ), WPZOOM_AI_SEO_Page::url() ) ), '',
 								' <span class="wzai-badge wzai-badge--off">' . esc_html__( 'Beta', 'wpzoom-ai-connect' ) . '</span>' );
 							self::card( 'code', __( 'Vibe-code', 'wpzoom-ai-connect' ),
-								__( 'Describe a small feature and AI writes it for this site. Nothing runs until you switch it on. Part of Plus and Pro.', 'wpzoom-ai-connect' ),
-								array( array( __( 'See ideas', 'wpzoom-ai-connect' ), self::account_url( 'features' ), false, true ) ) );
+								__( 'Describe a small feature and AI writes it for this site. Nothing runs until you switch it on. Your first feature is free.', 'wpzoom-ai-connect' ),
+								array( array( __( 'Build a feature', 'wpzoom-ai-connect' ), self::account_url( 'features' ), false, true ), array( is_plugin_active( WPZOOM_AI_Addon::FILE ) ? __( 'Your features', 'wpzoom-ai-connect' ) : __( 'How it works', 'wpzoom-ai-connect' ), WPZOOM_AI_Vibe_Code::url() ) ) );
 							self::card( 'report', __( 'Site report', 'wpzoom-ai-connect' ),
 								__( 'Design, content, accessibility, phone and errors on your pages, each with a grade.', 'wpzoom-ai-connect' ),
 								array( array( __( 'Open the report', 'wpzoom-ai-connect' ), self::account_url( 'report' ), false, true ) ) );

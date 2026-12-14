@@ -67,6 +67,9 @@ if ( is_admin() ) {
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-access.php';
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-admin.php';
 	WPZOOM_AI_Admin::init();
+	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-vibe-code.php';
+	WPZOOM_AI_Vibe_Code::init();
+	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-seo-page.php';
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-notices.php';
 	WPZOOM_AI_Notices::init();
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-reach.php';
