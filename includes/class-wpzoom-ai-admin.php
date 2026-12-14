@@ -1260,23 +1260,50 @@ class WPZOOM_AI_Admin {
 						<section class="wzai-section<?php echo $first_taken ? '' : ' wzai-section--first'; ?>" id="wzai-limits">
 							<div class="wzai-section__head">
 								<h2><?php esc_html_e( 'What your AI may change', 'wpzoom-ai-connect' ); ?></h2>
-								<p><?php esc_html_e( 'Switch off what it should leave alone. It can still read it. WordPress Settings, users, and deleting pages or posts for good are always off limits.', 'wpzoom-ai-connect' ); ?></p>
+								<p><?php esc_html_e( 'Untick what it should leave alone. It can still read it. WordPress Settings, users, and deleting pages or posts for good are always off limits.', 'wpzoom-ai-connect' ); ?></p>
 							</div>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wzai-settings">
+							<div class="wzai-settings">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<?php wp_nonce_field( 'wpzoom_ai_limits' ); ?>
 								<input type="hidden" name="action" value="wpzoom_ai_limits">
 								<?php
 								foreach ( array(
-									'design'   => array( __( 'Design and theme settings', 'wpzoom-ai-connect' ), __( 'Colors, fonts, header, theme options, templates and CSS.', 'wpzoom-ai-connect' ) ),
+									'design'   => array( __( 'Design and theme settings', 'wpzoom-ai-connect' ), __( 'Colors, fonts, header, theme options and templates.', 'wpzoom-ai-connect' ) ),
 									'menus'    => array( __( 'Menus', 'wpzoom-ai-connect' ), __( 'Adding, renaming and removing menu links.', 'wpzoom-ai-connect' ) ),
 									'identity' => array( __( 'Site title and tagline', 'wpzoom-ai-connect' ), __( 'Shown on every page and in search results.', 'wpzoom-ai-connect' ) ),
 									'trash'    => array( __( 'Deleting', 'wpzoom-ai-connect' ), __( 'Moving pages and posts to the trash, and deleting media files and categories. Switched off, your AI can\'t undo a page or upload it added either.', 'wpzoom-ai-connect' ) ),
 								) as $area => $words ) :
 									?>
 									<label class="wzai-setting"><input type="checkbox" name="areas[]" value="<?php echo esc_attr( $area ); ?>" <?php checked( WPZOOM_AI_Limits::may( $area ) ); ?> onchange="this.form.submit()"> <span><strong><?php echo esc_html( $words[0] ); ?></strong><span class="wzai-muted"><?php echo esc_html( $words[1] ); ?></span></span></label>
+									<?php if ( 'design' === $area ) : ?>
+										<?php // Saved by its own form below, shown here because it needs design to be on. ?>
+										<label class="wzai-setting" id="wzai-css"><input type="checkbox" form="wzai-css-form" name="allow_css" value="1" <?php checked( WPZOOM_AI_CSS::allowed_for_connection() && WPZOOM_AI_Limits::may( 'design' ) ); ?> <?php disabled( ! WPZOOM_AI_Limits::may( 'design' ) ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Additional CSS', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php echo esc_html( WPZOOM_AI_Limits::may( 'design' ) ? __( 'For design changes the theme settings cannot make. Each change is labelled and saved as a revision you can restore in the Customizer.', 'wpzoom-ai-connect' ) : __( 'Off while design changes are off.', 'wpzoom-ai-connect' ) ); ?></span></span></label>
+									<?php endif; ?>
 								<?php endforeach; ?>
 								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
 							</form>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="wzai-css-form">
+								<?php wp_nonce_field( 'wpzoom_ai_css_setting' ); ?>
+								<input type="hidden" name="action" value="wpzoom_ai_css_setting">
+								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save Additional CSS', 'wpzoom-ai-connect' ); ?></button></noscript>
+							</form>
+							<?php if ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ) : ?>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="wzai-updates">
+									<?php wp_nonce_field( 'wpzoom_ai_updates_setting' ); ?>
+									<input type="hidden" name="action" value="wpzoom_ai_updates_setting">
+									<label class="wzai-setting"><input type="checkbox" name="allow_updates" value="1" <?php checked( WPZOOM_AI_Updates::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install updates', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Theme and plugin updates only, one at a time after you confirm. Your AI checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is still updated by you in Dashboard → Updates.', 'wpzoom-ai-connect' ); ?></span></span></label>
+									<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
+								</form>
+							<?php endif; ?>
+							<?php if ( current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ) ) : ?>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="wzai-installs">
+									<?php wp_nonce_field( 'wpzoom_ai_installs_setting' ); ?>
+									<input type="hidden" name="action" value="wpzoom_ai_installs_setting">
+									<label class="wzai-setting"><input type="checkbox" name="allow_installs" value="1" <?php checked( WPZOOM_AI_Installs::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install plugins', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Only from WordPress.org, one at a time after you confirm. Your AI checks the homepage afterwards and deactivates a plugin that breaks it. It cannot install plugins that run code or manage files, and it never deletes anything.', 'wpzoom-ai-connect' ); ?></span></span></label>
+									<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
+								</form>
+							<?php endif; ?>
+							</div>
 						</section>
 
 						<section class="wzai-section" id="wzai-protected">
@@ -1305,49 +1332,6 @@ class WPZOOM_AI_Admin {
 									<ul class="wzai-protect__found" data-wzai-protect-found aria-live="polite" hidden></ul>
 								</div>
 								<div class="wzai-card__actions wzai-mt-16"><button type="submit" class="wzai-btn wzai-btn--primary" data-wzai-protect-save><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button> <span class="wzai-muted" data-wzai-protect-note hidden><?php esc_html_e( 'Not saved yet', 'wpzoom-ai-connect' ); ?></span></div>
-							</form>
-						</section>
-					<?php endif; ?>
-
-						<section class="wzai-section<?php echo $first_taken || current_user_can( 'manage_options' ) ? '' : ' wzai-section--first'; ?>" id="wzai-css">
-							<div class="wzai-section__head">
-								<h2><?php esc_html_e( 'Custom CSS', 'wpzoom-ai-connect' ); ?></h2>
-								<?php if ( ! WPZOOM_AI_Limits::may( 'design' ) ) : ?>
-									<p><?php esc_html_e( 'Off for now: design changes are switched off above.', 'wpzoom-ai-connect' ); ?></p>
-								<?php endif; ?>
-							</div>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-								<?php wp_nonce_field( 'wpzoom_ai_css_setting' ); ?>
-								<input type="hidden" name="action" value="wpzoom_ai_css_setting">
-								<label class="wzai-setting"><input type="checkbox" name="allow_css" value="1" <?php checked( WPZOOM_AI_CSS::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI add Additional CSS', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'For design changes the theme settings cannot make. Each change is labelled and saved as a revision you can restore in the Customizer.', 'wpzoom-ai-connect' ); ?></span></span></label>
-								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
-							</form>
-						</section>
-
-					<?php if ( current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) ) : ?>
-						<section class="wzai-section" id="wzai-updates">
-							<div class="wzai-section__head">
-								<h2><?php esc_html_e( 'Updates', 'wpzoom-ai-connect' ); ?></h2>
-							</div>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-								<?php wp_nonce_field( 'wpzoom_ai_updates_setting' ); ?>
-								<input type="hidden" name="action" value="wpzoom_ai_updates_setting">
-								<label class="wzai-setting"><input type="checkbox" name="allow_updates" value="1" <?php checked( WPZOOM_AI_Updates::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install updates', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Theme and plugin updates only, one at a time after you confirm. Your AI checks the homepage after each update and puts the previous version back if the update broke the site. WordPress itself is still updated by you in Dashboard → Updates.', 'wpzoom-ai-connect' ); ?></span></span></label>
-								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
-							</form>
-						</section>
-					<?php endif; ?>
-
-					<?php if ( current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ) ) : ?>
-						<section class="wzai-section" id="wzai-installs">
-							<div class="wzai-section__head">
-								<h2><?php esc_html_e( 'Plugins', 'wpzoom-ai-connect' ); ?></h2>
-							</div>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-								<?php wp_nonce_field( 'wpzoom_ai_installs_setting' ); ?>
-								<input type="hidden" name="action" value="wpzoom_ai_installs_setting">
-								<label class="wzai-setting"><input type="checkbox" name="allow_installs" value="1" <?php checked( WPZOOM_AI_Installs::allowed_for_connection() ); ?> onchange="this.form.submit()"> <span><strong><?php esc_html_e( 'Let your AI install plugins', 'wpzoom-ai-connect' ); ?></strong><span class="wzai-muted"><?php esc_html_e( 'Only from WordPress.org, one at a time after you confirm. Your AI checks the homepage afterwards and deactivates a plugin that breaks it. It cannot install plugins that run code or manage files, and it never deletes anything.', 'wpzoom-ai-connect' ); ?></span></span></label>
-								<noscript><button type="submit" class="wzai-btn wzai-btn--secondary wzai-btn--sm"><?php esc_html_e( 'Save', 'wpzoom-ai-connect' ); ?></button></noscript>
 							</form>
 						</section>
 					<?php endif; ?>

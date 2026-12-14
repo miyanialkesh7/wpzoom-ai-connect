@@ -89,7 +89,7 @@
 .wzai-types__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--wzai-border-soft); }
 .wzai-types__row:last-child { border-bottom: 1px solid var(--wzai-border-soft); }
 .wzai-types__note { font-size: 13px; color: var(--wzai-text-3); }
-.wzai-settings .wzai-setting + .wzai-setting { margin-top: 14px; }
+.wzai-settings .wzai-setting + .wzai-setting, .wzai-settings form + form .wzai-setting { margin-top: 14px; }
 .wzai-protect__list { margin: 0; padding: 0; list-style: none; }
 .wzai-protect__list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 9px 0; border-top: 1px solid var(--wzai-border-soft); }
 .wzai-protect__list li:last-child { margin-bottom: 18px; border-bottom: 1px solid var(--wzai-border-soft); }
