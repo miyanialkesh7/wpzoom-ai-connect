@@ -170,10 +170,28 @@ class WPZOOM_AI_Scope {
 		return 0 === strcasecmp( (string) ( $item['name'] ?? '' ), self::APP_NAME );
 	}
 
-	/** Whether the current request only reads (the override `_method` only turns a POST into another write). */
+	/**
+	 * Whether the current request only reads. WordPress lets `_method` in the address or the X-HTTP-Method-Override
+	 * header turn any request, a GET included, into another method, so a request that carries either one counts as
+	 * a write unless it asks for a read.
+	 */
 	private static function is_read_request(): bool {
-		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
-		return in_array( $method, array( 'GET', 'HEAD', 'OPTIONS' ), true );
+		$reads   = array( 'GET', 'HEAD', 'OPTIONS' );
+		$methods = array( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : 'GET' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read to tell a write from a read, as core does.
+		if ( isset( $_GET['_method'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$methods[] = is_string( $_GET['_method'] ) ? sanitize_key( wp_unslash( $_GET['_method'] ) ) : 'post';
+		}
+		if ( isset( $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ) ) {
+			$methods[] = sanitize_key( wp_unslash( $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ) );
+		}
+		foreach ( $methods as $method ) {
+			if ( ! in_array( strtoupper( $method ), $reads, true ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -196,7 +214,7 @@ class WPZOOM_AI_Scope {
 			// Additional CSS: WordPress maps edit_css to the unfiltered_html primitive, which the connection never has
 			// for posts. The site owner decides for CSS (AI Connect screen, on by default); core's own rules still
 			// apply (DISALLOW_UNFILTERED_HTML, super admins only on multisite) because the mapped caps are kept.
-			if ( ! WPZOOM_AI_CSS::allowed_for_connection() && ! in_array( 'do_not_allow', $caps, true ) ) {
+			if ( ( ! WPZOOM_AI_CSS::allowed_for_connection() || ! WPZOOM_AI_Limits::may( 'design' ) ) && ! in_array( 'do_not_allow', $caps, true ) ) {
 				$caps[] = 'do_not_allow';
 			}
 			return $caps;
@@ -215,7 +233,7 @@ class WPZOOM_AI_Scope {
 			$denied    = in_array( $cap, $read_only, true ) || array_intersect( $caps, $read_only );
 		}
 		if ( ! $denied ) {
-			$denied = WPZOOM_AI_Post_Types::denies_cap( $cap, (array) $args, self::is_read_request() );
+			$denied = WPZOOM_AI_Post_Types::denies_cap( $cap, (array) $args, self::is_read_request() ) || WPZOOM_AI_Limits::denies_cap( $cap, $caps, (array) $args, self::is_read_request() );
 		}
 		if ( $denied && ! in_array( 'do_not_allow', $caps, true ) ) {
 			$caps[] = 'do_not_allow';
@@ -234,7 +252,8 @@ class WPZOOM_AI_Scope {
 	 * @param string $method The HTTP method.
 	 */
 	public static function route_allowed( string $route, string $method ): bool {
-		$route = '/' . ltrim( $route, '/' );
+		// WordPress matches routes without regard to case, so the rules below do too.
+		$route = '/' . ltrim( strtolower( $route ), '/' );
 		$read  = in_array( strtoupper( $method ), array( 'GET', 'HEAD', 'OPTIONS' ), true );
 		$mode  = WPZOOM_AI_Post_Types::mode_for_route( $route );
 		if ( in_array( $route, array( '/', '/wp/v2', '/wp-abilities/v1', '/oembed/1.0' ), true ) ) {
@@ -348,6 +367,10 @@ class WPZOOM_AI_Scope {
 			return $result;
 		}
 		if ( self::route_allowed( $request->get_route(), $request->get_method() ) ) {
+			$refusal = WPZOOM_AI_Limits::refusal( $request );
+			if ( $refusal ) {
+				return $refusal;
+			}
 			self::note_ai_call( $request->get_route() );
 			$run                   = (bool) preg_match( '#^/wp-abilities/v1/abilities/(.+)/run$#', '/' . ltrim( $request->get_route(), '/' ), $m );
 			self::$options_ability = $run && in_array( $m[1], self::options_write_abilities(), true );
