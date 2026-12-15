@@ -274,3 +274,8 @@
 
 /* The "Let your AI install updates?" question, when the Sites page on mcp.wpzoom.com links here. */
 .wzai .wzai-ask form { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The question about one content type, above the list it belongs to. */
+.wzai .wzai-ask--type { margin: 0 0 28px; padding: 20px 22px; border: 1px solid var(--wzai-border); border-radius: var(--wzai-radius); background: #fafafa; }
+.wzai .wzai-ask--type h2 { margin: 0 0 8px; }
+.wzai .wzai-ask--type p { margin: 0 0 8px; max-width: 720px; }
+.wzai .wzai-ask--type form { margin-top: 14px; }

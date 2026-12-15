@@ -333,8 +333,48 @@ class WPZOOM_AI_Admin {
 		}
 		$posted = isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] ) ? map_deep( wp_unslash( $_POST['post_types'] ), 'sanitize_key' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by map_deep; save() also checks every type and value against its own lists.
 		WPZOOM_AI_Post_Types::save( $posted );
-		wp_safe_redirect( self::tab_url( 'settings', 'wzai-post-types', array( 'wzai_types_saved' => 1 ) ) );
+		// From the question the AI linked to: the owner goes back to the chat, so the notice says that.
+		wp_safe_redirect( self::tab_url( 'settings', empty( $_POST['asked'] ) ? 'wzai-post-types' : '', array( 'wzai_types_saved' => empty( $_POST['asked'] ) ? 1 : 'asked' ) ) );
 		exit;
+	}
+
+	/** The question about one content type, when the AI was refused and linked here (WPZOOM_AI_Post_Types::ask_url). */
+	private static function render_ask_type( array $choices ): void {
+		$type   = isset( $_GET['wzai_ask'] ) ? sanitize_key( wp_unslash( $_GET['wzai_ask'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$choice = $type ? current( wp_list_filter( $choices, array( 'type' => $type ) ) ) : false;
+		if ( ! $choice || ! $choice['available'] || WPZOOM_AI_Post_Types::EDIT === $choice['mode'] ) {
+			return;
+		}
+		$closed = WPZOOM_AI_Post_Types::NONE === $choice['mode'];
+		$name   = 'post_types[' . $type . ']';
+		?>
+		<div class="wzai-ask wzai-ask--type">
+			<h2>
+				<?php
+				echo esc_html(
+					$closed
+						/* translators: %s: content type, such as Orders */
+						? sprintf( __( 'Open "%s" to your AI?', 'wpzoom-ai-connect' ), $choice['label'] )
+						/* translators: %s: content type, such as Products */
+						: sprintf( __( 'Let your AI edit "%s"?', 'wpzoom-ai-connect' ), $choice['label'] )
+				);
+				?>
+			</h2>
+			<?php foreach ( WPZOOM_AI_Post_Types::ask_notes( $type ) as $note ) : ?>
+				<p><?php echo esc_html( $note ); ?></p>
+			<?php endforeach; ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'wpzoom_ai_post_types' ); ?>
+				<input type="hidden" name="action" value="wpzoom_ai_post_types">
+				<input type="hidden" name="asked" value="1">
+				<?php if ( $closed ) : ?>
+					<button type="submit" name="<?php echo esc_attr( $name ); ?>" value="read" class="wzai-btn wzai-btn--primary"><?php esc_html_e( 'Allow reading', 'wpzoom-ai-connect' ); ?></button>
+				<?php endif; ?>
+				<button type="submit" name="<?php echo esc_attr( $name ); ?>" value="edit" class="wzai-btn <?php echo $closed ? 'wzai-btn--secondary' : 'wzai-btn--primary'; ?>"><?php echo esc_html( $closed ? __( 'Allow reading and editing', 'wpzoom-ai-connect' ) : __( 'Allow editing', 'wpzoom-ai-connect' ) ); ?></button>
+				<a class="wzai-btn wzai-btn--secondary" href="<?php echo esc_url( self::tab_url( 'settings' ) ); ?>"><?php esc_html_e( 'Not now', 'wpzoom-ai-connect' ); ?></a>
+			</form>
+		</div>
+		<?php
 	}
 
 	/** Saves who sees AI Connect: every administrator, or only the ones ticked (always including whoever saves). */
@@ -855,7 +895,9 @@ class WPZOOM_AI_Admin {
 							: esc_html__( 'Saved. Every administrator sees AI Connect.', 'wpzoom-ai-connect' ) );
 					}
 					if ( isset( $_GET['wzai_types_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-						self::notice( 'ok', esc_html__( 'Saved. Your AI now follows these choices.', 'wpzoom-ai-connect' ) );
+						self::notice( 'ok', 'asked' === $_GET['wzai_types_saved'] // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+							? esc_html__( 'Saved. Go back to your chat and tell your AI to try again.', 'wpzoom-ai-connect' )
+							: esc_html__( 'Saved. Your AI now follows these choices.', 'wpzoom-ai-connect' ) );
 					}
 					if ( ! $s['has_api'] ) {
 						self::notice( 'warn', esc_html__( 'This plugin needs WordPress 6.9 or newer. Update WordPress from Dashboard → Updates, then come back.', 'wpzoom-ai-connect' ) );
@@ -1334,6 +1376,7 @@ class WPZOOM_AI_Admin {
 
 					<?php if ( $post_types ) : ?>
 						<section class="wzai-section" id="wzai-post-types">
+							<?php self::render_ask_type( $post_types ); ?>
 							<div class="wzai-section__head">
 								<h2><?php esc_html_e( 'Content your AI can use', 'wpzoom-ai-connect' ); ?></h2>
 								<p><?php esc_html_e( 'Choose what your AI may do with each type of content. Types added by plugins stay closed until you open them, because some hold private data such as form entries or orders; WooCommerce products, the public catalog, start as read-only.', 'wpzoom-ai-connect' ); ?></p>
