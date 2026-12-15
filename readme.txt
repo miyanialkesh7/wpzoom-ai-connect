@@ -160,6 +160,7 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 == Changelog ==
 
 = 0.23.0 =
+* New: WooCommerce section for what your AI may do with products and orders (AI Connect → Settings)
 * New: your AI sends you a link to open orders, products and other content to it, with one click
 
 = 0.22.0 =

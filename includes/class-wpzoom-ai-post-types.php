@@ -55,6 +55,9 @@ class WPZOOM_AI_Post_Types {
 		'woocommerce/product-delete'      => array( 'product', false ),
 	);
 
+	/** WooCommerce's types, which have their own section on the AI Connect screen. */
+	const SHOP_TYPES = array( 'product', 'shop_order', 'shop_coupon' );
+
 	/** Per-post capabilities that only look at a post. */
 	const READ_CAPS  = array( 'read_post', 'read_page' );
 	const WRITE_CAPS = array( 'edit_post', 'edit_page', 'delete_post', 'delete_page', 'publish_post' );
