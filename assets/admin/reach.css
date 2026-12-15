@@ -1,0 +1,22 @@
+/* WPZOOM AI Connect: "Check my site" and its answer, on the AI Connect screen and in the deactivation survey. */
+.wzai-reach { margin-top: 12px; font-size: 13px; line-height: 1.5; color: #1d2327; }
+.wzai-reach[hidden] { display: none; }
+.wzai-reach p { margin: 0 0 8px; font-size: 13px; }
+.wzai-reach .wzai-reach__ask { display: flex; align-items: center; gap: 12px; margin: 0; }
+.wzai-reach__ask .button { flex: none; }
+.wzai-reach__ask span { color: #50575e; font-size: 12px; line-height: 1.45; }
+.wzai-reach__say { margin-top: 12px; padding: 14px 16px; border: 1px solid #e0c98b; border-radius: 6px; background: #fdf8e9; }
+.wzai-reach__say--ok { border-color: #a9d8b8; background: #f0faf3; }
+.wzai-reach__say--info { border-color: #c3c4c7; background: #f6f7f7; }
+.wzai-reach > .wzai-reach__say { margin-top: 0; }
+.wzai-reach .wzai-reach__title { margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+.wzai-reach ol { margin: 0 0 12px 18px; padding: 0; }
+.wzai-reach li { margin: 0 0 4px; }
+.wzai-reach .wzai-reach__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+/* In the narrow card on the AI Connect screen the note goes under the button. */
+.wzai-card .wzai-reach .wzai-reach__ask { display: block; }
+.wzai-card .wzai-reach__ask span { display: block; margin-top: 8px; }
+@media (max-width: 600px) {
+	.wzai-reach .wzai-reach__ask { display: block; }
+	.wzai-reach__ask span { display: block; margin-top: 8px; }
+}
