@@ -3,7 +3,7 @@
  * Plugin Name: WPZOOM AI Connect – MCP Connector for Claude & ChatGPT
  * Plugin URI: https://www.wpzoom.com/plugins/ai-connect/
  * Description: Lets AI assistants (Claude, ChatGPT, Cursor and any MCP client) understand and change your WPZOOM theme: theme settings, color palettes, design patterns and pages, through the WordPress Abilities API.
- * Version: 0.19.0
+ * Version: 0.22.0
  * Requires at least: 6.9
  * Requires PHP: 7.4
  * Author: WPZOOM
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPZOOM_AI_CONNECT_VERSION', '0.19.0' );
+define( 'WPZOOM_AI_CONNECT_VERSION', '0.22.0' );
 define( 'WPZOOM_AI_CONNECT_FILE', __FILE__ );
 define( 'WPZOOM_AI_CONNECT_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -44,7 +44,10 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-installs.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-elementor.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-post-types.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-addon.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-limits.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-scope.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-markup.php';
+require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-trash.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-cache.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/connector-header.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/run-input.php';
@@ -53,7 +56,10 @@ require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities-more.php';
 require_once WPZOOM_AI_CONNECT_DIR . 'includes/abilities-site.php';
 
 WPZOOM_AI_Scope::init();
+WPZOOM_AI_Markup::init();
+WPZOOM_AI_Trash::init();
 WPZOOM_AI_Jobs::init();
+WPZOOM_AI_Limits::init();
 WPZOOM_AI_Starter_Sites::init();
 WPZOOM_AI_Sections::init();
 
@@ -61,8 +67,13 @@ if ( is_admin() ) {
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-access.php';
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-admin.php';
 	WPZOOM_AI_Admin::init();
+	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-vibe-code.php';
+	WPZOOM_AI_Vibe_Code::init();
+	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-seo-page.php';
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-notices.php';
 	WPZOOM_AI_Notices::init();
+	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-reach.php';
+	WPZOOM_AI_Reach::init();
 	require_once WPZOOM_AI_CONNECT_DIR . 'includes/class-wpzoom-ai-deactivation.php';
 	WPZOOM_AI_Deactivation::init();
 }
