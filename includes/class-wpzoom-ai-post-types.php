@@ -58,6 +58,9 @@ class WPZOOM_AI_Post_Types {
 		'woocommerce/product-delete'      => array( 'product', false ),
 	);
 
+	/** WooCommerce's types, which have their own section on the AI Connect screen. */
+	const SHOP_TYPES = array( 'product', 'shop_order', 'shop_coupon' );
+
 	/** Per-post capabilities that only look at a post. */
 	const READ_CAPS  = array( 'read_post', 'read_page' );
 	const WRITE_CAPS = array( 'edit_post', 'edit_page', 'delete_post', 'delete_page', 'publish_post' );
@@ -259,11 +262,30 @@ class WPZOOM_AI_Post_Types {
 		return $args;
 	}
 
+	/** The AI Connect screen asking the owner about one content type. The connector builds the same address for older versions. */
+	public static function ask_url( string $type ): string {
+		return admin_url( 'admin.php?page=wpzoom-ai-connect&tab=settings&wzai_ask=' . rawurlencode( $type ) . '#wzai-post-types' );
+	}
+
 	/**
-	 * Why the connection may not run an ability, or null when it may.
+	 * What the owner should know before opening a content type, shown with the question.
 	 *
-	 * @param string $name The ability name.
+	 * @return string[]
 	 */
+	public static function ask_notes( string $type ): array {
+		if ( 'shop_order' === $type ) {
+			return array(
+				__( 'Orders hold your customers\' personal details, such as their email, and what they bought. What your AI reads is sent to the AI app you connected.', 'wpzoom-ai-connect' ),
+				__( 'With "read and edit" it can also change an order\'s status and add notes. WooCommerce emails the customer about some of these.', 'wpzoom-ai-connect' ),
+			);
+		}
+		if ( 'product' === $type ) {
+			return array( __( 'Your AI can already read your products. With editing it can also add products, change prices and stock, and delete products.', 'wpzoom-ai-connect' ) );
+		}
+		return array( __( 'Plugins can keep private data in their content. What your AI reads is sent to the AI app you connected.', 'wpzoom-ai-connect' ) );
+	}
+
+	/** Why the connection may not run an ability, or null when it may. */
 	public static function ability_refusal( string $name ): ?WP_Error {
 		$target = self::ability_target( $name );
 		if ( null === $target || ! WPZOOM_AI_Scope::is_connector_request() ) {
@@ -280,10 +302,11 @@ class WPZOOM_AI_Post_Types {
 			'wpzoom_ai_type_closed',
 			$object
 				? sprintf(
-					/* translators: 1: post type name such as Orders, 2: closed or read-only */
-					__( '%1$s are %2$s for this AI connection. The site owner chooses what the AI may do with them on the AI Connect screen in WordPress (AI Connect in the admin menu).', 'wpzoom-ai-connect' ),
+					/* translators: 1: post type name such as Orders, 2: closed or read-only, 3: link to the setting */
+					__( '%1$s are %2$s for this AI connection. The site owner chooses what the AI may do with them. Give the user this link so they can decide, and try again only after they say they allowed it: %3$s', 'wpzoom-ai-connect' ),
 					$what,
-					self::READ === $mode ? __( 'read-only', 'wpzoom-ai-connect' ) : __( 'closed', 'wpzoom-ai-connect' )
+					self::READ === $mode ? __( 'read-only', 'wpzoom-ai-connect' ) : __( 'closed', 'wpzoom-ai-connect' ),
+					self::ask_url( $type )
 				)
 				: __( 'This store data is closed to the AI connection.', 'wpzoom-ai-connect' ),
 			array( 'status' => 403 )
