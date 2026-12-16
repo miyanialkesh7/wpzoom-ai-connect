@@ -142,8 +142,8 @@ class WPZOOM_AI_Vibe_Code {
 							esc_html_e( 'The add-on is on this site but switched off.', 'wpzoom-ai-connect' );
 						} else {
 							echo '' !== $account
-								? sprintf( /* translators: %s: WPZOOM account email */ esc_html__( 'Your first feature is free. Opens mcp.wpzoom.com: sign in as %s.', 'wpzoom-ai-connect' ), '<strong>' . esc_html( $account ) . '</strong>' )
-								: esc_html__( 'Your first feature is free. Opens mcp.wpzoom.com: sign in with the email you connected this site with.', 'wpzoom-ai-connect' );
+								? sprintf( /* translators: %s: WPZOOM account email */ esc_html__( 'Your first three features are free. Opens mcp.wpzoom.com: sign in as %s.', 'wpzoom-ai-connect' ), '<strong>' . esc_html( $account ) . '</strong>' )
+								: esc_html__( 'Your first three features are free. Opens mcp.wpzoom.com: sign in with the email you connected this site with.', 'wpzoom-ai-connect' );
 						}
 					?></p>
 				</section>
@@ -183,7 +183,7 @@ class WPZOOM_AI_Vibe_Code {
 						<li><?php esc_html_e( 'Your site is tested when you switch a feature on. If it breaks, the feature goes off again or back to the version before.', 'wpzoom-ai-connect' ); ?></li>
 						<li><?php esc_html_e( 'You can read the code, go back to an older version or remove a feature at any time.', 'wpzoom-ai-connect' ); ?></li>
 					</ul>
-					<p class="wzvc-note"><?php esc_html_e( 'Free includes one feature. AI Connect Plus and Pro include more.', 'wpzoom-ai-connect' ); ?> <a href="<?php echo esc_url( WPZOOM_AI_Admin::CONNECTOR_ORIGIN . '/plan' ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See the plans', 'wpzoom-ai-connect' ); ?></a></p>
+					<p class="wzvc-note"><?php esc_html_e( 'Free includes three features. AI Connect Plus and Pro include more.', 'wpzoom-ai-connect' ); ?> <a href="<?php echo esc_url( WPZOOM_AI_Admin::CONNECTOR_ORIGIN . '/plan' ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See the plans', 'wpzoom-ai-connect' ); ?></a></p>
 				</section>
 			</div>
 		</div>

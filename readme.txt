@@ -4,7 +4,7 @@ Tags: ai, mcp, claude, chatgpt, connector
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.22.0
+Stable tag: 0.23.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,10 @@ This plugin works with two WPZOOM services. Nothing is sent to either until you 
 8. Settings: choose which content your AI may read or edit.
 
 == Changelog ==
+
+= 0.23.0 =
+* New: WooCommerce section for what your AI may do with products and orders (AI Connect → Settings)
+* New: your AI sends you a link to open orders, products and other content to it, with one click
 
 = 0.22.0 =
 * New: "Check my site" finds what blocks the connection and how to fix it (AI Connect → Connect this site)

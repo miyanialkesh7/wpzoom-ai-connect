@@ -274,3 +274,20 @@
 
 /* The "Let your AI install updates?" question, when the Sites page on mcp.wpzoom.com links here. */
 .wzai .wzai-ask form { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The question about one content type, above the list it belongs to. */
+.wzai .wzai-ask--type { margin: 0 0 28px; padding: 20px 22px; border: 1px solid var(--wzai-border); border-radius: var(--wzai-radius); background: #fafafa; }
+.wzai .wzai-ask--type h2 { margin: 0 0 8px; }
+.wzai .wzai-ask--type p { margin: 0 0 8px; max-width: 720px; }
+.wzai .wzai-ask--type form { margin-top: 14px; }
+
+/* ---------- WooCommerce ---------- */
+.wzai-shop__logo { display: block; width: 88px; height: 24px; margin: 0 0 14px; }
+.wzai .wzai-types__row--about { flex-wrap: nowrap; padding: 16px 0; }
+.wzai-types__row--about label { display: flex; flex-direction: column; gap: 3px; max-width: 640px; font-size: 13.5px; }
+.wzai-types__row--about label strong { font-size: 14px; }
+.wzai-types__row--about select { flex: none; }
+.wzai-shop--card { margin-bottom: 20px; }
+.wzai .wzai-shop__prompts .wzai-prompt { margin: 0; }
+.wzai-shop__prompts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 1180px) { .wzai-shop__prompts { grid-template-columns: 1fr; } }
+@media (max-width: 782px) { .wzai .wzai-types__row--about { flex-wrap: wrap; } }
